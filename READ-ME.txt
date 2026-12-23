@@ -1,0 +1,34 @@
+SINGALONG
+
+Start it
+  Windows: unzip the folder, then double-click start-windows.bat
+  Mac:     unzip the folder, then double-click start-mac.command
+           If the Mac blocks it: System Settings > Privacy & Security > Open Anyway
+  Your browser opens by itself. Chrome or Edge is recommended.
+  Keep the small black window open while you sing.
+
+Sing
+  1. Song: type a song and pick one of the suggestions, or paste a
+     YouTube link. The first time, press "Turn on" and follow the steps:
+     YouTube wants a free key for its search.
+  2. Sing: put on headphones (with a cable is best), press "Record",
+     allow the microphone, and sing. Press "Stop" when you are done.
+  3. Edit: opens by itself. Press "Listen" and change your voice.
+
+If your voice is a little late or early, move "Timing" in Edit.
+If the lyrics are late or early, use - and + below them.
+
+Good to know
+  With YouTube you can download only your voice, not the music.
+  With your own song file you can also download the finished mix.
+  Recordings stay on this computer, in the browser you used.
+  Lyrics come from lrclib.net. The song's name is sent there to find them.
+  What you type in the song field is sent to YouTube to find songs.
+  The free key allows 100 new searches a day. A pasted link always works.
+
+The app itself is in the folder "app". Each file has one job:
+  main.js      connects everything        search.js   YouTube search
+  player.js    plays the song             lyrics.js   finds and shows lyrics
+  recorder.js  records your voice         edit.js     sliders, playback, downloads
+  sound.js     voice effects              storage.js  saves your recordings
+  voice-engine.js  pitch and auto-tune    base.js     small shared helpers

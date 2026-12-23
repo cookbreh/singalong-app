@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Singalong</title>
+<meta name="singalong-version" content="3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body data-view="song">
+<header id="obi">
+  <h1 lang="ja" aria-label="Singalong">シングアロング</h1>
+  <p id="songTitle"></p>
+</header>
+
+<div id="page">
+  <nav aria-label="Steps">
+    <button id="tab-song" type="button">Song</button>
+    <button id="tab-sing" type="button" disabled>Sing</button>
+    <button id="tab-edit" type="button" disabled>Edit</button>
+  </nav>
+  <p id="fileNotice" hidden>This page was opened directly, so YouTube and the microphone won't work. Close it and double-click <b>start-windows.bat</b> or <b>start-mac.command</b> instead.</p>
+
+  <main>
+    <section id="v-song">
+      <form id="loadForm">
+        <label for="link">What do you want to sing?</label>
+        <div id="ask"><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="Search a song on YouTube" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"><button class="solid">Search</button></div>
+        <ul id="suggest" role="listbox" aria-label="Songs on YouTube" hidden></ul>
+      </form>
+      <p class="hint">Can't find it? Paste a YouTube link into the same field.</p>
+      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="resume" class="text" type="button" hidden></button></div>
+      <p data-status role="status"></p>
+      <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
+    </section>
+
+    <section id="deck" aria-label="Player">
+      <div id="screen">
+        <div id="ytBox" hidden><div id="yt"></div></div>
+        <div id="fileBox" hidden><p id="fileName"></p><audio id="audio" preload="auto"></audio></div>
+      </div>
+      <div id="controls">
+        <p id="time"><span id="now">0:00</span><span id="len"></span></p>
+        <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
+        <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button></div>
+        <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button></div>
+        <label class="check edit"><input id="bypass" type="checkbox"> Hear original</label>
+        <div class="meter" aria-hidden="true"><i></i></div>
+        <p data-status role="status"></p>
+        <button id="micBtn" class="text sing" type="button">Microphone</button>
+      </div>
+    </section>
+
+    <section id="v-sing" aria-label="Lyrics">
+      <div id="cue" aria-hidden="true"></div>
+      <div id="lines" tabindex="0"></div>
+      <div id="lyrBar"><button id="lyrBtn" class="text" type="button">Change lyrics</button><div><button id="lyrLess" type="button" aria-label="Show lyrics earlier">−</button><output id="lyrOff"></output><button id="lyrMore" type="button" aria-label="Show lyrics later">+</button></div></div>
+    </section>
+
+    <section id="v-edit" aria-label="Edit your recording">
+      <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
+      <div id="presets" role="group" aria-label="Voice"></div>
+      <div id="main-fx" class="fx"></div>
+      <details id="fine"><summary>Fine-tune</summary>
+        <div id="fine-fx" class="fx"></div>
+        <div id="tuneRow"><label for="scale">Auto-tune to</label><select id="scale"><option value="chromatic">Nearest note</option><option value="major">Major key</option><option value="minor">Minor key</option></select><select id="key" aria-label="Key"></select></div>
+      </details>
+      <div id="editBar"><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="micDlg" aria-labelledby="micH">
+  <form method="dialog"><h2 id="micH">Microphone</h2><button class="text">Close</button></form>
+  <label for="mic" class="sr">Microphone</label><select id="mic"><option value="">Default microphone</option></select>
+  <div class="meter" aria-hidden="true"><i></i></div>
+  <p id="micMsg" role="status">Press Test and sing. The line should move.</p>
+  <label class="check"><input id="noPhones" type="checkbox"> <span>I'm not using headphones<small>Tries to keep the music out of your recording. Headphones sound better.</small></span></label>
+  <button id="micTest" type="button">Test</button>
+</dialog>
+
+<dialog id="keyDlg" aria-labelledby="keyH">
+  <form method="dialog"><h2 id="keyH">Turn on YouTube search</h2><button class="text">Close</button></form>
+  <p>YouTube asks every app for a key. It is free, needs no payment card and takes about five minutes, once.</p>
+  <ol>
+    <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, sign in with Google, create a project if asked, and press <b>Enable</b>.</li>
+    <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, press <b>Create credentials</b> and choose <b>API key</b>.</li>
+    <li>So nobody else can use your key, open it and choose <b>Websites</b> with <b data-origin></b> and, under API restrictions, <b>YouTube Data API v3</b>.</li>
+    <li>Copy the key and paste it here.</li>
+  </ol>
+  <form id="keyForm"><label for="ytKey" class="sr">Your key</label><input id="ytKey" type="text" autocomplete="off" spellcheck="false" placeholder="Your key"><button class="solid">Save</button></form>
+  <p id="keyMsg" role="status"></p>
+  <small>The key stays in this browser. It allows 100 new searches a day.</small>
+</dialog>
+
+<dialog id="lyrDlg" aria-labelledby="lyrH">
+  <form method="dialog"><h2 id="lyrH">Lyrics</h2><button class="text">Close</button></form>
+  <form id="lyrForm"><label for="lyrQ" class="sr">Song and singer</label><input id="lyrQ" type="text" placeholder="Song and singer"><button class="solid">Search</button></form>
+  <p id="lyrMsg" role="status"></p>
+  <div id="lyrList"></div>
+  <details><summary>Paste your own</summary>
+    <label for="lyrText">Lines with times like [01:23.40] move with the song.</label>
+    <textarea id="lyrText" rows="7"></textarea>
+    <button id="lyrUse" type="button">Use these lyrics</button>
+  </details>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
+<script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
+<script type="module" src="main.js?v=3"></script>
+</body>
+</html>

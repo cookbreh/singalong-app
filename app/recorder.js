@@ -1,0 +1,179 @@
+// The microphone, and recording a voice in step with the song.
+import { $, clamp, el, median, now, settings, state } from './base.js';
+import { clock } from './player.js';
+import { audioContext } from './sound.js';
+
+const MIC_ERRORS = {
+  NotAllowedError: 'The microphone is blocked. Click the icon left of the web address, allow the microphone, and try again.',
+  NotFoundError: 'No microphone found. Plug one in and try again.',
+  NotReadableError: 'Another program is using the microphone. Close it and try again.',
+};
+const showLevel = (v) => {
+  for (const bar of document.querySelectorAll('.meter i')) bar.style.transform = `scaleX(${v})`;
+};
+
+async function micStream() {
+  if (!navigator.mediaDevices) throw Error('This page gets no microphone. Start the app with the start file, in Chrome or Edge.');
+  const ask = (id) =>
+    navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: $('noPhones').checked,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1,
+        ...(id && { deviceId: { exact: id } }),
+      },
+    });
+  try {
+    return await ask($('mic').value).catch((e) => {
+      if (e.name !== 'OverconstrainedError') throw e;
+      return ask(''); // the chosen microphone was unplugged
+    });
+  } catch (e) {
+    throw Error(MIC_ERRORS[e.name] || 'The microphone did not start: ' + e.message);
+  }
+}
+
+let workletReady;
+export async function openMic() {
+  const ctx = await audioContext();
+  const stream = await micStream();
+  const stop = () => stream.getTracks().forEach((t) => t.stop());
+  try {
+    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js'));
+    const tap = new AudioWorkletNode(ctx, 'voice-tap', { channelCount: 1, channelCountMode: 'explicit' });
+    const input = ctx.createMediaStreamSource(stream);
+    const mute = new GainNode(ctx, { gain: 0 }); // keeps the recorder running without playing you back
+    input.connect(tap).connect(mute).connect(ctx.destination);
+    const mic = {
+      ctx,
+      delay: stream.getAudioTracks()[0].getSettings().latency || 0,
+      loudest: 0,
+      onSound: null,
+      close() {
+        tap.port.onmessage = null;
+        for (const node of [input, tap, mute]) node.disconnect();
+        stop();
+        showLevel(0);
+      },
+    };
+    tap.port.onmessage = ({ data }) => {
+      const peak = data.pcm.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      mic.loudest = Math.max(mic.loudest, peak);
+      showLevel(clamp(1 + Math.log10(peak + 1e-5) / 2.5, 0, 1));
+      mic.onSound?.(data);
+    };
+    listMics();
+    return mic;
+  } catch (e) {
+    stop();
+    throw Error('The microphone did not start: ' + e.message);
+  }
+}
+
+/* ---------- Recording: every piece is tied to its place in the song ---------- */
+let mic, pieces, waiting;
+export const recordedSeconds = () => pieces.reduce((sum, p) => sum + p.n, 0) / mic.ctx.sampleRate;
+
+export function beginRecording(openedMic) {
+  mic = openedMic;
+  pieces = [];
+  waiting = [];
+  state.recording = true;
+  const rate = mic.ctx.sampleRate;
+  mic.onSound = ({ t, pcm }) => {
+    if (!clock.running) {
+      waiting.push({ t, pcm });
+      if (waiting.length > (1.2 * rate) / pcm.length) waiting.shift();
+      return;
+    }
+    const sungAt = (time) => clock.at(now() + time - mic.ctx.currentTime) - mic.delay;
+    let piece = pieces.at(-1);
+    const add = (time, part) => {
+      piece.starts.push(sungAt(time) - piece.n / rate);
+      piece.parts.push(part);
+      piece.n += part.length;
+      piece.end = clock.last + 0.4;
+    };
+    if (piece?.epoch !== clock.epoch) {
+      piece = { epoch: clock.epoch, parts: [], starts: [], n: 0, end: 0 };
+      pieces.push(piece);
+      // It takes a moment to be sure the song is running: add what was sung meanwhile
+      for (const w of waiting) if (sungAt(w.t) >= clock.from - 0.03) add(w.t, w.pcm);
+    }
+    waiting = [];
+    add(t, pcm);
+  };
+}
+
+// Returns { start, sr, pcm, loudest }, or null if the song never played
+export function endRecording() {
+  mic.close();
+  state.recording = false;
+  const sr = mic.ctx.sampleRate;
+  const sung = pieces
+    .map((p) => {
+      const start = median(p.starts);
+      // Sound from after the song stood still (an ad, a pause) is cut off
+      return { start, parts: p.parts, n: Math.min(p.n, Math.round((p.end - start) * sr)) };
+    })
+    .filter((p) => p.n > sr * 0.1);
+  if (!sung.length) return null;
+
+  const start = Math.min(...sung.map((p) => p.start));
+  const end = Math.max(...sung.map((p) => p.start + p.n / sr));
+  const pcm = new Float32Array(Math.ceil((end - start) * sr) + 1);
+  const fade = sr * 0.004;
+  // If a part was sung twice, the later one wins
+  for (const { start: from, parts, n } of sung) {
+    let to = Math.round((from - start) * sr);
+    let i = 0;
+    for (const part of parts) {
+      for (let k = 0; k < part.length && i < n; k++, i++, to++) {
+        const g = Math.min(1, i / fade, (n - i) / fade);
+        pcm[to] = pcm[to] * (1 - g) + part[k] * g;
+      }
+    }
+  }
+  return { start, sr, pcm, loudest: mic.loudest };
+}
+
+/* ---------- Microphone window ---------- */
+let test;
+async function listMics() {
+  const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) || [];
+  const mics = devices.filter((d) => d.kind === 'audioinput' && d.label && d.deviceId !== 'default');
+  const chosen = settings.get('mic', '');
+  $('mic').replaceChildren(
+    el('option', { value: '', textContent: 'Default microphone' }),
+    ...mics.map((d) => el('option', { value: d.deviceId, textContent: d.label })),
+  );
+  if (mics.some((d) => d.deviceId === chosen)) $('mic').value = chosen;
+}
+function endTest() {
+  test?.close();
+  test = null;
+  $('micTest').textContent = 'Test';
+  $('micMsg').textContent = 'Press Test and sing. The line should move.';
+}
+async function startTest() {
+  try {
+    test = await openMic();
+    $('micTest').textContent = 'Stop';
+    $('micMsg').textContent = 'Sing something. If the line stays still, choose another microphone.';
+  } catch (e) {
+    $('micMsg').textContent = e.message;
+  }
+}
+$('micTest').onclick = () => (test ? endTest() : startTest());
+$('micBtn').onclick = () => $('micDlg').showModal();
+$('micDlg').onclose = endTest;
+$('mic').onchange = () => {
+  settings.set('mic', $('mic').value);
+  if (!test) return;
+  endTest();
+  startTest();
+};
+$('noPhones').checked = settings.get('noPhones', false);
+$('noPhones').onchange = () => settings.set('noPhones', $('noPhones').checked);
+listMics();
