@@ -1,7 +1,7 @@
 // Hears the song from the sound of this tab, so the line finder can listen to it. Only Chrome and Edge on a computer can do this.
 // The sound is only passed on to be listened to. Nothing here saves or sends it, and each piece is dropped once it was passed on.
-import { clock } from './player.js?v=15';
-import { placed, songPieces } from './recorder.js?v=15';
+import { clock } from './player.js?v=17';
+import { placed, songPieces } from './recorder.js?v=17';
 
 const RATE = 16000; // one channel with 16000 values a second is what the line finder wants
 const DELAY = 0.015; // the tab's sound gets here this much later than the player tells its time (measured)
@@ -92,7 +92,7 @@ export async function hearSong(onSound, onEnd, { every = 6, lead = 2 } = {}) {
   };
 
   try {
-    await ctx.audioWorklet.addModule('recorder-worklet.js?v=15');
+    await ctx.audioWorklet.addModule('recorder-worklet.js?v=17');
     await ctx.resume();
     if (track.readyState === 'ended') throw Error(NO_SOUND);
     const input = ctx.createMediaStreamSource(stream);
