@@ -308,6 +308,9 @@ $('ytbMark').onclick = $('ytbMark').ondragstart = (e) => {
   if (e.type === 'click') e.preventDefault();
   toast('↑ Hold it and pull it up here, into the bar of your browser ↑');
 };
+$('ytbMark').ondragend = (e) => {
+  if (e.dataTransfer.dropEffect !== 'none') toast('↑ Now open a song on YouTube and click it up here ↑');
+};
 $('rec').onclick = () => (state.recording ? stopRecording() : record());
 $('play').onclick = () => (state.source.playing() ? state.source.pause() : state.source.play());
 $('toStart').onclick = () => {

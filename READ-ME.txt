@@ -40,9 +40,10 @@ On a TV
   for fun there, and record with headphones, because the microphone would
   record the TV's sound too.
 
-A button on YouTube
-  Open "Settings", press "How to get the button" and pull "Sing this" into
-  your bookmarks bar. Then one click there opens the song from YouTube in
+From YouTube to Singalong with one click
+  Open "Settings" and press "Show me how". Pull the button "Sing this" up into
+  the bookmarks bar of your browser. No bar there? Press Ctrl+Shift+B (Mac:
+  Cmd+Shift+B). Then one click on "Sing this" opens the song from YouTube in
   Singalong.
   The same window shows how to get a button on YouTube's page itself (the
   folder "extension"). If it is missing one day because YouTube changed its
