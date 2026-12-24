@@ -45,23 +45,23 @@ export function spreadTimes(lines, marks, length) {
   return times;
 }
 
-// Which verses still wait for a tap: those in which no line has a time yet. Gives their first lines, and the number of all verses.
-// A text in one piece has no verses. There, a tap on every few lines is enough.
+// Which lines wait for a tap: the first of each verse, and every 8th after it, so long verses and texts in one piece don't run away.
+// Such a part is done when any of its lines has a time. Gives the first lines of the parts to do, and the number of all parts.
 export function tapsNeeded({ lines, marks, found }) {
-  const starts = lines.flatMap((l, i) => (l.verse ? [i] : []));
+  let verse = 0;
+  const starts = lines.flatMap((l, i) => {
+    if (l.verse) verse = i;
+    return (i - verse) % 8 ? [] : [i];
+  });
   const marked = Object.keys(marks).map(Number);
-  if (starts.length < 2) {
-    const close = marked.length > 0 && [...marked, lines.length].every((line, k) => line - (marked[k - 1] ?? -1) <= 8);
-    return { verses: 0, waiting: [], done: !!found || close };
-  }
   const waiting = found ? [] : starts.filter((from, k) => !marked.some((i) => i >= from && i < (starts[k + 1] ?? lines.length)));
-  return { verses: starts.length, waiting, done: !waiting.length };
+  return { parts: starts.length, waiting, done: !waiting.length };
 }
 
 /* ---------- Singer and title ---------- */
 // Words that YouTube titles add after the song's name. Only cut off at the end: "Video Games" stays.
 const EXTRAS =
-  /[\s\-–—|,+/]*\b((with|sa?)\s+)?((official|offiziell\w*|clip\s+officiel|prod(\.|uced)?\s+by)\b.*|(music|lyrics?)\s+video|video\s+spot|lyrics?|tekst(om)?(\s+pj?esme)?|u[zž]ivo|karaoke(\s+(version|verzija))?|instrumental|visuali[sz]er|audio|hd|hq|4k|remaster(ed)?(\s+\d{4})?|\d{4}\s+remaster(ed)?)\s*$/i;
+  /[\s\-–—|,+/]*\b((with|sa?)\s+)?(((\d{4}\s+)?eurovision|official|offiziell\w*|clip\s+officiel|prod(\.|uced)?\s+by)\b.*|(music|lyrics?)\s+video|video\s+spot|lyrics?|testo|tekst(om)?(\s+pj?esme)?|u[zž]ivo|karaoke(\s+(version|verzija))?|instrumental|visuali[sz]er|audio|hd|hq|4k|remaster(ed)?(\s+\d{4})?|\d{4}\s+remaster(ed)?)\s*$/i;
 // "Tamo daleko - srpska pesma" names no singer, only the kind of song
 const KIND =
   /\b((srps|hrvats|bosans|crnogors|dalmatins|makedons|macedonian|roms|narodn|starograds|izvorn|etno|folk|de[cč]i?j|dje[cč]j|bo[zž]i[cć]n|christmas|children)\S*\s+(folk\s+)?(pj?esm|himn|songs?\b)|sevdalink|comptine|(weihnachts|kinder|volks)lied)/i;
@@ -105,11 +105,11 @@ const isSame = (text, other) => likeness(wordsOf(text), wordsOf(other)) === 1;
 export const isSameSong = (title, song) => share(wordsOf(guessSong(song).track), wordsOf(title)) > 0.7;
 
 /* ---------- lrclib.net ---------- */
-// The website finds "Đorđe" also as "Dorde", but not as "Djordje": such words are left out, or written with "đ" if nothing else is left.
+// The website finds "Đorđe" also as "Dorde", but not as "Djordje": such words are left out, or written the other way if nothing else is left.
 // It has most Serbian songs in Latin letters.
 const findable = (text) => {
   const latin = inLatin(text);
-  return latin.replace(/\S*dj\S*/gi, '').trim() || latin.replace(/dj/gi, 'đ');
+  return latin.replace(/\S*(dj|đ)\S*/gi, '').trim() || latin.replace(/dj|đ/gi, (dj) => (dj[1] ? 'đ' : 'dj'));
 };
 // What to ask for, one after the other, until something fits
 export function searchesFor(song) {
@@ -169,5 +169,9 @@ export function pickLyrics(answers, song) {
     lead > 0 && fromChannel && text.find((x) => Math.abs(x.difference) <= letters * 1.5 && by(text, x).length > text.length / 2);
   if (recording) return recording;
   // Another recording has other times, so only the text is right. A long name is hardly ever used for two songs.
-  return lead > 0 && (letters >= 14 || (folk ? singersOf(text) : lead) > 1) ? { ...text[0], text: text[0].plain, timed: false } : null;
+  return lead > 0 && (letters >= 16 || (folk ? singersOf(text) : lead) > 1) ? { ...text[0], text: text[0].plain, timed: false } : null;
 }
+
+// Are saved lyrics of this song? Their name is "Title – Singer", and the singer may be another one.
+export const isOfSong = ({ name, artist = '', text }, song) =>
+  !!pickLyrics([{ title: name.split(' – ')[0], artist, plain: text }], { ...song, author: `${song.author} ${artist}` });
