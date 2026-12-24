@@ -119,7 +119,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #cue{position:absolute;top:0;right:0;display:flex;gap:8px;z-index:1}
 #cue i{width:12px;height:12px;background:var(--shu)}
 #lines.moving{-webkit-mask:linear-gradient(transparent,#000 56px calc(100% - 88px),transparent);mask:linear-gradient(transparent,#000 56px calc(100% - 88px),transparent)}
-#lines{overflow-y:auto;scrollbar-width:none;position:relative;height:0;min-height:100%;outline-offset:-2px;margin-left:-20px;padding-left:20px}
+#lines{overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative;height:0;min-height:100%;outline-offset:-2px;margin-left:-20px;padding-left:20px}
 #lines.moving{padding-top:44px} /* so the first line stands below the fading edge */
 #lines button{position:relative;display:block;width:100%;min-height:0;white-space:normal;text-align:left;border:0;padding:9px 0;font-size:clamp(24px,2.6vw,38px);line-height:1.28;font-weight:700;letter-spacing:-.005em;color:light-dark(#74736d,#8b8a83);overflow-wrap:anywhere;transition:color .2s}
 #lines button:hover{background:none;color:var(--dim)}

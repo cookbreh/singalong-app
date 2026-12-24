@@ -189,8 +189,7 @@ export function drawLyrics(songTime) {
       row.classList.toggle('past', k < i);
       row.classList.toggle('cur', k === i);
     });
-    if (now() > freeScrollUntil)
-      $('lines').scrollTo({ top: rows[Math.max(0, i)].offsetTop - $('lines').clientHeight * 0.36, behavior: 'smooth' });
+    if (now() > freeScrollUntil) $('lines').scrollTop = rows[Math.max(0, i)].offsetTop - $('lines').clientHeight * 0.36;
   }
   // Countdown squares before singing starts again after a long break
   const next = lines.find((l, k) => k > i && l.text);
