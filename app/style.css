@@ -71,7 +71,20 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 .songs :is(li:hover,[aria-selected=true]) b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 #suggest [aria-selected=true]{box-shadow:inset 0 -2px var(--ink)}
 #more .songs{--w:80px;margin-top:8px}
-.recording #more{display:none}
+.recording :is(#more,#next){display:none}
+/* The songs to sing next: one line, and the list behind it */
+#next{position:relative;margin-top:-28px} /* close to what is above it, so it is seen without scrolling */
+#nextNow{position:absolute;top:0;right:0}
+#next summary{width:auto;max-width:max-content;margin-right:104px} /* room for "Sing now" */
+#nextLine,#nextSongs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nextSongs{list-style:none;display:block;padding:0}
+#nextSongs li{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line)}
+#nextSongs .text{flex:none}
+#nextForm{display:flex;flex-wrap:wrap;align-items:end;gap:8px 20px;margin-bottom:8px}
+#nextForm input{flex:1 1 180px;width:auto}
+#nextFound{--w:80px}
+#nextMsg{color:var(--dim)}#nextMsg:empty{display:none}
+#nextStart{max-width:100%;text-align:left;white-space:normal}
 #suggest .note{cursor:auto;flex-wrap:wrap;gap:4px 28px;padding-bottom:0;color:var(--dim);border:0;font-size:15px}
 #suggest .note .text{color:var(--ink)}
 #v-song:has(#suggest:not([hidden])) .hint,#v-song:has(#suggest:not([hidden]) [role=option]) #library{display:none}
@@ -212,7 +225,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  main{grid-template-columns:minmax(0,1fr);gap:36px;align-content:start}
  #deck{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
  #screen{aspect-ratio:auto;height:100%;max-height:260px}
- #more{grid-column:1/-1}
+ #more,#next{grid-column:1/-1}
  #controls{gap:10px}#now{font-size:40px}
  #v-sing{height:max(380px,calc(100dvh - 506px))}
  nav{padding:20px 0 24px}
@@ -249,7 +262,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 @media(max-height:500px){.recording main{grid-template:minmax(0,1fr)/minmax(0,5fr) minmax(0,6fr);gap:28px}}
 /* The phone in a duet: the lyrics, and one strip below them */
 .phone{height:100dvh;overflow:hidden}
-.phone :is(nav,#screen,#time,#seek,#more,#deck .acts,#micBtn,#lyrBar,#finder,#finderTab){display:none}
+.phone :is(nav,#screen,#time,#seek,#more,#next,#deck .acts,#micBtn,#lyrBar,#finder,#finderTab){display:none}
 .phone #page{padding-block:0}
 .phone main{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:0}
 .phone #v-sing{height:auto;min-height:0;padding-top:20px}

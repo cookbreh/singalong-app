@@ -12,8 +12,8 @@ const answers = new Map();
 let timer, request, picked, blocked;
 
 export const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
-const hasKey = () => !!settings.get('ytKey');
-const isLink = (text) => /^(https?:\/\/|www\.|youtu)\S+$/i.test(text);
+export const hasKey = () => !!settings.get('ytKey');
+export const isLink = (text) => /^(https?:\/\/|www\.|youtu)\S+$/i.test(text);
 const plainText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent; // titles arrive with &amp; and the like
 
 async function ask(path, params, key, signal) {
@@ -33,7 +33,7 @@ async function ask(path, params, key, signal) {
   throw Error(`YouTube search answered with an error (${reply.status}).`);
 }
 
-async function findVideos(text, { signal, ...only } = {}) {
+export async function findVideos(text, { signal, ...only } = {}) {
   const q = text.toLowerCase().replace(/\s+/g, ' ');
   const question = JSON.stringify({ q, ...only });
   if (!answers.has(question)) {
@@ -69,7 +69,7 @@ function open(...rows) {
 const note = (text, ...buttons) => el('li', { className: 'note', role: 'presentation' }, el('span', { textContent: text }), ...buttons);
 const button = (textContent, onclick) => el('button', { type: 'button', className: 'text', textContent, onclick });
 
-const card = (song) => [
+export const card = (song) => [
   el('img', { src: song.image, alt: '' }),
   el('span', {}, el('b', { textContent: niceTitle(song.title) }), el('small', { textContent: song.author })),
 ];
