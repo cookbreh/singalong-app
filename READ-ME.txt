@@ -54,16 +54,20 @@ If the lyrics are late or early, type the moment when the singing starts into
 "Lyrics start at" below them, for example 10 or 1:05. All lines move with it.
 For small changes, use - and +.
 
-Some songs have no line times. Their lyrics scroll steadily. You can
-  - click a line when it is sung, and the rest follows better, or
-  - press "Turn on" in the red message. Singalong downloads a speech model once
-    (130 MB). Then just press Record and sing. After a few lines the lyrics
-    begin to follow you, roughly and a few seconds late. After the recording
-    they get their exact times, and next time they follow from the start.
-    It works on your computer and is best with headphones. (YouTube doesn't
-    let Singalong hear the video itself. With an audio file of your own, you
-    needn't sing first.)
-    The X moves the message to the side. "Settings" turns it all off again.
+Some songs have no line times. Then a red strip below the lyrics asks for a
+few taps. Play the song or record, and tap the first line of each verse when it
+is sung. A small red square stands before each line that still needs a tap. The
+strip counts along and goes away when all verses are done. Next time, the lyrics
+follow from the start.
+  - Tapped too late or too early? Tap the same line again when it is sung.
+  - No red squares? Then the text has no verses. Tap a line now and then.
+  - The X moves the strip to the side. You can still tap.
+  If you don't want to tap: "Settings" > "Find the line times" downloads a
+  speech model once (130 MB). Then just press Record and sing. After a few
+  lines the lyrics begin to follow you, roughly and a few seconds late. After
+  the recording they get their exact times. It works on your computer and is
+  best with headphones. (YouTube doesn't let Singalong hear the video itself.
+  With an audio file of your own, you needn't sing first.)
 
 Good to know
   With YouTube you can download only your voice, not the music.
@@ -81,7 +85,8 @@ The app itself is in the folder "app". Each file has one job:
   sound.js     voice effects              storage.js  saves your recordings
   voice-engine.js  pitch and auto-tune    base.js     small shared helpers
   recorder-worklet.js  passes on the sound of the microphone
-  listener.js  finds missing line times   listener-worker.js  does it in the background
+  titles.js    calculations for lyrics    listener.js  finds missing line times
+  listener-worker.js  does it in the background
   model.js     keeps the speech model     mel.js      prepares the sound for it
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)
   duet.js      singing with a phone       qr.js       draws the QR code

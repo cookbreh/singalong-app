@@ -14,7 +14,8 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
-- Follows your singing when the lyrics have no line times, and finds the exact times after the recording, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
+- Asks for a few taps when the lyrics have no line times: one on the first line of each verse. Then they follow the song.
+- Or finds the line times itself by listening to your singing, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Records only your voice, in step with the song.
 - Adds a second voice, so two people can sing one song.
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice.
