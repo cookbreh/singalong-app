@@ -50,7 +50,7 @@ a{color:inherit;text-underline-offset:4px}
 /* The obi: the paper strip on the left of a Japanese record sleeve */
 #obi{background:var(--shu);color:var(--sumi);position:sticky;top:0;height:100dvh;padding:36px 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:32px;box-shadow:inset -7px 0 var(--shu),inset -8px 0 var(--sumi)}
 #obi>*{writing-mode:vertical-rl;margin-right:8px}
-h1{font-weight:900;font-size:30px;line-height:1;letter-spacing:.14em;flex:none}
+h1{font-weight:900;font-size:30px;line-height:1;letter-spacing:.14em;flex:none;animation:write .7s steps(7,start)}
 #songTitle{font-weight:700;font-size:18px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #songTitle span{display:block;overflow:inherit;text-overflow:inherit;animation:write .8s ease-out}
 @keyframes write{from{clip-path:var(--unwritten,inset(0 0 100%))}to{clip-path:inset(0)}}
