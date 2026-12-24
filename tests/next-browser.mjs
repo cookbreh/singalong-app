@@ -492,6 +492,7 @@ try {
     check('at the end of the song Edit opens', await comes(page, () => document.body.dataset.view === 'edit'), await status(page));
     await later(page);
     check('and the next song does not start', await nothingStarted(page));
+    await page.check('#withSong'); // or only the voice plays
     await page.click('#listen');
     await comes(page, () => window.standIn.state === 1);
     await comes(page, () => window.standIn.state === 0);

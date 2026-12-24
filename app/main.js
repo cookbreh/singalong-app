@@ -5,7 +5,7 @@ import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js
 import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=12';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=12';
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=12';
-import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=12';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=12';
 import { findOtherUpload, onPick } from './search.js?v=12';
 import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=12';
 import { copyHere, onShare } from './share.js?v=12';
@@ -21,6 +21,7 @@ function show(view, singWith) {
   stopVoice();
   state.view = document.body.dataset.view = view;
   document.body.classList.toggle('big', big && view === 'sing');
+  if (state.song) chooseSource();
   say(view === 'sing' && state.song ? readyText() : '');
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
@@ -79,7 +80,7 @@ async function openSong(song, file, failed) {
   }
   state.song = song;
   openFile = file;
-  state.source.volume(musicVolume());
+  chooseSource(); // the song's volume
   selectTake(takes.find((t) => t.song.key === song.key) || null);
   if (song.kind === 'yt') settings.set('last', song);
   $('resume').hidden = true;
@@ -360,6 +361,7 @@ function singAgain(singWith) {
   wakeSound();
   show('sing', singWith);
   state.source.seek(from);
+  state.source.pause(); // a jump starts a YouTube video that has not played yet
   say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));

@@ -73,6 +73,7 @@
       this.from = Math.min(Math.max(0, t), this.getDuration());
       this.since = performance.now();
       if (this.state === ENDED) this.state = PAUSED;
+      if (this.state === CUED) this.set(PLAYING); // as YouTube does
     }
     getCurrentTime() {
       const t = this.state === PLAYING ? this.from + (performance.now() - this.since) / 1000 : this.from;
