@@ -3,17 +3,30 @@
 import { niceTitle } from './base.js?v=11';
 
 export const MOST = 200; // as many as a playlist gives
+const KEEP = 30 * 24 * 60 * 60 * 1000; // Google wants titles from YouTube to be deleted after 30 days
 const text = (value, length) => (typeof value === 'string' ? value.trim().slice(0, length) : '');
 // Only what a song needs. Anything else is no song: broken storage can never break the app.
 const clean = (song) =>
   song?.kind === 'yt' && /^[\w-]{11}$/.test(song.key) && text(song.title)
-    ? { kind: 'yt', key: song.key, title: text(song.title, 200), author: text(song.author, 200), by: text(song.by, 40) } // by: who sings
+    ? {
+        kind: 'yt',
+        key: song.key,
+        title: text(song.title, 200),
+        author: text(song.author, 200),
+        by: text(song.by, 40), // who sings
+        added: +song.added || Date.now(),
+      }
     : null;
 
 // store: like `settings` in base.js. It is read every time, so two open tabs share one list.
 export function nextSongs(store) {
-  const all = () => [store.get('next', [])].flat().map(clean).filter(Boolean);
+  const all = () =>
+    [store.get('next', [])]
+      .flat()
+      .map(clean)
+      .filter((song) => song && Date.now() - song.added < KEEP);
   const set = (songs) => store.set('next', songs);
+  set(all());
   return {
     all, // the first one is next
     // Answers how many were added: not a song that is already there, and none beyond the limit

@@ -20,10 +20,14 @@ export const onSongFail = (fn) => (songFailed = fn);
 
 let api, making, yt, ytError;
 const mayWorkSoon = (text) => Object.assign(Error(text), { again: true }); // then main.js offers "Try again"
-const giveUp = (no) => setTimeout(no, 20000, mayWorkSoon("YouTube's player didn't start. Check your connection or ad blocker."));
-const loadApi = () =>
+export const noPlayer = () => mayWorkSoon("YouTube's player didn't start. Check your connection or ad blocker.");
+const giveUp = (no) => setTimeout(() => no(noPlayer()), 20000);
+export const loadApi = () =>
   (api ||= new Promise((ok, no) => {
-    giveUp(no);
+    giveUp((e) => {
+      if (!window.YT?.Player) api = null;
+      no(e);
+    });
     window.onYouTubeIframeAPIReady = ok;
     const script = el('script', { src: 'https://www.youtube.com/iframe_api' });
     script.onerror = () => {

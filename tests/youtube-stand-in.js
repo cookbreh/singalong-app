@@ -5,6 +5,7 @@
 //   removed…  error 100 as soon as it is opened
 //   playFail… opens fine, error 150 when Play is pressed
 //   long…     lasts 5 minutes; every other video lasts 3 seconds
+// A player that is made for a list only tells what is in it, as app/playlist.js asks: see window.lists. A list that isn't there stays silent.
 (() => {
   const ERRORS = { blocked: 150, removed: 100 };
   const lengthOf = (id) => (id.startsWith('long') ? 300 : 3);
@@ -15,7 +16,15 @@
     CUED = 5;
 
   class Player {
-    constructor(box, { events = {} }) {
+    constructor(box, { events = {}, playerVars = {} }) {
+      if (playerVars.list) {
+        this.box = Object.assign(document.createElement('div'), { className: 'listStandIn', textContent: playerVars.list });
+        this.box.style.cssText = 'width:100%;height:100%;background:#333;color:#eee';
+        box.replaceWith(this.box);
+        (window.listsAsked ||= []).push(playerVars.list);
+        setTimeout(() => (this.list = window.lists?.[playerVars.list]), 600);
+        return;
+      }
       this.events = events;
       this.id = '';
       this.state = -1;
@@ -82,6 +91,12 @@
       this.volume = v;
     }
     setPlaybackRate() {}
+    getPlaylist() {
+      return this.list;
+    }
+    destroy() {
+      this.box.remove();
+    }
   }
 
   window.YT = { Player };

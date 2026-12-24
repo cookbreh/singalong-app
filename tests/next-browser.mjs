@@ -20,6 +20,18 @@ const TITLES = {
   songTwoAAAA: 'Second Song',
   songThrAAAA: 'Third Song',
   longSongAAA: 'A Long Song',
+  mixOtherAAA: 'Plavi Orkestar - Suada',
+  mixAgainAAA: 'Bijelo Dugme - Đurđevdan (uživo)',
+  mixWordless: 'Bijelo Dugme - Bez teksta',
+  mixSelmaAAA: 'Bijelo Dugme - Selma',
+  mixLipeAAAA: 'Bijelo Dugme - Lipe cvatu',
+  mixRuzicaAA: 'Bijelo Dugme - Ružica',
+};
+// YouTube's mix for songOneAAAA: only the last three have the same singer and lyrics
+const MIX = ['mixOtherAAA', 'mixAgainAAA', 'blockedAAAA', 'mixWordless', 'mixSelmaAAA', 'mixLipeAAAA', 'mixRuzicaAA'];
+const LISTS = {
+  RDsongOneAAAA: ['songOneAAAA', ...MIX],
+  PLmine: ['mixOtherAAA', 'mixSelmaAAA', 'songTwoAAAA', 'mixLipeAAAA', 'mixRuzicaAA'],
 };
 
 /* ---------- The app's files, and what stands in for the internet ---------- */
@@ -36,6 +48,7 @@ await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const APP = `http://127.0.0.1:${server.address().port}/app/`;
 
 const outside = []; // requests that nothing here answers: there should be none
+const lrclib = []; // for which songs lyrics were looked up
 const google = []; // what was asked from YouTube's search, which never answers here
 const json = (route, status, data = {}) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 // slow: ms until a video is ready. noApi: YouTube can't be reached
@@ -51,7 +64,14 @@ async function standIns(context, { slow = 100, noApi = false } = {}) {
       if (/^(removed|unknown)/.test(id)) return json(route, 404);
       return json(route, 200, { title: TITLES[id] || 'Song ' + id, author_name: 'A Singer' });
     }
-    if (url.hostname === 'lrclib.net') return json(route, 404); // no lyrics
+    if (url.hostname === 'lrclib.net') {
+      const name = url.searchParams.get('track_name');
+      lrclib.push(name);
+      if (!['Suada', 'Selma', 'Lipe cvatu', 'Ružica'].includes(name)) return json(route, 404); // no lyrics
+      return json(route, 200, [{ trackName: name, artistName: url.searchParams.get('artist_name'), syncedLyrics: '[00:00.50] La la la' }]);
+    }
+    if (url.hostname === 'i.ytimg.com')
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
     if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return route.fulfill({ contentType: 'text/css', body: '' });
     if (url.hostname === 'www.googleapis.com') return google.push(url.pathname); // and no answer, ever
     outside.push(url.href);
@@ -93,7 +113,7 @@ const opened = (page) => page.evaluate(() => window.standIn.opened.join());
 const toast = (page) => page.evaluate(() => (document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent));
 const play = (page) => page.evaluate(() => document.getElementById('play').click()); // hidden with YouTube, the space key clicks it
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const later = (page, seconds = 10) => page.clock.fastForward(seconds * 1000); // the page's clocks jump ahead
+const later = (page, seconds = 17) => page.clock.fastForward(seconds * 1000); // the page's clocks jump ahead
 const titleIs = (page, title, timeout) => comes(page, (t) => document.getElementById('songTitle').textContent === t, title, timeout);
 const moves = (page) => comes(page, () => window.standIn.state === 1 && document.getElementById('now').textContent !== '0:00');
 const says = (page, part, timeout) =>
@@ -127,6 +147,7 @@ async function start({
   colorScheme = 'light',
   realTime,
   key,
+  lists,
   ...net
 } = {}) {
   const context = await browser.newContext({ viewport, colorScheme, hasTouch: viewport.width < 500 });
@@ -134,6 +155,7 @@ async function start({
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   if (!realTime) await page.clock.install();
+  await page.addInitScript((all) => (window.lists = all), lists);
   await page.goto(APP);
   if (key) await page.evaluate(() => localStorage.setItem('sing.ytKey', '"a-key-for-tests"'));
   await setList(page, songs);
@@ -145,7 +167,7 @@ async function start({
 }
 
 try {
-  /* ---------- The app's own wait of 8 seconds ---------- */
+  /* ---------- The app's own wait of 15 seconds ---------- */
   {
     const page = await start({ realTime: true, songs: [song('songTwoAAAA', 'Ana'), song('songThrAAAA')] });
     check('its title is shown', (await text(page, 'songTitle')) === 'Bijelo Dugme - Đurđevdan');
@@ -157,25 +179,25 @@ try {
     check('then the status says that the next song comes', await saysOnly(page, WAITING + ' Stop'), await status(page));
     const [line, deck] = [await page.locator('#nextLine').boundingBox(), await page.locator('#deck').boundingBox()];
     check('and the line "Next: …" is still seen below it', line.y + line.height <= deck.y + deck.height + 1, JSON.stringify([line, deck]));
-    await sleep(6500 - (Date.now() - ended));
+    await sleep(13500 - (Date.now() - ended));
     check(
-      'after 6.5 seconds nothing has started',
+      'after 13.5 seconds nothing has started',
       (await opened(page)) === 'songOneAAAA' && (await listed(page)) === 'songTwoAAAA,songThrAAAA',
     );
     check('the next song opens by itself', await titleIs(page, 'Second Song', 4000));
     const took = (Date.now() - ended) / 1000;
-    check('about 8 seconds after the end', took > 7.5 && took < 10, took + ' s');
+    check('about 15 seconds after the end', took > 14.5 && took < 17, took + ' s');
     check('and plays', await moves(page));
     check('the list is one shorter', (await listed(page)) === 'songThrAAAA' && (await text(page, 'nextLine')) === 'Next: Third Song');
     check('the status is calm again', (await status(page)) === READY, await status(page));
-    check('the third song follows', (await titleIs(page, 'Third Song', 15000)) && (await moves(page)));
+    check('the third song follows', (await titleIs(page, 'Third Song', 25000)) && (await moves(page)));
     check(
       'the list is empty and shows only its one line',
       (await listed(page)) === '' && (await text(page, 'nextLine')) === 'Add the next song',
     );
     check('"Sing now" is hidden', await page.locator('#nextNow').isHidden());
     await comes(page, () => window.standIn.state === 0);
-    await sleep(9000);
+    await sleep(16000);
     check(
       'after the last song nothing more opens',
       (await opened(page)) === 'songOneAAAA,songTwoAAAA,songThrAAAA' && (await status(page)) === READY,
@@ -189,7 +211,7 @@ try {
     const page = await start({ songs: [song('songTwoAAAA')] });
     await toTheWait(page);
     await page.click('#next summary');
-    await later(page, 7);
+    await later(page, 12);
     check('a look at the list does not end the wait', (await status(page)) === WAITING + ' Stop' && (await nothingStarted(page)));
     await page.click('#controls [data-status] button');
     check('after Stop the status is calm', await saysOnly(page, READY), await status(page));
@@ -478,6 +500,191 @@ try {
     );
     await page.evaluate(() => document.body.classList.add('phone'));
     check('the phone in a duet does not show the list', await page.locator('#next').isHidden());
+    await page.context().close();
+  }
+
+  /* ---------- The list is empty: more songs from YouTube's mix ---------- */
+  const offers = (page) => page.locator('#moreSongs b').allTextContents();
+  const three = (page, title) => comes(page, (t) => document.getElementById('moreTitle').textContent.startsWith(t), title);
+  const asks = (page) => page.evaluate(() => (window.listsAsked || []).join());
+  {
+    const page = await start({ realTime: true, lists: LISTS });
+    lrclib.length = 0;
+    await play(page);
+    const seen = await page.waitForFunction(() => {
+      const box = document.querySelector('.lister')?.getBoundingClientRect();
+      if (!box?.height || !document.querySelector('.listStandIn')) return;
+      const points = [0.05, 0.5, 0.95].flatMap((x) => [0.05, 0.5, 0.95].map((y) => [box.left + box.width * x, box.top + box.height * y]));
+      const free = points.every(([x, y]) => document.elementFromPoint(x, y)?.className === 'listStandIn');
+      return { width: box.width, height: box.height, free, over: window.standIn.state === 0 };
+    });
+    const box = await seen.jsonValue();
+    check('the small player is only there after the song', box.over);
+    check('it is at least 200 x 200 and fully seen', box.width >= 200 && box.height >= 200 && box.free, JSON.stringify(box));
+    check('then three songs of the same singer are offered', await three(page, 'More from Bijelo Dugme'), await text(page, 'moreTitle'));
+    const songs = await offers(page);
+    check(
+      'all with lyrics, and not the same song again',
+      songs.map((s) => s.split(' - ')[1]).join() === 'Selma,Lipe cvatu,Ružica',
+      songs.join(),
+    );
+    check('at most 6 songs were looked up for that', lrclib.length <= 6, lrclib.join());
+    check('the small player is gone', (await page.locator('.lister').count()) === 0);
+    check(
+      'the first one comes next',
+      (await text(page, 'nextLine')) === 'Next: Bijelo Dugme - Selma' && (await status(page)) === WAITING + ' Stop',
+    );
+    check('and is not kept on the list', (await listed(page)) === '');
+    await sleep(13000);
+    check('it does not start before 15 seconds', (await opened(page)) === 'songOneAAAA');
+    check('it starts by itself', (await titleIs(page, 'Bijelo Dugme - Selma', 4000)) && (await moves(page)));
+    check('the three songs are gone, and the next one is named', await page.locator('#more').isHidden());
+    check('so it can be skipped', (await text(page, 'nextLine')) === 'Next: Bijelo Dugme - Lipe cvatu');
+    await says(page, WAITING);
+    check('at its end the mix goes on, without asking again', (await asks(page)) === 'RDsongOneAAAA', await asks(page));
+    const more = await offers(page);
+    check(
+      'with a song of somebody else',
+      (await text(page, 'moreTitle')) === 'More like this' && more.length === 3 && more[2].includes('Suada'),
+      more.join(),
+    );
+    await page.context().close();
+  }
+  {
+    const page = await start({ lists: LISTS });
+    await toTheWait(page);
+    await page.click('#controls [data-status] button');
+    await later(page);
+    check('Stop keeps an offered song from starting', (await opened(page)) === 'songOneAAAA' && (await status(page)) === READY);
+    check('the three songs stay', (await offers(page)).length === 3 && (await page.locator('#more').isVisible()));
+    await play(page);
+    check('while the song plays again they are gone', await comes(page, () => document.getElementById('more').hidden));
+    await says(page, WAITING);
+    await page.click('#moreSongs li:nth-child(2) button');
+    check('a click opens one', await titleIs(page, 'Bijelo Dugme - Lipe cvatu'));
+    await later(page);
+    check('and waits for you', (await page.evaluate(() => window.standIn.state)) === 5 && (await status(page)) === READY);
+    await page.context().close();
+  }
+  {
+    const page = await start({ lists: LISTS });
+    await play(page);
+    await page.waitForSelector('.listStandIn');
+    await page.click('#next summary');
+    await three(page, 'More from');
+    await later(page);
+    check(
+      'a click while it looks for songs: they are offered, but none starts',
+      (await opened(page)) === 'songOneAAAA' && (await status(page)) === READY,
+    );
+    await page.context().close();
+  }
+  {
+    const many = Array.from({ length: 12 }, (_, i) => 'mixMany' + String(i).padStart(4, '0'));
+    const page = await start({ lists: { RDsongOneAAAA: ['songOneAAAA', ...many] } });
+    await play(page);
+    for (let n = 1; n <= 5; n++) {
+      await says(page, WAITING);
+      await later(page);
+      await comes(page, (count) => window.standIn.opened.length === count + 1, n);
+      await saysOnly(page, READY);
+    }
+    await three(page, 'More');
+    await comes(page, () => !document.getElementById('more').hidden);
+    await sleep(300);
+    await later(page, 40);
+    check(
+      'after five songs without a touch no other one starts',
+      (await opened(page)).split(',').length === 6 && (await status(page)) === READY,
+    );
+    await page.click('#nextNow');
+    check('"Sing now" goes on', await comes(page, () => window.standIn.opened.length === 7));
+    check('and then they start by themselves again', await says(page, WAITING));
+    await page.context().close();
+  }
+  {
+    const page = await start({ lists: { ...LISTS, RDsongOneAAAA: undefined } });
+    await play(page);
+    await comes(page, () => window.standIn.state === 0);
+    check(
+      'YouTube knows no mix: after a moment nothing is offered',
+      await comes(page, () => document.getElementById('more').hidden && window.listsAsked?.length > 1, null, 12000),
+    );
+    check('and the page is as before', (await status(page)) === READY && (await text(page, 'nextLine')) === 'Add the next song');
+    await page.context().close();
+  }
+  {
+    const page = await start({ id: null, lists: LISTS });
+    const link = 'https://www.youtube.com/watch?v=songTwoAAAA&list=PLmine&index=3'; // as "Sing this" passes it on
+    await page.evaluate((text) => (location.hash = 'song=' + encodeURIComponent(text)), link);
+    await titleIs(page, 'Second Song');
+    await comes(page, () => !document.getElementById('rec').disabled);
+    await play(page);
+    await says(page, WAITING);
+    check('a link with a list: the songs come from that list', (await asks(page)) === 'PLmine', await asks(page));
+    check(
+      'first the ones after it',
+      (await offers(page)).map((s) => s.split(' - ')[1]).join() === 'Lipe cvatu,Ružica,Suada',
+      (await offers(page)).join(),
+    );
+    await page.context().close();
+  }
+  {
+    const page = await start({ lists: LISTS });
+    await page.click('#rec');
+    await comes(page, () => document.body.dataset.view === 'edit');
+    const line = await comes(page, () => document.getElementById('nextLine').textContent === 'Next: Bijelo Dugme - Selma');
+    check(
+      'after a recording, Edit names the song to sing next',
+      line && (await page.locator('#nextNow').isVisible()) && (await page.locator('#more').isHidden()),
+    );
+    await later(page, 40);
+    check('but nothing starts there', (await opened(page)) === 'songOneAAAA' && (await view(page)) === 'edit');
+    await page.click('#nextNow');
+    check('until you press "Sing now"', (await titleIs(page, 'Bijelo Dugme - Selma')) && (await moves(page)));
+    await page.context().close();
+  }
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    const page = await start({ lists: LISTS, viewport });
+    await page.click('#bigBtn');
+    await play(page);
+    await page.waitForSelector('.listStandIn');
+    const small = await page.locator('.lister').boundingBox();
+    const names = `big screen ${viewport.width}`;
+    check(
+      `${names}: the small player is fully seen`,
+      small.height >= 200 && small.width >= 200 && small.y >= 0 && small.y + small.height <= viewport.height,
+      JSON.stringify(small),
+    );
+    await says(page, WAITING);
+    const size = await page.evaluate(() =>
+      ['nextLine', 'controls'].map((id) =>
+        parseFloat(getComputedStyle(document.querySelector(id === 'controls' ? '#controls [data-status]' : '#' + id)).fontSize),
+      ),
+    );
+    check(
+      `${names}: the next song and the wait are large`,
+      size.every((s) => s >= viewport.width * 0.019),
+      size.join(),
+    );
+    const [next, state] = [await page.locator('#nextLine').boundingBox(), await page.locator('#controls [data-status]').boundingBox()];
+    check(
+      `${names}: and on the screen`,
+      [next, state].every((b) => b && b.y > 0 && b.y + b.height <= viewport.height),
+      JSON.stringify([next, state]),
+    );
+    await later(page);
+    check(`${names}: the next song starts`, (await titleIs(page, 'Bijelo Dugme - Selma')) && (await moves(page)));
+    await page.context().close();
+  }
+  {
+    const page = await start({});
+    await page.click('#bigBtn');
+    await play(page);
+    check('big screen without a mix: the Song page opens', await comes(page, () => document.body.dataset.view === 'song', null, 12000));
     await page.context().close();
   }
 

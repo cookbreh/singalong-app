@@ -6,9 +6,11 @@ import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedS
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
-import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
-import { nextComes, onOpen } from './upnext.js?v=11';
+import { findOtherUpload, onPick } from './search.js?v=11';
+import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=11';
 import { copyHere, onShare } from './share.js?v=11';
+import { linkedSongs } from './playlist.js?v=11';
+import { linkedVideo } from './titles.js?v=11';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
 
 /* ---------- The three steps ---------- */
@@ -52,7 +54,7 @@ async function openSong(song, file, failed) {
   state.song = null;
   selectTake(null);
   showLyrics(null);
-  $('more').hidden = true;
+  songOpens(song);
   show('sing');
   updateButtons();
   say('Loading…');
@@ -95,8 +97,9 @@ function songFailed(song, e, failed) {
   if (e.message === OWNER_BLOCKS) return findOtherUpload(song);
   // The address keeps the song, so a reload opens it again. Without internet the page must stay
   const again = () => (navigator.onLine ? location.reload() : openSong(song));
-  say(e.message, true, e.again && { textContent: 'Try again', onclick: again });
+  sayWithRetry(e, again);
 }
+const sayWithRetry = (e, again) => say(e.message, true, e.again && { textContent: 'Try again', onclick: again });
 // YouTube refuses some videos only when they should play
 onSongFail((e) => {
   const { song } = state;
@@ -107,20 +110,19 @@ onSongFail((e) => {
   else say(e.message, true); // what you sang stays open
 });
 
-async function openLink(id) {
+// A video opens. Of a playlist the first song opens, and the others are sung next
+async function openLink(text) {
   const turn = ++lastOpened;
-  const song = { kind: 'yt', key: id, title: 'YouTube video', author: '' };
   say('Loading…');
-  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
-  // Without an answer the song opens too, only without its title
-  const signal = AbortSignal.timeout(8000);
-  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
-  const about = reply?.ok && (await reply.json().catch(() => null));
-  if (turn !== lastOpened) return;
-  if ([401, 403].includes(reply?.status)) return findOtherUpload(song);
-  if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Copy its link again.", true);
-  if (about) Object.assign(song, { title: about.title, author: about.author_name });
-  openSong(song);
+  try {
+    const { songs, refused } = await linkedSongs(text, $('loadForm'));
+    if (turn !== lastOpened) return;
+    if (!state.recording) openSong(songs.shift());
+    if (songs.length) toast(addAll(songs, refused));
+  } catch (e) {
+    if (turn !== lastOpened) return;
+    return e.message === OWNER_BLOCKS ? findOtherUpload({ key: linkedVideo(text) }) : sayWithRetry(e, () => openLink(text));
+  }
 }
 onPick({ song: openSong, link: openLink });
 onOpen(openSong);
@@ -148,7 +150,7 @@ function openAddress() {
   if (!id) return say('Open a song on YouTube first, then click "Sing this" there. Or paste a YouTube link above.', true);
   history.replaceState(null, '', '#song=' + id); // the long address of the bookmark would open the song again at every Back
   if (state.song?.key === id) return show('sing');
-  openLink(id);
+  openLink(linkedVideo(text) ? text : '?v=' + id);
 }
 addEventListener('hashchange', openAddress);
 
@@ -203,7 +205,7 @@ function stopRecording() {
   updateButtons();
   show('edit');
   newRecording();
-  if (clock.last > state.source.duration() * 0.85) showMore(); // sung to the end, or almost
+  if (clock.last > state.source.duration() * 0.85) songOver(); // sung to the end, or almost
   if (loudest < 0.01) say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
   else aboutPhone();
 }
@@ -231,10 +233,9 @@ onPhoneVoice(async (result, { round, song }) => {
   listChanged();
   say('Both voices play together. Volume and timing change one voice, the rest changes both.');
 });
-onSongEnd(() => {
+onSongEnd(async () => {
   if (state.recording) return stopRecording();
-  if (nextComes()) return;
-  if (!big || state.view !== 'sing') return showMore();
+  if ((await songOver()) || !big || state.view !== 'sing') return;
   show('song'); // a group chooses the next one
   $('link').focus();
 });
@@ -411,6 +412,7 @@ function recordingStatus() {
 setInterval(() => {
   const playing = !!state.song && state.source.playing();
   if (state.source !== sources.pc) keepAwake(askingForMic || state.recording || (playing && state.view === 'sing'));
+  if (playing) $('more').hidden = true; // or a small screen shows it instead of the player
   if (!state.song || state.view === 'song') return;
   const time = clock.time();
   const length = state.source.duration();

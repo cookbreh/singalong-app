@@ -1,12 +1,20 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
-// When a song is over and nobody records, the next one starts by itself.
+// When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
 import { $, el, niceTitle, now, say, seen, settings, state, toast } from './base.js?v=11';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=11';
+import { singer } from './lyrics.js?v=11';
+import { moreSongs } from './more.js?v=11';
 import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=11';
-import { card, findVideos, hasKey, isLink, linkedVideo } from './search.js?v=11';
+import { linkedSongs } from './playlist.js?v=11';
+import { card, findVideos, hasKey, isLink } from './search.js?v=11';
+import { isBy, linkedList, linkedVideo } from './titles.js?v=11';
 import { readyText } from './duet.js?v=11';
 
 export const list = nextSongs(settings);
+// What the app offers while the list is empty. It is forgotten when the page closes
+let offered;
+const offers = nextSongs({ get: () => offered, set: (_, songs) => (offered = songs) });
+const coming = () => list.all()[0] || offers.all()[0];
 function tell(text) {
   $('nextMsg').textContent = text;
   seen($('nextMsg'));
@@ -14,10 +22,12 @@ function tell(text) {
 
 export function drawNext() {
   const songs = list.all();
-  const first = songs.length ? nextLine(songs[0]) : '';
+  const next = coming();
+  const first = next ? nextLine(next) : '';
   $('nextLine').textContent = first ? 'Next: ' + first : 'Add the next song';
   $('nextStart').textContent = 'Sing next: ' + first;
-  $('nextNow').hidden = $('nextStart').hidden = $('nextSongs').hidden = !songs.length;
+  $('nextNow').hidden = !next;
+  $('nextStart').hidden = $('nextSongs').hidden = !songs.length;
   $('nextLink').placeholder = hasKey() ? 'Search a song on YouTube' : 'Paste a YouTube link';
   $('nextSongs').replaceChildren(
     ...songs.map((song) =>
@@ -74,22 +84,18 @@ $('nextForm').onsubmit = async (e) => {
     seen($('nextFound'));
     return;
   }
-  const id = linkedVideo(text);
-  if (!id) return tell('That is not a link to one YouTube video. Open the video on YouTube and copy its link.');
+  if (!linkedVideo(text) && !linkedList(text))
+    return tell('That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.');
   tell('Loading…');
-  const song = { kind: 'yt', key: id, title: 'YouTube video', author: '' };
-  // The same question as for a song that is opened. Without an answer the song is added too, only without its title
-  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
-  const signal = AbortSignal.timeout(8000);
-  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
-  if (turn !== asked) return;
-  if ([401, 403].includes(reply?.status)) return tell(OWNER_BLOCKS + ' Try another upload.');
-  if ([400, 404].includes(reply?.status)) return tell("YouTube doesn't know this video. Check the link.");
-  if (reply?.ok) {
-    const { title, author_name } = await reply.json();
-    Object.assign(song, { title: title || song.title, author: author_name || '' });
+  try {
+    const { songs, refused } = await linkedSongs(text, $('nextForm'));
+    if (turn !== asked) return;
+    if (linkedVideo(text)) return add(songs[0]);
+    $('nextLink').value = '';
+    tell(addAll(songs, refused));
+  } catch (e) {
+    if (turn === asked) tell(e.message === OWNER_BLOCKS ? OWNER_BLOCKS + ' Try another upload.' : e.message);
   }
-  add(song);
 };
 $('nextLine').closest('details').ontoggle = (e) => {
   drawNext(); // the key for the search may be new
@@ -103,19 +109,34 @@ export function addSongs(songs) {
   drawNext();
   return added;
 }
+// A playlist. Says what became of it: "24 songs added. 3 can't play outside YouTube."
+export function addAll(songs, refused) {
+  const added = addSongs(songs);
+  const full = list.all().length >= MOST;
+  return [
+    added === 1 ? '1 song added.' : `${added} songs added.`,
+    refused && `${refused} can't play outside YouTube.`,
+    added < songs.length && (full ? 'The list is full.' : `On the list already: ${songs.length - added}.`),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 addEventListener('storage', drawNext); // another tab changed the list
 drawNext();
 
 /* ---------- The next song starts by itself ---------- */
-const WAIT = 8; // seconds in which the next song can still be stopped
+const WAIT = 15; // seconds in which the next song can still be stopped
+const ALONE = 5; // so many offered songs start in a row if nobody touches anything: they may have left the room
 const CANT_PLAY = [2, 5, 100, 101, 150].map((code) => YT_ERRORS[code]); // what YouTube says about one video, not about the connection
 let open, busy;
 export const onOpen = (fn) => (open = fn); // main.js opens the songs
 
+const plain = ({ by, added, ...song }) => song;
+
 // The answers that playNext wants
-async function plays({ by, ...song }) {
+async function plays(song) {
   let error;
-  if (await open(song, null, (e) => void (error = e))) {
+  if (await open(plain(song), null, (e) => void (error = e))) {
     if (state.view === 'sing') state.source.play();
     return true;
   }
@@ -128,7 +149,9 @@ async function singNext() {
   if (busy || state.recording) return;
   busy = true;
   $('nextMsg').textContent = '';
-  await playNext(list, plays, (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`)).finally(() => (busy = false));
+  await playNext(list.all().length ? list : offers, plays, (song) =>
+    toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`),
+  ).finally(() => (busy = false));
   drawNext();
 }
 $('nextNow').onclick = $('nextStart').onclick = singNext;
@@ -138,14 +161,19 @@ $('nextNow').onclick = $('nextStart').onclick = singNext;
 let endWait = () => {};
 export function nextComes(reason = '') {
   const { song } = state;
-  const [next] = list.all();
+  const next = coming();
   if (state.view !== 'sing' || state.recording || !next) return false;
   endWait(); // never two at once
   const end = now() + WAIT;
   const here = () => state.song === song && state.view === 'sing' && !state.recording;
   const watch = setInterval(() => {
-    if (!here() || state.source.playing() || list.all()[0]?.key !== next.key) endWait();
-    else if (now() > end) singNext();
+    if (!here() || state.source.playing()) endWait();
+    else if (coming()?.key !== next.key)
+      nextComes(reason) || endWait(); // somebody changed the list
+    else if (now() > end) {
+      if (!list.all().length) alone++;
+      singNext();
+    }
   }, 250);
   // Record, Play, the time bar, Stop, another page, typing: every click and every typed letter keeps the next song from starting.
   // Not a look at the list
@@ -159,5 +187,60 @@ export function nextComes(reason = '') {
   };
   const stop = { textContent: 'Stop', onclick: () => $('nextNow').focus() }; // its own button is gone after the click
   say(`${reason} The next song starts in a few seconds.`.trim(), false, stop);
+  return true;
+}
+
+/* ---------- More songs, if the list is empty ---------- */
+const opened = []; // not offered again
+let touched = 0; // when somebody last clicked or typed anything
+let alone = 0; // offered songs that started by themselves since then
+for (const type of ['click', 'input', 'keydown']) addEventListener(type, () => ((touched = now()), (alone = 0)), true);
+
+// main.js opens a song. What was offered stays only if this song was among it
+export function songOpens(song) {
+  $('more').hidden = true;
+  if (!offers.all().some(({ key }) => key === song.key)) offered = [];
+  offers.remove(song.key);
+  opened.push(song);
+  drawNext();
+}
+
+// A song is over: says what comes next. If the list is empty, it offers three songs. Answers false if there is nothing to sing
+let looking;
+export async function songOver() {
+  const { song } = state;
+  if (list.all().length) return nextComes();
+  if (song?.kind !== 'yt') return false;
+  if (looking === song) return true;
+  looking = song;
+  const since = now();
+  const name = singer();
+  $('moreTitle').textContent = 'Looking for more songs…';
+  $('moreSongs').replaceChildren();
+  $('more').hidden = false;
+  const songs = await moreSongs(song, [...opened, ...offers.all()], 3 - offers.all().length, $('more'));
+  looking = null;
+  if (state.song !== song) return true; // somebody chose another one meanwhile
+  offers.add(...songs);
+  drawNext();
+  const three = offers.all();
+  $('more').hidden = !three.length;
+  if (!three.length) return false;
+  $('moreTitle').textContent = three.every((s) => isBy(s, name)) ? 'More from ' + name : 'More like this';
+  $('moreSongs').replaceChildren(
+    ...three.map((s) =>
+      el(
+        'li',
+        {},
+        el(
+          'button',
+          { type: 'button', onclick: () => open(plain(s)) },
+          ...card({ ...s, image: `https://i.ytimg.com/vi/${s.key}/mqdefault.jpg` }),
+        ),
+      ),
+    ),
+  );
+  if (touched < since && alone < ALONE) nextComes();
+  seen($('more'));
   return true;
 }

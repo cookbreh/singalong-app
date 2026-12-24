@@ -87,6 +87,8 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 .songs :is(li:hover,[aria-selected=true]) b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 #suggest [aria-selected=true]{box-shadow:inset 0 -2px var(--ink)}
 #more .songs{--w:80px;margin-top:8px}
+:is(.big,[data-view=edit]) #more:not(:has(.lister)){display:none} /* only "Next: …" */
+.lister{width:356px;max-width:100%;height:200px;margin-top:12px;background:var(--sumi)} /* YouTube wants its player visible, and not smaller */
 .recording :is(#more,#next){display:none}
 /* The songs to sing next: one line, and the list behind it */
 #next{position:relative;justify-self:stretch}
@@ -118,7 +120,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #deck{display:grid;grid-auto-rows:max-content;align-content:start;gap:28px}
 #screen{aspect-ratio:16/9;min-height:var(--least,140px);width:100%;background:var(--sumi);color:#eae9e5;display:grid}
 #screen>div{display:grid}
-#ytBox iframe{width:100%;height:100%;border:0;display:block}
+:is(#ytBox,.lister) iframe{width:100%;height:100%;border:0;display:block}
 #deck:has(#ytBox:not([hidden])){--seek:0px;--least:200px} /* YouTube wants at least 200 */
 #deck:has(#ytBox:not([hidden])) :is(#play,#toStart,#seek){display:none} /* YouTube's player has its own. The space key still clicks "Play" */
 #fileBox{align-content:end;padding:24px;font-size:24px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
@@ -339,12 +341,16 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 .phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden}
-.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more,#finder,#finderTab,[data-status]:not(.warn)){display:none}
+.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
 .big #page{max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-bottom:0}
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none}
-.big #controls{align-content:end}
+.big #controls{order:1;align-content:end}
+/* What comes next is read from the sofa */
+.big :is(#nextLine,[data-status]){font-size:max(2vw,20px);line-height:1.3}
+.big #nextLine{white-space:normal;text-wrap:balance;font-weight:700}
+.big #next summary{margin:0}.big #nextNow{position:static}
 .big #v-sing{height:auto;min-height:0}
 .big #lines button{font-size:max(3.7vw,4vh);text-wrap:balance}
 .big .moving~#lyrBar #lyrBtn,.big #lines:not(.moving)~#lyrBar div{display:none} /* only what the lyrics need now */
