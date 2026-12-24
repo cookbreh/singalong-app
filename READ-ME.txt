@@ -16,6 +16,10 @@ Sing
      the song. With the key, the app looks for one by itself.
   2. Sing: put on headphones (with a cable is best), press "Record",
      allow the microphone, and sing. Press "Stop" when you are done.
+     Don't want to watch the video? Tick "Mostly lyrics" below it: it gets
+     small, and the lyrics get its room. It can't go away completely, because
+     YouTube wants its player to stay in sight. With an audio file, only the
+     lyrics are left.
      "More songs" shows songs by the same singer and similar ones, also while
      a song plays. Press one to sing it now, or its plus to sing it next.
      After a song you see three more. If you didn't record and press nothing,
