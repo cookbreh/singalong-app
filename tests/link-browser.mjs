@@ -63,7 +63,7 @@ async function pair(progress = true) {
     pages.push(page);
     await page.evaluate(
       async ([me, progress]) => {
-        const { openLink } = await import('./link.js?v=17');
+        const { openLink } = await import('./link.js?v=18');
         Object.assign(window, { states: [], steps: [], got: [], messages: [] });
         const onProgress = (bytes, size, about) => window.steps.push([bytes, size, about?.name]);
         window.link = await openLink('a secret for the test', me, {
@@ -162,9 +162,10 @@ try {
     const steps = await pc.evaluate(() => window.steps);
     check('the receiving page never starts again from the beginning', rising(steps) && had > 12 * MB, had);
     const sent = await phone.evaluate(() => window.steps.map(([bytes]) => bytes));
-    const again = sent.findIndex((bytes, n) => n > 0 && bytes < sent[n - 1]);
-    check('the sending page goes on from what the other one has', again > 0 && sent[again] > 12 * MB, [again, sent[again]]);
-    console.log(`     cut at ${(had / MB).toFixed(1)} MB, sent on from ${(sent[again] / MB).toFixed(1)} MB`);
+    // What was on its way at the cut is sent again. That may be nothing, if the other page had kept up
+    const after = Math.min(...sent.slice(sent.findIndex((bytes) => bytes > 12 * MB)));
+    check('the sending page goes on from what the other one has', after > 12 * MB, after);
+    console.log(`     cut at ${(had / MB).toFixed(1)} MB, ${((sent.length * sent[0]) / MB - 40).toFixed(1)} MB were sent again`);
     await pc.context().close();
     await phone.context().close();
   }

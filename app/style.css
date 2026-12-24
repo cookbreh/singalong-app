@@ -396,9 +396,9 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 @media(max-width:640px){.phone #nextLink{flex:1 0 100%}}
 @media(max-height:500px){.phone #controls .acts{width:auto;order:1}.phone #deck{padding-bottom:20px}}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
-.big{height:100dvh;overflow:hidden}
+.big{height:100dvh;overflow:hidden;grid-auto-rows:minmax(0,1fr)} /* the page never grows higher than the window */
 .big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
-.big #page{height:100dvh;max-width:none;padding:4vh max(3vw,20px)}
+.big #page{min-height:0;max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:minmax(0,1fr) auto minmax(auto,1fr)/minmax(0,1fr);gap:16px;padding-bottom:0;overflow:visible} /* the video stands in the middle. It moves up only if what is below it needs the room */
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none;grid-row:2;justify-self:center}
