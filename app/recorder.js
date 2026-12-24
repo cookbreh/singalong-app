@@ -1,7 +1,7 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=7';
-import { clock } from './player.js?v=7';
-import { audioContext } from './sound.js?v=7';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=8';
+import { clock } from './player.js?v=8';
+import { audioContext } from './sound.js?v=8';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Click the icon left of the web address, allow the microphone, and try again.',
@@ -40,7 +40,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=7'));
+    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=8'));
     const tap = new AudioWorkletNode(ctx, 'voice-tap', { channelCount: 1, channelCountMode: 'explicit' });
     const input = ctx.createMediaStreamSource(stream);
     const mute = new GainNode(ctx, { gain: 0 }); // keeps the recorder running without playing you back
@@ -106,18 +106,31 @@ export function beginRecording(openedMic) {
   };
 }
 
+// Where a piece begins in the song, and how much of it counts: sound from after the song stood still (an ad, a pause) is cut off
+function placed({ starts, parts, n, end }) {
+  const start = median(starts);
+  return { start, parts, n: Math.min(n, Math.round((end - start) * mic.ctx.sampleRate)) };
+}
+// The last seconds that were sung without a break, for listening along
+export function newestSound(seconds) {
+  const sr = mic.ctx.sampleRate;
+  const { start, parts, n } = placed(pieces.at(-1));
+  const from = Math.max(0, n - seconds * sr);
+  const pcm = new Float32Array(n - from);
+  let at = -from;
+  for (const part of parts) {
+    if (at + part.length > 0 && at < pcm.length) pcm.set(part.subarray(Math.max(0, -at), pcm.length - at), Math.max(0, at));
+    at += part.length;
+  }
+  return { start: start + from / sr, sr, pcm };
+}
+
 // Returns { start, sr, pcm, loudest }, or null if the song never played
 export function endRecording() {
   mic.close();
   state.recording = false;
   const sr = mic.ctx.sampleRate;
-  const sung = pieces
-    .map((p) => {
-      const start = median(p.starts);
-      // Sound from after the song stood still (an ad, a pause) is cut off
-      return { start, parts: p.parts, n: Math.min(p.n, Math.round((p.end - start) * sr)) };
-    })
-    .filter((p) => p.n > sr * 0.1);
+  const sung = pieces.map(placed).filter((p) => p.n > sr * 0.1);
   if (!sung.length) return null;
 
   const start = Math.min(...sung.map((p) => p.start));

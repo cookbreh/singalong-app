@@ -1,7 +1,7 @@
 // Matches known lyrics to what the speech model heard: when does each line begin?
 // The model gives, for every 80 ms, how likely each of its word pieces is. A path through the recording visits the lines
 // in order. Lines may be left out, and between them anything may be heard. The best path tells the times.
-import { plainLetters } from './base.js?v=7';
+import { plainLetters } from './base.js?v=8';
 
 const WORST = 10; // a piece that doesn't fit at all costs no more than this, so one wrong word doesn't spoil a line
 const LEFT_OUT = 2; // cost of leaving out a line, for each letter
@@ -106,8 +106,8 @@ function sweep({ fit, outside, rows, width, lines, distance, pause }, back) {
 }
 
 // heard: log-probabilities, `rows` times one number for each token. guess: rough time of each line.
-// The first row is at second `start`, and each row lasts `step` seconds. Returns { line: time } for the lines it is sure about.
-export function matchLines(heard, rows, pieces, texts, guess, start, step) {
+// The first row is at second `start`, and each row lasts `step` seconds. least: so many lines must fit really well. Returns { line: time } for the lines it is sure about.
+export function matchLines(heard, rows, pieces, texts, guess, start, step, least = 4) {
   const { columns, columnOf } = pieces;
   const width = columns.size + 1;
   const tokens = columnOf.length;
@@ -152,5 +152,5 @@ export function matchLines(heard, rows, pieces, texts, guess, start, step) {
   });
   // Another song's lyrics seem to fit here and there, but hardly any of their lines fits really well
   const expected = lines.filter(({ i }) => guess[i] >= start && guess[i] <= start + rows * step).length;
-  return clear < Math.max(4, expected / 5) ? {} : times;
+  return clear < Math.max(least, expected / 5) ? {} : times;
 }

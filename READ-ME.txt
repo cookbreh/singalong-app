@@ -25,10 +25,12 @@ For small changes, use - and +.
 Some songs have no line times. Their lyrics scroll steadily. You can
   - click a line when it is sung, and the rest follows better, or
   - press "Turn on" in the red message. Singalong downloads a speech model once
-    (130 MB). Then just sing and record as usual: it listens to your recording,
-    and after about a minute the lyrics follow the song. It works on your
-    computer and is best with headphones. (YouTube doesn't let Singalong hear
-    the video itself. With an audio file of your own, you needn't sing first.)
+    (130 MB). Then just press Record and sing. After a few lines the lyrics
+    begin to follow you, roughly and a few seconds late. After the recording
+    they get their exact times, and next time they follow from the start.
+    It works on your computer and is best with headphones. (YouTube doesn't
+    let Singalong hear the video itself. With an audio file of your own, you
+    needn't sing first.)
     The X moves the message to the side. "Settings" turns it all off again.
 
 Good to know

@@ -1,7 +1,7 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=7';
-import { clock } from './player.js?v=7';
-import { wantTimes } from './listener.js?v=7';
+import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=8';
+import { clock } from './player.js?v=8';
+import { wantTimes } from './listener.js?v=8';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks and from the line finder.
@@ -88,24 +88,38 @@ function markLine(at) {
   useMarks({ [at]: clock.time() });
 }
 // The line finder starts from the guessed times and brings better ones
+const songTimes = () => lyrics.lines.map((l) => l.t + lyrics.offset);
 function guessedTimes() {
   guessTimes(state.source.duration());
-  return lyrics.lines.map((l) => l.t + lyrics.offset);
+  return songTimes();
 }
-function useTimes(marks) {
+function useTimes(marks, whileSinging) {
+  if (whileSinging) {
+    // Rough times, only for now: they aren't kept, and the lines you clicked yourself stay
+    const { marks: yours, offset } = lyrics;
+    lyrics.marks = {};
+    addMarks(marks);
+    addMarks(Object.fromEntries(Object.entries(yours).map(([line, t]) => [line, t + offset])));
+    guessTimes(state.source.duration());
+    lyrics.marks = yours;
+    return songTimes();
+  }
   if (isRough()) lyrics.offset = 0;
   lyrics.found = true;
   useMarks(marks);
 }
 function useMarks(marks) {
+  addMarks(marks);
+  guessTimes(state.source.duration());
+  remember();
+}
+function addMarks(marks) {
   for (const [line, songTime] of Object.entries(marks)) {
     const time = songTime - lyrics.offset;
     // A newer mark wins over older ones that can't be true any more
     const others = Object.entries(lyrics.marks).filter(([i, t]) => (+i < line && t < time) || (+i > line && t > time));
     lyrics.marks = { ...Object.fromEntries(others), [line]: time };
   }
-  guessTimes(state.source.duration());
-  remember();
 }
 export function focusLyrics() {
   currentLine = -2; // draws and scrolls again, even if the line is the same

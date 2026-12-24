@@ -14,7 +14,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
-- Finds missing line times by listening to your singing, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
+- Follows your singing when the lyrics have no line times, and finds the exact times after the recording, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Records only your voice, in step with the song.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
 - Keeps your recordings on your computer. There is no account.
