@@ -1,7 +1,7 @@
 // A video of the singers: the camera films the room while the voice is recorded, and Edit shows it in step with the song.
 // Nothing of YouTube is in it. The file knows the page only inside `setup`, so the rest can be tested alone (tests/video.test.js).
-import { $, clamp, el, niceTitle, say, state, toast } from './base.js?v=17';
-import { loadFile, loadTakes, saveDetails, saveFile, unsaved } from './storage.js?v=17';
+import { $, clamp, el, niceTitle, say, state, toast } from './base.js?v=18';
+import { loadFile, loadTakes, saveDetails, saveFile, unsaved } from './storage.js?v=18';
 
 /* ---------- Words ---------- */
 export const WORDS = {
