@@ -2,9 +2,9 @@
 
 Sing along to songs on YouTube, record your voice, and change how it sounds. It is free and runs on your own computer.
 
-[![A 15-second tour: paste a link, sing while the lyrics follow, change your voice](docs/singalong.gif)](docs/singalong.mp4)
+[![A 15-second tour: paste a link, sing while the lyrics follow, change your voice](docs/singalong.gif)](docs/singalong.mp4?raw=true)
 
-The preview has no sound. Click it to watch the video.
+This preview has no sound. [Download the video with sound](docs/singalong.mp4?raw=true).
 
 ![The lyrics follow the song while you sing](docs/sing.png)
 
