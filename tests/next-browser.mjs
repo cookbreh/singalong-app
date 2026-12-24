@@ -563,7 +563,7 @@ try {
     check('Stop keeps an offered song from starting', (await opened(page)) === 'songOneAAAA' && (await status(page)) === READY);
     check('the three songs stay', (await offers(page)).length === 3 && (await page.locator('#more').isVisible()));
     await play(page);
-    check('while the song plays again they are gone', await comes(page, () => document.getElementById('more').hidden));
+    check('while the song plays again they are gone', await comes(page, () => !document.getElementById('more').offsetHeight));
     await says(page, WAITING);
     await page.click('#moreSongs li:nth-child(2) button');
     check('a click opens one', await titleIs(page, 'Bijelo Dugme - Lipe cvatu'));
