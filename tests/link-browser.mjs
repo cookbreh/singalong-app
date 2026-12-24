@@ -63,7 +63,7 @@ async function pair(progress = true) {
     pages.push(page);
     await page.evaluate(
       async ([me, progress]) => {
-        const { openLink } = await import('./link.js?v=19');
+        const { openLink } = await import('./link.js?v=20');
         Object.assign(window, { states: [], steps: [], got: [], messages: [] });
         const onProgress = (bytes, size, about) => window.steps.push([bytes, size, about?.name]);
         window.link = await openLink('a secret for the test', me, {
@@ -74,7 +74,7 @@ async function pair(progress = true) {
             const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
             window.got.push({ about, size: file.size, hash: [...hash.slice(0, 8)].join() });
           },
-          ...(progress ? { onProgress } : {}),
+          ...(progress ? { onProgress, waits: () => window.wait } : {}),
         });
       },
       [me, progress],
@@ -135,6 +135,27 @@ try {
     console.log(
       `     60 MB took ${big.seconds.toFixed(1)} s: ${(60 / big.seconds).toFixed(1)} MB a second, between two pages on this machine`,
     );
+    // While a song is recorded, the file waits, and the line is free for the song's clock
+    const held = send(phone, 30, 'held');
+    const have = () => pc.evaluate(() => window.steps.at(-1).join());
+    await pc.waitForFunction((part) => window.steps.at(-1)[2] === 'held' && window.steps.at(-1)[0] > part, 5 * MB);
+    await phone.evaluate(() => (window.wait = true));
+    await new Promise((go) => setTimeout(go, 1000));
+    const stopped = await have();
+    await new Promise((go) => setTimeout(go, 1000));
+    check('a file waits when it should', stopped === (await have()) && parseInt(stopped) < 30 * MB, [stopped, await have()]);
+    await phone.evaluate(() => (window.wait = false));
+    const { hash: heldHash } = await held;
+    await pc.waitForFunction(() => window.got.length === 3);
+    const third = await pc.evaluate(() => window.got[2]);
+    check(
+      'and goes on where it stopped, whole',
+      third.hash === heldHash &&
+        third.size === 30 * MB &&
+        rising((await pc.evaluate(() => window.steps)).filter((step) => step[2] === 'held')),
+      third,
+    );
+
     const heap = await pc.evaluate(() => performance.memory?.usedJSHeapSize / 1024 / 1024);
     console.log(
       `     the receiving page's own memory afterwards: ${heap?.toFixed(0)} MB (the test also read the whole file once, to check it)`,

@@ -143,7 +143,7 @@ body:not([data-view=song],.big,.recording) #deck:has(#more[open],.lister) #scree
 #time,#camView{grid-area:1/1}
 /* What the camera sees, as in a mirror. It stands beside the time, where nothing has to move for it */
 #camView{justify-self:end;height:52px;aspect-ratio:auto 16/9;max-width:40%;background:var(--sumi);transform:scaleX(-1)}
-:is(.big,.phone) :is(#camView,#extras .check){display:none}
+.big :is(#camView,#extras .check){display:none}
 #time{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums;line-height:1}
 #now{font-size:52px;font-weight:500;letter-spacing:-.02em}
 #len{color:var(--dim)}
@@ -194,9 +194,11 @@ body:not([data-view=song],.big,.recording) #deck:has(#more[open],.lister) #scree
 
 #v-edit{--gap:clamp(24px,3.6vh,36px);display:grid;gap:var(--gap);align-content:start}
 /* The video of the singers. Its room is 16:9 from the start, so nothing moves when the picture comes */
-#film{width:min(100%,80dvh);aspect-ratio:16/9;background:var(--sumi)}
+#v-edit{--ratio:1.7778} /* width by height of the video: a phone's may be upright, then video.js says so here and calls it "tall" */
+#film{width:min(100%,80dvh);aspect-ratio:var(--ratio);background:var(--sumi)}
+#film.tall{width:min(100%,70dvh*var(--ratio))}
 #wave{position:relative;height:var(--wave,104px)}
-#wave canvas{width:100%;height:100%;display:block}
+#wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block} /* it takes the size of its box, never the other way round */
 #wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 #voices{display:grid;grid-template-columns:1fr 1fr;width:100%;border:1px solid var(--ink)}
 #voices button{border:0;padding:0 6px}
@@ -298,8 +300,13 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  #v-song,#v-edit,#deck{padding-inline:6px;margin-inline:-6px}
  #screen{max-height:calc(100dvh - 426px - var(--seek,104px))} /* leaves room for what is below it */
  /* The video takes the room that is left, so the sliders and the buttons below it stay in sight. Without one the wave is higher */
- #film{width:min(100%,(100dvh - 298px - var(--wave,104px) - 3*var(--gap))*16/9)}
+ #film{width:min(100%,(100dvh - 298px - var(--wave,104px) - 3*var(--gap))*var(--ratio))}
  #v-edit:not(:has(#film:not([hidden]))){--wave:clamp(104px,28dvh,240px)}
+ /* An upright video stands beside the wave */
+ #v-edit:has(#film.tall:not([hidden])){grid-template-columns:min(62%,max(104px,(100dvh - 298px - 2*var(--gap))*var(--ratio))) minmax(0,1fr)}
+ #v-edit:has(#film.tall:not([hidden]))>:not(#film,#wave){grid-column:1/-1}
+ #v-edit:has(#film.tall:not([hidden])) #wave{height:auto}
+ #film.tall{width:100%}
 }
 @media(min-width:1000px) and (min-height:640px) and (max-height:760px){
  #deck{gap:18px}#controls{gap:12px}
@@ -389,6 +396,13 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 .phone #deck [data-status]:not(.warn){color:inherit}
 #deck [data-status]{min-height:1.6em}
 .phone #join{width:100%;min-height:72px;font-size:22px}
+/* The phone films too. On its page "Sing" the row of buttons is hidden: once the phone has joined, the switch alone shows there,
+   until the recording starts. What the camera sees stands beside the status */
+.phone:not(.recording) #controls:not(:has(#join:not([hidden]))) .acts.sing[hidden]{display:flex!important;order:2}
+.phone .acts.sing[hidden]>:not(#extras),.phone #extras>:not(.check),.phone #next:not([hidden])~#deck #camView{display:none}
+.phone .acts.sing[hidden] #extras{display:flex}
+.phone #extras input{width:20px;height:20px}
+.phone #camView{order:1;height:72px;max-width:none;align-self:center}
 .phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
 .phone.recording #rec{border-color:currentColor}
 .phone.recording #controls .acts{width:auto;order:1}

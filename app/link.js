@@ -1,6 +1,6 @@
 // A direct connection between two pages, for small messages and for files. The phone calls and the PC answers.
 // The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
-import { introduce } from './introduce.js?v=19';
+import { introduce } from './introduce.js?v=20';
 
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds
@@ -24,7 +24,8 @@ export const newSecret = () =>
 // me: 'pc' or 'phone'. onState(linked, reached): `reached` is false if the other page never answered.
 // Once linked, both change to a new secret, so a photo of the code is worth nothing: onSecret(secret) tells it.
 // onProgress(bytes, size, about), if wanted: how much of a file is sent or has arrived. On both pages.
-export async function openLink(secret, me, { onState, onSecret, onMessage, onFile, onProgress = () => {} }) {
+// waits(), if wanted: while it is true, no piece of a file is sent. A full line would delay the messages, and with them the song's clock.
+export async function openLink(secret, me, { onState, onSecret, onMessage, onFile, onProgress = () => {}, waits = () => false }) {
   let key, notes;
   let peer, talk, files;
   let call; // goes up in smoke with every new attempt, so late notes of the last one are ignored
@@ -110,7 +111,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
     talk = mine.createDataChannel('talk', { negotiated: true, id: 0 });
     files = mine.createDataChannel('files', { negotiated: true, id: 1 });
     files.binaryType = 'arraybuffer';
-    files.bufferedAmountLowThreshold = 256 * 1024;
+    files.bufferedAmountLowThreshold = 64 * 1024;
     talk.onopen = () => {
       clearTimeout(giveUp);
       linked = true;
@@ -186,7 +187,9 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
     const { blob, about } = file;
     if (from) line.send(JSON.stringify({ at: from }));
     for (let at = from; at < blob.size; at += PIECE) {
-      if (line.bufferedAmount > 1024 * 1024) await new Promise((go) => (line.onbufferedamountlow = line.onclose = go));
+      while (waits()) await new Promise((go) => setTimeout(go, 200));
+      // Little is on its way at a time, so the line is soon free when it has to wait
+      if (line.bufferedAmount > 256 * 1024) await new Promise((go) => (line.onbufferedamountlow = line.onclose = go));
       const piece = await blob.slice(at, at + PIECE).arrayBuffer();
       if (line.readyState !== 'open') return;
       line.send(piece);

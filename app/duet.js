@@ -1,17 +1,18 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=19';
-import { clock, hearPc, songNow, sources } from './player.js?v=19';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=19';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=19';
-import { nextLine } from './next.js?v=19';
-import { hasKey } from './search.js?v=19';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=19';
-import { deleteTake, saveTake } from './storage.js?v=19';
-import { at16k, toBuffer } from './sound.js?v=19';
-import { newSecret, openLink } from './link.js?v=19';
-import { qrCode } from './qr.js?v=19';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=20';
+import { clock, hearPc, songNow, sources } from './player.js?v=20';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=20';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=20';
+import { nextLine } from './next.js?v=20';
+import { hasKey } from './search.js?v=20';
+import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=20';
+import { deleteTake, saveTake } from './storage.js?v=20';
+import { checkedVideo, endVideo, keepVideo, startVideo } from './video.js?v=20';
+import { at16k, toBuffer } from './sound.js?v=20';
+import { newSecret, openLink } from './link.js?v=20';
+import { qrCode } from './qr.js?v=20';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 const version = document.querySelector('[name=singalong-version]').content;
@@ -21,15 +22,26 @@ let link = null;
 export const hasPhone = () => document.body.classList.contains('duet');
 export const readyText = () =>
   hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : 'Put on headphones, then press Record.';
+// What the camera has to say (video.js), or with no text the usual line again. The phone has its own status line
+export function cameraSays(text, warn) {
+  if (!document.body.classList.contains('phone')) return text ? say(text, warn) : state.song && say(readyText());
+  camNote = text && { text, warn };
+  if (mic) showStatus();
+  else if (text) say(text, warn); // before Join
+}
 let waiting = false; // the phone has recorded a voice that isn't here yet
+let filmComing = false; // and a video of which only a part is here
+const FILM_COMING = 'The phone is sending its video…';
 export function aboutPhone() {
   if (state.recording) return;
   if (state.view === 'sing' && state.song) say(readyText());
-  if (state.view === 'edit' && waiting)
-    say(hasPhone() ? 'The phone is sending its voice…' : 'The phone is gone. Its recording is safe there.');
+  if (state.view !== 'edit' || !(waiting || filmComing)) return;
+  if (!hasPhone()) say('The phone is gone. Its recording is safe there.');
+  else say(waiting ? 'The phone is sending its voice…' : FILM_COMING);
 }
-let useVoice; // main.js keeps the phone's recordings
+let useVoice, useVideo; // main.js keeps the phone's recordings
 export const onPhoneVoice = (fn) => (useVoice = fn);
+export const onPhoneVideo = (fn) => (useVideo = fn);
 
 let told, sentSong; // what the phone knows
 // For the page "Songs" on the phone. A phone with an older version leaves it out
@@ -41,6 +53,7 @@ function songsNow() {
       .map((song) => ({ key: song.key, line: nextLine(song).slice(0, 120) })),
     search: hasKey(),
     record: !$('rec').disabled,
+    video: true, // this computer takes the phone's video
     status: state.view !== 'edit' && !state.recording && said !== readyText() ? said : '', // why nothing plays, for example
   };
 }
@@ -116,6 +129,7 @@ async function openDuet(secret) {
         waiting = false;
         if (state.view === 'edit') say('The phone recorded nothing.', true);
       }
+      if (news.sending === false) filmComing = false; // the phone was opened again: its video stayed there
       if (waiting && news.sending === false) {
         waiting = false;
         if (state.view === 'edit') say('That recording stayed on the phone. Open Singalong there to find it.', true);
@@ -123,7 +137,18 @@ async function openDuet(secret) {
       if (news.version && news.version !== version)
         toast('The phone has another version of Singalong. If something fails, get the new version on this computer.');
     },
-    async onFile(file, { voice, loudest, ...details }) {
+    onProgress(bytes, size, about) {
+      if (filmComing || !about?.video || bytes >= size) return;
+      filmComing = true;
+      aboutPhone();
+    },
+    async onFile(file, { voice, loudest, video, ...details }) {
+      if (video) {
+        filmComing = false;
+        if ($('controls').querySelector('[data-status]').textContent === FILM_COMING) say('');
+        const checked = checkedVideo(video);
+        return checked && useVideo(file, checked, details.round);
+      }
       if (typeof details.song?.title !== 'string') return;
       waiting = false;
       voice.pcm = new Float32Array(new Int16Array(await file.arrayBuffer())).map((v) => v / 32767);
@@ -153,7 +178,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=19', { type: 'module' });
+  const worker = new Worker('together.js?v=20', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);
@@ -166,6 +191,8 @@ export async function lateness(...voices) {
 /* ---------- On the phone ---------- */
 let mic;
 let sending = 0;
+let sendingFilm = ''; // how much of a video the computer has: "40%"
+let camNote = null; // see cameraSays
 let problem = '';
 export function joinDuet(secret) {
   if (state.source) return location.reload(); // another code was scanned
@@ -191,7 +218,7 @@ export function joinDuet(secret) {
     $('join').hidden = true;
     if (link) return showStatus(); // only the microphone had stopped
     say('Connecting to the computer…');
-    link = await openLink(secret, 'phone', { onState, onSecret, onMessage });
+    link = await openLink(secret, 'phone', { onState, onSecret, onMessage, onProgress, waits: () => state.recording });
     setInterval(() => {
       link.say({ asked: now() });
       // A phone call can take the microphone away, for a while or for good
@@ -212,8 +239,12 @@ function showStatus() {
   if (state.recording) return; // main.js shows the time
   if (mic.off()) say('The microphone stopped. Press Join again.', true);
   else if (problem) say(problem + (sending ? ' Your voice is safe on this phone.' : ''), true, LEAVE);
+  else if (sendingFilm) say(`Sending the video… ${sendingFilm} Keep this page open.`);
   else if (sending) say('Sending your voice to the computer… Keep this page open.');
-  else say(readyHere());
+  else if (camNote) {
+    say(camNote.text, camNote.warn);
+    if (!camNote.warn) camNote = null; // a hint goes with the next news, a problem stays until the next recording
+  } else say(readyHere());
 }
 function readyHere() {
   const songs = !$('next').hidden; // the open page
@@ -234,6 +265,13 @@ function onState(linked, reached) {
       "The computer doesn't answer. Are both in the same Wi-Fi? If it stays like this, scan the code on the computer again." + ANDROID;
   showStatus();
 }
+// A video is sent in more than a thousand pieces: the line changes at every tenth of the way
+function onProgress(bytes, size, about) {
+  const now = about?.video && bytes < size ? Math.floor((10 * bytes) / size) * 10 + '%' : '';
+  if (now === sendingFilm) return;
+  sendingFilm = now;
+  showStatus();
+}
 const onSecret = (secret) => history.replaceState(null, '', '#duet=' + secret); // for when this page is loaded again
 function onMessage(news) {
   if (news.over) return location.replace(location.pathname);
@@ -244,8 +282,11 @@ function onMessage(news) {
   if (state.recording) sendVoice();
   state.round = news.round;
   if (news.round) {
+    camNote = null;
+    if (sending) toast('The rest of your last recording is sent after this song.');
     showPage('sing');
     beginRecording(mic);
+    startVideo(mic);
   }
   drawButtons();
 }
@@ -262,7 +303,7 @@ function openSongOfPc({ song, lyrics, ...songs }) {
 
 /* Its two pages: "Sing" has the lyrics, "Songs" the songs to sing next and two buttons. The strip below stays. */
 const tabs = document.querySelector('nav');
-let pcSays, canRecord; // see songsNow
+let pcSays, canRecord, takesVideo; // see songsNow
 function openSongs() {
   tabs.hidden = true; // until the PC tells its songs: one with an older version can't
   tabs.prepend($('tab-sing'), $('tab-song'));
@@ -303,8 +344,9 @@ function drawButtons() {
   $('rec').hidden = !state.recording && !canRecord;
   $('play').hidden = state.recording;
 }
-function drawSongs({ next, search, record, status }) {
+function drawSongs({ next, search, record, status, video }) {
   const isNew = tabs.hidden || canRecord !== record;
+  takesVideo = video;
   tabs.hidden = !next;
   if (!next) return;
   if (!search && !$('nextMsg').textContent) setText($('nextMsg'), 'On YouTube, press Share, then Copy link.');
@@ -333,20 +375,29 @@ function askPc(text) {
 
 async function sendVoice() {
   const { round, song } = state;
+  const film = endVideo(); // before the voice, as on the computer
   const result = endRecording(true);
   if (!result) {
     link.say({ nothing: true });
     return showStatus();
   }
-  const { pcm, loudest, ...voice } = result;
+  const { pcm, loudest, pieces, ...voice } = result;
   sending++;
   showStatus();
   // The phone keeps it until the PC has it. If this page closes before, it is in the phone's own list of recordings.
   const take = { ...voice, id: crypto.randomUUID(), length: pcm.length / voice.sr, made: Date.now(), song, fx: {} };
   await saveTake(take, pcm).catch(() => {});
+  const kept = keepVideo(take, pieces, film).catch(() => {}); // the voice doesn't wait for it
   await link.sendFile(new Blob([new Int16Array(pcm.map((v) => clamp(v, -1, 1) * 32767))]), { voice, song, round, loudest });
-  deleteTake(take.id);
+  // The video is a second file without a song: a computer with an older version would leave it alone.
+  // One that doesn't know videos at all keeps none: then the recording stays in this phone's own list, with its video
+  const video = await kept;
+  const taken = video && takesVideo; // read once: the computer's page may be another one afterwards
+  if (taken) await link.sendFile(video, { video: take.video, round });
+  if (!video || taken) deleteTake(take.id);
   sending--;
   showStatus();
-  if (!sending && !state.recording) say('Your voice is on the computer. Listen to it there.');
+  if (sending || state.recording) return;
+  if (video && !taken) say('Your voice is on the computer. The video stays on this phone: the computer has an older version.');
+  else say(video ? 'Your voice and your video are on the computer.' : 'Your voice is on the computer. Listen to it there.');
 }
