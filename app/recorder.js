@@ -40,7 +40,11 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=11'));
+    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=11').catch(() => {
+      workletReady = null; // so that the next press asks for it again
+      throw Error('a part of the app is missing. Check your internet connection and try again.');
+    });
+    await workletReady;
     const tap = new AudioWorkletNode(ctx, 'voice-tap', { channelCount: 1, channelCountMode: 'explicit' });
     const input = ctx.createMediaStreamSource(stream);
     const mute = new GainNode(ctx, { gain: 0 }); // keeps the recorder running without playing you back
