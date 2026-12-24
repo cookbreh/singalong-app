@@ -188,6 +188,7 @@ const stopwatch = {
 let seen; // the song's time when the stopwatch last began there
 // Which player the page follows, and how loud the song is. It never moves the song: YouTube would start a video that has not played yet
 export function chooseSource() {
+  if (state.source === sources.pc) return; // a phone follows the computer
   const source = state.view === 'edit' && !withSong ? stopwatch : player();
   // The stopwatch goes on where the song stands. If the song has not moved since, it stays where you stopped listening
   if (source === stopwatch && state.source !== stopwatch && seen !== (seen = player().time())) stopwatch.seek(seen);
