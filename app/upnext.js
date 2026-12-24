@@ -1,9 +1,9 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
-import { $, el, niceTitle, now, say, seen, setText, settings, state, toast } from './base.js?v=14';
+import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=14';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=14';
 import { isListening } from './listener.js?v=14';
-import { singer } from './lyrics.js?v=14';
+import { singer, singerKnown } from './lyrics.js?v=14';
 import { moreSongs } from './more.js?v=14';
 import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=14';
 import { linkedSongs } from './playlist.js?v=14';
@@ -140,7 +140,8 @@ export function addAll(songs, refused) {
 addEventListener('storage', drawNext); // another tab changed the list
 drawNext();
 // While the songs below it are looked at, the player stays at the upper edge (style.css)
-new ResizeObserver(() => document.documentElement.style.setProperty('--player', $('screen').offsetHeight + 'px')).observe($('screen'));
+const measurePlayer = () => document.documentElement.style.setProperty('--player', $('screen').offsetHeight + 'px');
+new ResizeObserver(measurePlayer).observe($('screen'));
 
 /* ---------- The next song starts by itself ---------- */
 const WAIT = 15; // seconds in which the next song can still be stopped
@@ -149,7 +150,7 @@ const CANT_PLAY = [2, 5, 100, 101, 150].map((code) => YT_ERRORS[code]); // what 
 let open, busy;
 export const onOpen = (fn) => (open = fn); // main.js opens the songs
 
-const plain = ({ by, added, ...song }) => song;
+const plain = ({ by, added, lyrics, ...song }) => song;
 
 // The answers that playNext wants
 async function plays(song) {
@@ -225,8 +226,9 @@ let byItself = false; // nobody pressed "More songs", it opened after a song
 
 // main.js opens a song. What was offered stays only if this song was among it
 export function songOpens(song) {
+  const lost = more.contains(document.activeElement);
   more.hidden = true;
-  more.open = false;
+  if (more.open) close();
   found = [];
   looking = null;
   $('moreSongs').replaceChildren();
@@ -234,25 +236,49 @@ export function songOpens(song) {
   offers.remove(song.key);
   opened.push(song);
   drawNext();
+  if (lost) $('lines').focus({ preventScroll: true }); // the pressed row is gone
 }
 export function songPlays() {
-  if (byItself) more.open = false;
+  if (byItself) close();
 }
+function close() {
+  more.open = byItself = false;
+  if (looking) found = [...found]; // what is on its way is not wanted any more
+  looking = null;
+  more.querySelector('.lister')?.remove();
+  // The player doesn't stay at the edge any more: it is brought back at once, before anybody sees it gone
+  $('screen').scrollIntoView({ block: 'nearest' });
+}
+// The small player would be hidden there, or have no room. These clicks come before those in main.js
+for (const id of ['tab-song', 'bigBtn', 'rec']) $(id).addEventListener('click', () => looking && close());
 
 const look = (count, pressed) => (looking ||= lookFor(count, pressed));
 async function lookFor(count, pressed) {
   const mine = found;
-  const name = singer(); // now, because another song may be open after the wait
+  const outdated = () => mine !== found; // closed, or another song is open
+  const tell = (text) => setText($('moreMsg'), text);
+  // Its own sound is heard then (listener.js): no second player beside it
+  if (isListening()) {
+    tell('Singalong is listening to the song. More songs come after that.');
+    await until(() => !isListening() || outdated(), Infinity);
+    if (outdated()) return;
+  }
+  tell('Looking for more songs…');
+  await singerKnown();
+  if (outdated()) return;
+  measurePlayer(); // in a low window it is smaller now
+  const name = singer();
   const first = !mine.length;
   if (first) showMore(offers.all(), name);
-  setText($('moreMsg'), 'Looking for more songs…');
   const missing = first ? count - mine.length : count;
   const songs = await moreSongs(state.song, [...opened, ...list.all(), ...mine], missing, more, pressed).catch(() => []);
   sung.keep(name, songs);
-  if (mine !== found) return; // somebody chose another song meanwhile
+  if (outdated()) return;
   looking = null;
   showMore(songs, name);
-  setText($('moreMsg'), songs.length ? '' : 'No more songs from YouTube right now. You can add one above.');
+  const news = first ? mine.length : songs.length;
+  if (songs.length) tell(news === 1 ? '1 song found.' : `${news} songs found.`);
+  else tell('No more songs from YouTube right now. You can add one above.');
   $('moreLoad').hidden = !songs.length;
 }
 // Adds rows at the end, those of the singer first
@@ -297,12 +323,13 @@ function drawPluses() {
   }
 }
 
+more.firstElementChild.onclick = (e) => {
+  if (!more.open) return;
+  e.preventDefault();
+  close();
+};
 more.ontoggle = async () => {
-  if (!more.open) {
-    byItself = false;
-    return seen($('screen')); // it doesn't stay at the edge any more
-  }
-  if (byItself) return;
+  if (!more.open || byItself) return;
   $('moreLoad').hidden = !found.length;
   if (!looking) setText($('moreMsg'), '');
   if (!found.length) await look(MANY, true);
@@ -313,6 +340,7 @@ $('moreLoad').onclick = async () => {
   const rows = () => [...$('moreSongs').querySelectorAll('li')];
   const count = rows().length;
   await look(MANY, true);
+  if (!more.open) return;
   // The keyboard goes on with the first new song
   const next = rows()[count] || rows()[count - 1];
   if (document.activeElement === $('moreLoad') || document.activeElement === document.body) next?.firstChild.focus();
@@ -328,11 +356,11 @@ export async function songOver() {
   const mine = found;
   if (!more.open) byItself = more.open = true;
   if (looking || !mine.length) await look(3, false);
-  if (mine !== found) return true; // somebody chose another one meanwhile
+  if (mine !== found) return true; // closed, or somebody chose another one meanwhile
   for (const s of found) if (offers.all().length < 3) offers.add(s);
   drawNext();
   if (!coming()) {
-    if (byItself) more.open = false;
+    if (byItself) close();
     return false;
   }
   if (touched < since && alone < ALONE) nextComes();

@@ -71,7 +71,7 @@ async function choose(song, name, besides, count, place, pressed) {
     mix = [...new Set(mix)];
     songs = await songsOf(mix, [song, ...besides]);
   }
-  if (pressed && name && hasKey() && songs.filter(bySinger).length < FEW) {
+  if (pressed && place.open && name && hasKey() && songs.filter(bySinger).length < FEW) {
     const found = (await findVideos(name, { signal: AbortSignal.timeout(8000) }).catch(() => [])).filter(bySinger);
     for (const { image, ...s } of found) known.has(s.key) || known.set(s.key, s);
     const ids = found.map((s) => s.key);

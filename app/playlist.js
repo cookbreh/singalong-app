@@ -29,10 +29,12 @@ export async function videosIn(list, place, patience = 8000) {
   await loadApi();
   const box = el('div', { className: 'lister' });
   place.append(box);
-  box.scrollIntoView({ block: 'center' });
+  box.scrollIntoView({ block: 'nearest' });
+  const gone = () => !box.isConnected || place.open === false; // "More songs" was closed, see upnext.js
   let silent = 0;
   try {
     for (const index of [0, 1, 2, 4, 8, 16]) {
+      if (gone()) throw noPlayer();
       let refused = false;
       box.replaceChildren(el('div'));
       const player = new window.YT.Player(box.firstChild, {
@@ -42,7 +44,7 @@ export async function videosIn(list, place, patience = 8000) {
         events: { onError: () => (refused = true) },
       });
       const videos = () => player.getPlaylist?.() || [];
-      await until(() => refused || videos().length, patience);
+      await until(() => refused || videos().length || gone(), patience);
       const ids = new Set(videos());
       player.destroy();
       if (ids.size) return [...ids];
