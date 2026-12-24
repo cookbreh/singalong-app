@@ -105,17 +105,18 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #nextStart{max-width:100%;text-align:left;white-space:normal}
 #suggest .note{cursor:auto;flex-wrap:wrap;gap:4px 28px;padding-bottom:0;color:var(--dim);border:0;font-size:15px}
 #suggest .note .text{color:var(--ink)}
-#v-song:has(#suggest:not([hidden]),[data-status]:not(:empty)) .hint,#v-song:has(#suggest:not([hidden]) [role=option]) #library{display:none}
+#v-song:has(#suggest:not([hidden]),[data-status]:not(:empty)) .hint,#v-song:has(#suggest:not([hidden]) [role=option]) .shelf{display:none}
 #v-song .acts{gap:12px 32px}
 #resume{max-width:100%;text-align:left;white-space:normal}
 #v-song [data-status]:empty{display:none}
-#library{margin-top:clamp(20px,5vh,56px)}
-#takes{list-style:none;margin-top:12px}
-#takes li{display:flex;gap:24px;align-items:center;border-top:1px solid var(--line)}
-#takes li:last-child{border-bottom:1px solid var(--line)}
-#takes .open{flex:1;border:0;padding:16px 0;text-align:left;white-space:normal;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px;font-weight:700}
-#takes .open:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
-#takes small{align-self:center}
+.shelf{margin-top:clamp(20px,5vh,56px)}
+#sung:not([hidden])+.shelf{margin-top:clamp(0px,100vh - 768px,5vh)} /* on a low screen, its heading still shows that there is more */
+.shelf ul{list-style:none;margin-top:12px}
+.shelf li{display:flex;gap:24px;align-items:center;border-top:1px solid var(--line)}
+.shelf li:last-child{border-bottom:1px solid var(--line)}
+.shelf .open{flex:1;border:0;padding:16px 0;text-align:left;white-space:normal;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px;font-weight:700}
+.shelf .open:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.shelf small{align-self:center}
 
 #deck{display:grid;grid-auto-rows:max-content;align-content:start;gap:28px}
 #screen{aspect-ratio:16/9;min-height:var(--least,140px);width:100%;background:var(--sumi);color:#eae9e5;display:grid}

@@ -8,9 +8,10 @@ import { drawStrip, listenAlong, newRecording } from './listener.js?v=13';
 import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=13';
 import { findOtherUpload, onPick } from './search.js?v=13';
 import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=13';
+import { sungSongs } from './sung.js?v=13';
 import { copyHere, onShare } from './share.js?v=13';
 import { linkedSongs } from './playlist.js?v=13';
-import { linkedVideo } from './titles.js?v=13';
+import { isBy, linkedVideo } from './titles.js?v=13';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=13';
 
 /* ---------- The three steps ---------- */
@@ -18,6 +19,7 @@ const STEPS = ['song', 'sing', 'edit'];
 function show(view, singWith) {
   if (state.recording) return;
   if (view !== state.view && state.song) state.source.pause();
+  if (view !== state.view && view === 'song') drawSung();
   stopVoice();
   state.view = document.body.dataset.view = view;
   document.body.classList.toggle('big', big && view === 'sing');
@@ -294,6 +296,27 @@ function drawLibrary() {
     ),
   );
 }
+// A few songs by the singers of the last days. They were found while you sang, so nobody is asked now
+const sung = sungSongs(settings);
+function drawSung() {
+  const besides = [settings.get('last'), ...takes.map((take) => take.song)].filter(Boolean);
+  const songs = sung.few(besides).slice(0, takes.length ? 2 : 4); // room for the recordings
+  $('sung').hidden = !songs.length;
+  $('sung').lastElementChild.replaceChildren(
+    ...songs.map(({ by, added, ...song }) =>
+      el(
+        'li',
+        {},
+        el(
+          'button',
+          { type: 'button', className: 'open', onclick: () => openSong(song) },
+          niceTitle(song.title),
+          isBy({ title: song.title, author: '' }, by) ? '' : el('small', { textContent: by }),
+        ),
+      ),
+    ),
+  );
+}
 // Recordings that another device of the same person sends (share.js)
 onShare({
   all: () => takes,
@@ -450,7 +473,10 @@ loadTakes()
     sweepFiles();
   })
   .catch(() => toast("This browser window doesn't keep recordings. Download them before you close it."))
-  .then(() => location.hash && openAddress());
+  .then(() => {
+    drawSung(); // only now: it leaves out what was recorded
+    if (location.hash) openAddress();
+  });
 const last = settings.get('last', null);
 if (last) {
   $('resume').hidden = false;
