@@ -214,7 +214,12 @@ try {
       const at = `${width} ${lyrics ? 'upright' : 'without lyrics'}, ${name}`;
       check(`${at}: the video is in the middle and fully seen`, middle(now.x) && (lyrics || middle(now.y)) && seen(now) && now.next, now);
     }
-    if (lyrics) check(`${width} upright: there is one layout, and no button for it`, !(await page.isVisible('#layoutBtn')));
+    if (lyrics) {
+      check(`${width} upright: there is one layout, and no button for it`, !(await page.isVisible('#layoutBtn')));
+      const { bottom } = await page.locator('#lyrMore').evaluate((e) => e.getBoundingClientRect().toJSON());
+      const high = await page.evaluate(() => document.documentElement.scrollHeight);
+      check(`${width} upright: all of it fits into the window`, bottom <= height && high <= height, { bottom, high });
+    }
     await page.context().close();
   }
   {
