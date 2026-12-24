@@ -25,6 +25,7 @@ function fxOf(take) {
   const own = { ...NO_FX, ...take.fx };
   return sameRoom() ? { ...fx, vol: own.vol, shift: own.shift } : own;
 }
+const startOf = (take) => take.start + fxOf(take).shift / 1000; // where you hear it in the song
 function heard(take) {
   const own = fxOf(take);
   return $('bypass').checked ? { ...NO_FX, steady: 0, reverb: 0, vol: own.vol, shift: own.shift } : own;
@@ -133,7 +134,7 @@ export function syncVoice() {
 }
 function follow(sound, i) {
   const { take, buffer } = sound;
-  const start = zero + take.start + fxOf(take).shift / 1000;
+  const start = zero + startOf(take);
   const at = ctx.currentTime + 0.02;
   const position = at - start;
   if (!buffer || position < -1 || position > buffer.duration || !state.voices.includes(take)) return stop(sound);
@@ -154,8 +155,8 @@ async function listen() {
   const { source, voices } = state;
   if (source.playing()) return source.pause();
   await wakeSound();
-  const start = Math.min(...voices.map((t) => t.start));
-  const end = Math.max(...voices.map((t) => t.start + t.length));
+  const start = Math.min(...voices.map(startOf));
+  const end = Math.max(...voices.map((t) => startOf(t) + t.length));
   if (fromStart || source.time() < start - 1.2 || source.time() > end) source.seek(Math.max(0, start - 1));
   fromStart = false;
   source.play();
@@ -170,7 +171,7 @@ const decibel = (v) => signed(v, 'dB');
 const MAIN = [
   ['vol', 'Voice', 0, 200, 5, always],
   ['music', 'Music', 0, 100, 5, always],
-  ['shift', 'Timing', -500, 500, 10, (v) => (v ? `${Math.abs(v)} ms ${v < 0 ? 'earlier' : 'later'}` : 'as sung')],
+  ['shift', 'Timing', -1500, 1500, 10, (v) => (v ? `${Math.abs(v)} ms ${v < 0 ? 'earlier' : 'later'}` : 'as sung')],
   ['tune', 'Auto-tune', 0, 100, 5, percent],
   ['pitch', 'Pitch', -12, 12, 1, (v) => signed(v, Math.abs(v) === 1 ? 'step' : 'steps')],
   ['reverb', 'Reverb', 0, 100, 5, percent],
@@ -259,7 +260,7 @@ export function drawWave(songTime) {
   const { clientWidth: width, clientHeight: height } = canvas;
   const count = Math.floor(width / 4);
   if (!pcm || !count) return;
-  const played = clamp((songTime - take.start) / take.length, 0, 1);
+  const played = clamp((songTime - startOf(take)) / take.length, 0, 1);
   const ink = getComputedStyle(canvas).color;
   const picture = [take.id, width, ink, Math.round(played * width)].join();
   if (picture === drawn) return;
@@ -327,7 +328,7 @@ async function download(withMusic) {
     for (const s of sounds) {
       const settingsNow = heard(s.take);
       const buffer = toBuffer(await changedVoice(s.take, s.pcm, settingsNow), s.take.sr);
-      parts.push({ settingsNow, buffer, start: s.take.start + settingsNow.shift / 1000 });
+      parts.push({ settingsNow, buffer, start: startOf(s.take) });
     }
     let songBuffer = null;
     let zero = Math.min(...parts.map((p) => p.start)); // the moment in the song when the file begins
@@ -395,7 +396,7 @@ $('bypass').onchange = () => {
 };
 $('wavePos').oninput = () => {
   fromStart = false;
-  state.source.seek(state.take.start + $('wavePos').value * state.take.length);
+  state.source.seek(Math.max(0, startOf(state.take) + $('wavePos').value * state.take.length));
 };
 $('listen').onclick = listen;
 $('dl').onclick = () => download(false);
