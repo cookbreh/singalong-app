@@ -476,7 +476,7 @@ loadTakes()
   .catch(() => toast("This browser window doesn't keep recordings. Download them before you close it."))
   .then(() => {
     drawSung(); // only now: it leaves out what was recorded
-    if (location.hash) openAddress();
+    if (location.hash && !lastOpened) openAddress(); // a link that came meanwhile is open already
   });
 const last = settings.get('last', null);
 if (last) {
