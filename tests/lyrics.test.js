@@ -1,7 +1,7 @@
 // Run in this folder's parent: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor } from '../app/titles.js';
+import { guessSong, isOfSong, isSameSong, parseLyrics, pickLyrics, searchesFor } from '../app/titles.js';
 
 const video = (title, author = 'Croatia Records') => ({ title, author });
 // An answer of lrclib.net, as lyrics.js passes it on. difference: seconds longer than the video.
@@ -40,6 +40,9 @@ test('finds singer and song in the titles of videos', () => {
   }
   assert.ok(isSameSong('Ceca - Kukavica (Live, Ušće)', video('Цеца - Кукавица')));
   assert.ok(!isSameSong('Ceca - Beograd', video('Ceca - Kukavica')));
+  const saved = (title, artist) => ({ name: `${title} – ${artist}`, artist, text: 'la la' });
+  assert.ok(isOfSong(saved('Kukavica (Live)', 'Neko drugi'), video('Цеца - Кукавица')));
+  assert.ok(!isOfSong(saved('I Love, I Love', 'Dar Williams'), video('Nina Badrić - Dar')));
 });
 
 test('asks for the other spellings of a name', () => {

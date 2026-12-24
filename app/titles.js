@@ -171,3 +171,7 @@ export function pickLyrics(answers, song) {
   // Another recording has other times, so only the text is right. A long name is hardly ever used for two songs.
   return lead > 0 && (letters >= 16 || (folk ? singersOf(text) : lead) > 1) ? { ...text[0], text: text[0].plain, timed: false } : null;
 }
+
+// Are saved lyrics of this song? Their name is "Title – Singer", and the singer may be another one.
+export const isOfSong = ({ name, artist = '', text }, song) =>
+  !!pickLyrics([{ title: name.split(' – ')[0], artist, plain: text }], { ...song, author: `${song.author} ${artist}` });

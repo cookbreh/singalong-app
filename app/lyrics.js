@@ -2,7 +2,7 @@
 import { $, el, mmss, now, settings, state, toast, until } from './base.js?v=11';
 import { clock } from './player.js?v=11';
 import { drawStrip, wantTimes } from './listener.js?v=11';
-import { bestFirst, guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=11';
+import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=11';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
@@ -239,7 +239,7 @@ export async function loadLyrics(song) {
   let saved = settings.get('lyrics', {})[song.key];
   const yours = saved?.chosen || saved?.name === OWN;
   // Older versions could find another song's lyrics. If you moved them, they are right.
-  if (saved && !yours && !saved.off && !Object.keys(saved.marks || {}).length && !isSameSong(saved.name, song)) saved = null;
+  if (saved && !yours && !saved.off && !Object.keys(saved.marks || {}).length && !isOfSong(saved, song)) saved = null;
   const { artist, track } = guessSong(song);
   $('lyrQ').value = `${artist} ${track}`.trim();
   if (saved) show({ ...saved, offset: saved.off });
