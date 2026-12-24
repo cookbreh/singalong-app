@@ -33,12 +33,15 @@ export const onPhoneVoice = (fn) => (useVoice = fn);
 
 let told, sentSong; // what the phone knows
 // For the page "Songs" on the phone. A phone with an older version leaves it out
-const songsNow = (said = $('controls').querySelector('[data-status]').firstChild?.data) => ({
-  next: list.all().map((song) => ({ key: song.key, line: nextLine(song).slice(0, 120) })),
-  search: hasKey(),
-  record: !$('rec').disabled,
-  status: state.view !== 'edit' && !state.recording && said !== readyText() ? said : '', // why nothing plays, for example
-});
+function songsNow() {
+  const said = $('controls').querySelector('[data-status]').firstChild?.data;
+  return {
+    next: list.all().map((song) => ({ key: song.key, line: nextLine(song).slice(0, 120) })),
+    search: hasKey(),
+    record: !$('rec').disabled,
+    status: state.view !== 'edit' && !state.recording && said !== readyText() ? said : '', // why nothing plays, for example
+  };
+}
 const changes = () => [clock.epoch, clock.running, state.round].join();
 function tell(asked) {
   told = changes();
@@ -219,7 +222,7 @@ function readyHere() {
   return `Ready. Now press Record${songs ? ', here or' : ''} on the computer.`;
 }
 function onState(linked, reached) {
-  if (!linked) $('nextMsg').textContent = ''; // no answer comes any more
+  $('nextMsg').textContent = ''; // an answer that hasn't come won't come any more
   if (linked) {
     link.say({ version, sending: sending > 0 || state.recording });
     problem = '';
@@ -317,9 +320,9 @@ function drawSongs({ next, search, record, status }) {
 }
 // Answers false if the PC can't hear it now
 function tellPc(message) {
-  if (problem) toast('No connection to the computer. Try again in a moment.');
-  else link.say(message);
-  return !problem;
+  const heard = !problem && link.say(message) !== false;
+  if (!heard) toast('No connection to the computer. Try again in a moment.');
+  return heard;
 }
 function askPc(text) {
   document.activeElement.blur(); // the phone's keyboard would cover the answer

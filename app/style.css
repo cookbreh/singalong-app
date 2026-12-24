@@ -283,6 +283,8 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 .phone :is(#tab-edit,#duetBtn,#setBtn,#next details,#nextNow,#screen,#time,#seek,#more,#toStart,#extras,#lyrBar){display:none}
 .phone #page{padding-block:0}
 .phone #page nav{display:flex;visibility:visible;padding:12px 0 0}
+.phone nav button{position:relative}
+.phone nav button::after{content:"";position:absolute;inset:-6px -20px -2px} /* room for a thumb */
 .phone main{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:0}
 .phone #v-sing{height:auto;min-height:0;padding-top:20px}
 .phone #lines button{pointer-events:none} /* a thumb only scrolls */
