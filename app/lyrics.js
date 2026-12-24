@@ -170,13 +170,18 @@ export function drawLyrics(songTime) {
 
 /* ---------- Finding lyrics ---------- */
 async function searchLyrics(params) {
-  const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params)).catch(() => {
-    throw Error("Couldn't reach the lyrics website.");
-  });
+  const failed = () => {
+    throw Error("The lyrics website doesn't answer. Try again in a minute.");
+  };
+  // The website asks every app to tell its name
+  const how = { headers: { 'Lrclib-Client': 'Singalong' }, signal: AbortSignal.timeout(10000) };
+  const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params), how).catch(failed);
   if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy. Try again in a minute.');
   if (!reply.ok) throw Error(`The lyrics website answered with an error (${reply.status}).`);
+  const answers = await reply.json().catch(failed);
+  if (!Array.isArray(answers)) failed();
   const songLength = state.source.duration();
-  return (await reply.json())
+  return answers
     .map((x) => ({
       text: x.syncedLyrics || x.plainLyrics,
       plain: x.plainLyrics || x.syncedLyrics?.replace(/\[.*?\]/g, ''),
