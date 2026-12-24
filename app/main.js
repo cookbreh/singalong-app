@@ -192,7 +192,7 @@ function stopRecording() {
   show('edit');
   newRecording();
   if (clock.last > state.source.duration() * 0.85) showMore(); // sung to the end, or almost
-  if (loudest < 0.01) say('Your microphone was almost silent. Choose another one, or check it under Microphone, and try again.', true);
+  if (loudest < 0.01) say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
   else aboutPhone();
 }
 function keep({ start, sr, pcm }, details) {
