@@ -123,4 +123,4 @@ function closeToast() {
 
 export const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Brings something into view that may be below the edge of a small screen
-export const seen = (e) => e.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' });
+export const seen = (e, block = 'nearest') => e.scrollIntoView({ block, behavior: lessMotion() ? 'auto' : 'smooth' });

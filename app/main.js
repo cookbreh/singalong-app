@@ -7,7 +7,7 @@ import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyric
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=13';
 import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=13';
 import { findOtherUpload, onPick } from './search.js?v=13';
-import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=13';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=13';
 import { sungSongs } from './sung.js?v=13';
 import { copyHere, onShare } from './share.js?v=13';
 import { linkedSongs } from './playlist.js?v=13';
@@ -89,6 +89,7 @@ async function openSong(song, file, failed) {
   updateButtons();
   say(readyText());
   loadLyrics(song);
+  $('more').hidden = song.kind !== 'yt';
   return true;
 }
 
@@ -439,7 +440,7 @@ function recordingStatus() {
 setInterval(() => {
   const playing = !!state.song && state.source.playing();
   if (state.source !== sources.pc) keepAwake(askingForMic || state.recording || (playing && state.view === 'sing'));
-  document.body.classList.toggle('playing', playing);
+  if (playing) songPlays();
   if (!state.song || state.view === 'song') return;
   const time = clock.time();
   const length = state.source.duration();
