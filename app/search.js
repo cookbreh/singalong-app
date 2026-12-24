@@ -148,6 +148,16 @@ $('loadForm').onsubmit = (e) => {
   picked.link(id);
 };
 
+/* ---------- Paste: one tap on a phone, instead of holding the field ---------- */
+$('paste').hidden = !navigator.clipboard?.readText;
+$('paste').onclick = async () => {
+  const text = (await navigator.clipboard.readText().catch(() => '')).trim();
+  // Only a link goes on by itself: other words that were copied are nobody else's business
+  if (!isLink(text)) return open(note('No link was copied. On YouTube, press Share under the song, then Copy link, and come back.'));
+  $('link').value = text;
+  $('loadForm').requestSubmit();
+};
+
 /* ---------- A video that only plays on YouTube itself ---------- */
 export async function findOtherUpload(song) {
   if (!hasKey())
