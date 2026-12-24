@@ -7,6 +7,7 @@ import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyric
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
 import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
+import { nextComes, onOpen } from './upnext.js?v=11';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
 
 /* ---------- The three steps ---------- */
@@ -41,7 +42,8 @@ function updateButtons() {
 /* ---------- Opening a song ---------- */
 let lastOpened = 0;
 let openFile; // the song, if it is an audio file. It is saved with the first recording
-async function openSong(song, file) {
+// failed: gets the error instead of the Song page's usual help, see upnext.js
+async function openSong(song, file, failed) {
   const turn = ++lastOpened;
   const outdated = () => turn !== lastOpened; // another song was chosen meanwhile
   if (location.pathname + location.hash !== addressOf(song)) history.pushState(null, '', addressOf(song));
@@ -72,6 +74,7 @@ async function openSong(song, file) {
     state.source = null;
     setText($('songTitle'), '');
     show('song');
+    if (failed) return failed(e);
     return e.message === OWNER_BLOCKS ? findOtherUpload(song) : say(e.message, true);
   }
   state.song = song;
@@ -83,6 +86,7 @@ async function openSong(song, file) {
   updateButtons();
   say(readyText());
   loadLyrics(song);
+  return true;
 }
 
 async function openLink(id) {
@@ -101,6 +105,7 @@ async function openLink(id) {
   openSong(song);
 }
 onPick({ song: openSong, link: openLink });
+onOpen(openSong);
 
 /* ---------- A song or a duet in the address ---------- */
 // "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" is in the QR code for the phone.
@@ -205,6 +210,7 @@ onPhoneVoice(async (result, { round, song }) => {
 });
 onSongEnd(() => {
   if (state.recording) return stopRecording();
+  if (nextComes()) return;
   if (!big || state.view !== 'sing') return showMore();
   show('song'); // a group chooses the next one
   $('link').focus();
