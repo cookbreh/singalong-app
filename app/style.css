@@ -277,7 +277,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden}
 .big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more,#finder,#finderTab,[data-status]:not(.warn)){display:none}
-.big #page{max-width:none;padding:4vh 3vw}
+.big #page{max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding:0}
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none}
