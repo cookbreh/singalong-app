@@ -1,17 +1,18 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=14';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=14';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=14';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=14';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=14';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=14';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=14';
-import { findOtherUpload, onPick } from './search.js?v=14';
-import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=14';
-import { copyHere, onShare } from './share.js?v=14';
-import { linkedSongs } from './playlist.js?v=14';
-import { linkedVideo } from './titles.js?v=14';
-import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=14';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=15';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=15';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=15';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=15';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=15';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=15';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=15';
+import { findOtherUpload, onPick } from './search.js?v=15';
+import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=15';
+import { copyHere, onShare } from './share.js?v=15';
+import { linkedSongs } from './playlist.js?v=15';
+import { linkedVideo } from './titles.js?v=15';
+import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=15';
+import { endVideo, keepVideo, setup as setupVideo, startVideo } from './video.js?v=15';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -181,6 +182,7 @@ async function record() {
     const mic = await openMic();
     if (state.song !== song || state.view !== 'sing' || big) return mic.close();
     beginRecording(mic);
+    startVideo(mic);
     if (!state.voices.length) state.round = crypto.randomUUID(); // a phone in the duet records too
     listenAlong();
   } catch (e) {
@@ -195,6 +197,7 @@ async function record() {
 function stopRecording() {
   if (!state.recording) return;
   state.source.pause();
+  const film = endVideo(); // before the microphone closes
   const result = endRecording();
   const id = state.round || crypto.randomUUID();
   state.round = null;
@@ -205,6 +208,7 @@ function stopRecording() {
   const { pcm, loudest } = result;
   const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
   selectTake(take, pcm);
+  keepVideo(take, result.pieces, film);
   updateButtons();
   show('edit');
   newRecording();
@@ -299,6 +303,7 @@ onShare({
   all: () => takes,
   keep(take, pcm) {
     if (takes.some((t) => t.id === take.id)) return;
+    delete take.video; // only the voice is copied
     takes.push(take);
     takes.sort((a, b) => b.made - a.made);
     drawLibrary();
@@ -440,6 +445,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
+setupVideo(clock, readyText);
 show('song');
 updateButtons();
 loadTakes()

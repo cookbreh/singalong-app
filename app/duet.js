@@ -1,17 +1,17 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=14';
-import { clock, hearPc, songNow, sources } from './player.js?v=14';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=14';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=14';
-import { nextLine } from './next.js?v=14';
-import { hasKey } from './search.js?v=14';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=14';
-import { deleteTake, saveTake } from './storage.js?v=14';
-import { at16k, toBuffer } from './sound.js?v=14';
-import { newSecret, openLink } from './link.js?v=14';
-import { qrCode } from './qr.js?v=14';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=15';
+import { clock, hearPc, songNow, sources } from './player.js?v=15';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=15';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=15';
+import { nextLine } from './next.js?v=15';
+import { hasKey } from './search.js?v=15';
+import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=15';
+import { deleteTake, saveTake } from './storage.js?v=15';
+import { at16k, toBuffer } from './sound.js?v=15';
+import { newSecret, openLink } from './link.js?v=15';
+import { qrCode } from './qr.js?v=15';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 const version = document.querySelector('[name=singalong-version]').content;
@@ -153,7 +153,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=14', { type: 'module' });
+  const worker = new Worker('together.js?v=15', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);

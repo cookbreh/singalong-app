@@ -6,35 +6,36 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="14">
+<meta name="singalong-version" content="15">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=14">
-<link rel="modulepreload" href="base.js?v=14">
-<link rel="modulepreload" href="storage.js?v=14">
-<link rel="modulepreload" href="player.js?v=14">
-<link rel="modulepreload" href="recorder.js?v=14">
-<link rel="modulepreload" href="sound.js?v=14">
-<link rel="modulepreload" href="lyrics.js?v=14">
-<link rel="modulepreload" href="listener.js?v=14">
-<link rel="modulepreload" href="hear.js?v=14">
-<link rel="modulepreload" href="match.js?v=14">
-<link rel="modulepreload" href="model.js?v=14">
-<link rel="modulepreload" href="titles.js?v=14">
-<link rel="modulepreload" href="edit.js?v=14">
-<link rel="modulepreload" href="search.js?v=14">
-<link rel="modulepreload" href="upnext.js?v=14">
-<link rel="modulepreload" href="playlist.js?v=14">
-<link rel="modulepreload" href="more.js?v=14">
-<link rel="modulepreload" href="next.js?v=14">
-<link rel="modulepreload" href="share.js?v=14">
-<link rel="modulepreload" href="duet.js?v=14">
-<link rel="modulepreload" href="link.js?v=14">
-<link rel="modulepreload" href="introduce.js?v=14">
-<link rel="modulepreload" href="schnorr.js?v=14">
-<link rel="modulepreload" href="qr.js?v=14">
+<link rel="modulepreload" href="main.js?v=15">
+<link rel="modulepreload" href="base.js?v=15">
+<link rel="modulepreload" href="storage.js?v=15">
+<link rel="modulepreload" href="player.js?v=15">
+<link rel="modulepreload" href="recorder.js?v=15">
+<link rel="modulepreload" href="sound.js?v=15">
+<link rel="modulepreload" href="lyrics.js?v=15">
+<link rel="modulepreload" href="listener.js?v=15">
+<link rel="modulepreload" href="hear.js?v=15">
+<link rel="modulepreload" href="match.js?v=15">
+<link rel="modulepreload" href="model.js?v=15">
+<link rel="modulepreload" href="titles.js?v=15">
+<link rel="modulepreload" href="edit.js?v=15">
+<link rel="modulepreload" href="search.js?v=15">
+<link rel="modulepreload" href="upnext.js?v=15">
+<link rel="modulepreload" href="playlist.js?v=15">
+<link rel="modulepreload" href="more.js?v=15">
+<link rel="modulepreload" href="next.js?v=15">
+<link rel="modulepreload" href="share.js?v=15">
+<link rel="modulepreload" href="duet.js?v=15">
+<link rel="modulepreload" href="video.js?v=15">
+<link rel="modulepreload" href="link.js?v=15">
+<link rel="modulepreload" href="introduce.js?v=15">
+<link rel="modulepreload" href="schnorr.js?v=15">
+<link rel="modulepreload" href="qr.js?v=15">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -75,8 +76,9 @@
       </div>
       <div id="controls">
         <p id="time"><span id="now">0:00</span><span id="len"></span></p>
+        <video id="camView" class="sing" muted playsinline hidden aria-label="What the camera sees"></video>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
-        <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><button id="bigBtn" class="text" type="button">Big screen</button></div></div>
+        <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><label class="check text"><input id="cam" type="checkbox">With video</label><button id="bigBtn" class="text" type="button">Big screen</button></div></div>
         <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button><div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div></div>
         <div class="meter" aria-hidden="true"><i></i></div>
         <p data-status role="status"></p>
@@ -109,13 +111,14 @@
     </section>
 
     <section id="v-edit" aria-label="Edit your recording">
+      <video id="film" playsinline hidden aria-label="Video of this recording"></video>
       <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
       <div id="presets" role="group" aria-label="Voice"></div>
       <div id="main-fx" class="fx"></div>
       <details id="fine"><summary>More</summary>
         <div id="more-fx" class="fx"><div id="tuneRow"><label for="scale">Auto-tune to</label><select id="scale"><option value="chromatic">Nearest note</option><option value="major">Major key</option><option value="minor">Minor key</option></select><select id="key" aria-label="Key"></select></div></div>
       </details>
-      <div id="editBar"><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
+      <div id="editBar"><button id="dlVideo" type="button" class="solid" hidden>Download video</button><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
     </section>
   </main>
 </div>
@@ -237,6 +240,7 @@
   <h3>What stays on your computer</h3>
   <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. The songs you want to sing next are deleted after 30 days. To delete everything, clear the data of this page in your browser.</p>
   <p>If you let Singalong listen to a song, this page hears the sound of its own tab while the song plays, to find when each line is sung. The sound is held only for a short time, until the speech model has heard it, and then thrown away. It is not kept, not sent anywhere, and never put into a recording or a download. Singalong takes only the sound, not the picture. Your browser asks you before each song, and the listening stops by itself. This works in Chrome and Edge on a computer. Recordings still hold only your voice.</p>
+  <p>The camera is on only while "With video" is on. A video holds only what the camera and the microphone record. It stays in this browser, is never sent anywhere, and is deleted with its recording.</p>
   <h3>What others receive</h3>
   <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. After a song it is asked for similar ones. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
   <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. After a song it also gets the names of some similar ones.</p>
@@ -260,6 +264,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=14" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=15" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

@@ -146,7 +146,7 @@ const jobs = new Map();
 export function changedVoice(take, pcm, fx) {
   if (!needsCalculating(fx)) return pcm;
   if (!worker) {
-    worker = new Worker('voice-engine.js?v=14');
+    worker = new Worker('voice-engine.js?v=15');
     worker.onmessage = ({ data }) => {
       const { ok, no } = jobs.get(data.job);
       jobs.delete(data.job);

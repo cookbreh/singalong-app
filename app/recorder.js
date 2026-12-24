@@ -1,7 +1,7 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=14';
-import { clock } from './player.js?v=14';
-import { audioContext } from './sound.js?v=14';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=15';
+import { clock } from './player.js?v=15';
+import { audioContext } from './sound.js?v=15';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
@@ -40,7 +40,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=14').catch(() => {
+    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=15').catch(() => {
       workletReady = null; // so that the next press asks for it again
       throw Error('a part of the app is missing. Check your internet connection and try again.');
     });
@@ -51,6 +51,7 @@ export async function openMic() {
     input.connect(tap).connect(mute).connect(ctx.destination);
     const mic = {
       ctx,
+      stream, // the video records it too
       delay: stream.getAudioTracks()[0].getSettings().latency || 0,
       loudest: 0,
       onSound: null,
@@ -126,6 +127,7 @@ export function songPieces(ctx, delay, after) {
     const sungAt = (time) => clock.at(now() + time - ctx.currentTime) - delay;
     let piece = pieces.at(-1);
     const add = (time, part) => {
+      piece.heard ??= time; // on the sound card's clock
       piece.starts.push(sungAt(time) - piece.n / rate);
       piece.parts.push(part);
       piece.n += part.length;
@@ -145,9 +147,9 @@ export function songPieces(ctx, delay, after) {
 }
 
 // Where a piece begins in the song, and how much of it counts: sound from after the song stood still (an ad, a pause) is cut off
-export function placed({ starts, parts, n, end, rate }) {
+export function placed({ starts, parts, n, end, rate, heard }) {
   const start = median(starts);
-  return { start, parts, n: Math.min(n, Math.round((end - start) * rate)) };
+  return { start, parts, heard, n: Math.min(n, Math.round((end - start) * rate)) };
 }
 // The last seconds that were sung without a break, for listening along
 export function newestSound(seconds) {
@@ -163,7 +165,7 @@ export function newestSound(seconds) {
   return { start: start + from / sr, sr, pcm };
 }
 
-// Returns { start, sr, pcm, loudest }, or null if the song never played
+// Returns { start, sr, pcm, loudest, pieces }, or null if the song never played. The pieces are for the video (video.js)
 export function endRecording(keepMic) {
   mic.onSound = null;
   if (!keepMic) mic.close();
@@ -188,7 +190,8 @@ export function endRecording(keepMic) {
       }
     }
   }
-  return { start, sr, pcm, loudest: mic.loudest };
+  const placedAt = sung.map((p) => ({ from: p.start, to: p.start + p.n / sr, heard: p.heard }));
+  return { start, sr, pcm, loudest: mic.loudest, pieces: placedAt };
 }
 
 /* ---------- Microphone window ---------- */
