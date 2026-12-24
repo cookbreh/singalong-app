@@ -1,8 +1,8 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=10';
+import { $, el, mmss, now, settings, state, toast, until } from './base.js?v=10';
 import { clock } from './player.js?v=10';
 import { drawStrip, wantTimes } from './listener.js?v=10';
-import { spreadTimes, tapsNeeded } from './titles.js?v=10';
+import { bestFirst, guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=10';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
@@ -10,22 +10,6 @@ import { spreadTimes, tapsNeeded } from './titles.js?v=10';
 let lyrics = null;
 let currentLine = -1;
 let freeScrollUntil = 0; // you scrolled by hand: don't pull the text away
-
-export function parseLyrics(text) {
-  const lines = [];
-  let offset = 0;
-  for (const raw of text.split(/\r?\n/)) {
-    const shift = raw.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]/i);
-    if (shift) offset = shift[1] / 1000;
-    const words = raw
-      .replace(/\[[^\]]*\]|<\d+:[\d.:]+>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    for (const [, min, sec] of raw.matchAll(/\[(\d+):(\d{1,2}(?:[.:]\d+)?)\]/g))
-      lines.push({ t: Math.max(0, min * 60 + +sec.replace(':', '.') - offset), text: words });
-  }
-  return lines.sort((a, b) => a.t - b.t);
-}
 
 // The lines of a text in which not every line has a time. verse: it begins a verse
 function linesOf(text) {
@@ -217,43 +201,24 @@ export function drawLyrics(songTime) {
 }
 
 /* ---------- Finding lyrics ---------- */
-// Words that YouTube titles add after the song's name. Only cut off at the end: "Video Games" stays.
-const EXTRAS =
-  /[\s\-–—|,+/]*\b((with|sa?)\s+)?(official\b.*|(music|lyrics?)\s+video|(video\s+)?spot|lyrics?|tekst(om)?(\s+pj?esme)?|u[zž]ivo|karaoke(\s+(version|verzija))?|instrumental|visuali[sz]er|hd|hq|4k|remaster(ed)?(\s+\d{4})?|\d{4}\s+remaster(ed)?)\s*$/i;
-function withoutExtras(title) {
-  let name =
-    title
-      .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
-      .replace(/["“”]|\p{Extended_Pictographic}/gu, '')
-      .replace(/\s+/g, ' ')
-      .trim() || title;
-  for (let shorter; (shorter = withoutLooseEnd(name.replace(EXTRAS, ''))) && shorter !== name;) name = shorter;
-  return name;
-}
-export function guessSong({ title, author }) {
-  const parts = withoutExtras(title)
-    .split(/\s+[-–—|]\s+/)
-    .map((p) => p.replace(/\s(ft|feat)\.?\s.*$/i, ''));
-  const channel = author.replace(/(\s*VEVO|\s+-\s+Topic|\s+Official)$/i, '');
-  return parts.length > 1 ? { artist: parts[0], track: parts[1] } : { artist: channel, track: parts[0], fromChannel: true };
-}
-// "Đorđe Balašević" and "Djordje Balasevic" are the same words
-const wordsOf = (text) =>
-  plainLetters(text)
-    .replaceAll('dj', 'd')
-    .match(/[\p{L}\d]{3,}/gu) || [];
-
 async function searchLyrics(params) {
-  const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params)).catch(() => {
-    throw Error("Couldn't reach the lyrics website.");
-  });
+  const failed = () => {
+    throw Error("The lyrics website doesn't answer. Try again in a minute.");
+  };
+  const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params), { signal: AbortSignal.timeout(10000) }).catch(
+    failed,
+  );
   if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy. Try again in a minute.');
   if (!reply.ok) throw Error(`The lyrics website answered with an error (${reply.status}).`);
+  const answers = await reply.json().catch(failed);
+  if (!Array.isArray(answers)) failed();
   const songLength = state.source.duration();
-  return (await reply.json())
+  return answers
     .map((x) => ({
       text: x.syncedLyrics || x.plainLyrics,
+      plain: x.plainLyrics || x.syncedLyrics?.replace(/\[.*?\]/g, ''),
       timed: !!x.syncedLyrics,
+      title: x.trackName,
       name: `${x.trackName} – ${x.artistName}`,
       artist: x.artistName,
       length: x.duration,
@@ -262,53 +227,38 @@ async function searchLyrics(params) {
     .filter((x) => x.text)
     .sort(bestFirst);
 }
-const bestFirst = (a, b) => b.timed - a.timed || Math.abs(a.difference) - Math.abs(b.difference);
 
 // Who sings: named in the title, or else by the lyrics that were found
 export function singer() {
   const { artist, fromChannel } = guessSong(state.song);
   return (fromChannel && lyrics?.artist) || artist;
 }
-// Another upload of the song that is open now?
-export function isSameSong(title) {
-  const words = wordsOf(title);
-  const track = wordsOf(guessSong(state.song).track);
-  return track.length > 0 && track.every((word) => words.includes(word));
-}
 
 const OWN = 'your own lyrics';
 export async function loadLyrics(song) {
-  const saved = settings.get('lyrics', {})[song.key];
-  const { artist, track, fromChannel } = guessSong(song);
-  const both = `${artist} ${track}`.trim();
-  $('lyrQ').value = both;
+  let saved = settings.get('lyrics', {})[song.key];
+  const yours = saved?.chosen || saved?.name === OWN;
+  // Older versions could find another song's lyrics. If you moved them, they are right.
+  if (saved && !yours && !saved.off && !Object.keys(saved.marks || {}).length && !isSameSong(saved.name, song)) saved = null;
+  const { artist, track } = guessSong(song);
+  $('lyrQ').value = `${artist} ${track}`.trim();
   if (saved) show({ ...saved, offset: saved.off });
   else show(null, 'Looking for lyrics…');
   // Saved lyrics without times are looked up again, unless they are your choice: there may be better ones now
-  if (saved && (!lyrics.guessed || saved.chosen || saved.name === OWN || !isRough())) return;
+  if (saved && (yours || !isRough())) return;
   const shown = lyrics;
   const outdated = () => state.song !== song || lyrics !== shown;
 
-  const texts = new Set([both, track, inLatin(both), inLatin(track)]);
-  for (const text of [...texts]) texts.add(text.replace(/dj/gi, 'đ')); // the website doesn't find "Đorđe" as "Djordje"
-  const searches = [...(artist ? [{ track_name: track, artist_name: artist }] : []), ...[...texts].map((q) => ({ q }))];
-  // Searching by words also finds other singers' songs: keep those whose singer is named in this video.
-  // If the title names no singer, an equally long song will do.
-  const inVideo = new Set(wordsOf(`${song.title} ${song.author}`));
-  const fitting = (results) => {
-    const sameSinger = results.filter((x) => wordsOf(x.artist).some((word) => inVideo.has(word)));
-    return sameSinger.length || !fromChannel ? sameSinger : results.filter((x) => Math.abs(x.difference) <= 3);
-  };
   try {
     await until(() => state.source.duration(), 3000); // the length helps to pick the right version
-    let found = [];
-    for (const search of searches) {
-      if (found[0]?.timed || outdated()) break;
-      const results = await searchLyrics(search);
-      found = [...found, ...(search.q ? fitting(results) : results)].sort(bestFirst);
+    const found = [];
+    let best;
+    for (const search of searchesFor(song)) {
+      if (best || outdated()) break;
+      found.push(...(await searchLyrics(search)));
+      best = pickLyrics(found, song);
     }
     if (outdated()) return;
-    const [best] = found;
     if (!best) return saved || show(null, 'No lyrics found. Use "Change lyrics" to search or paste them.');
     if (saved && !best.timed) return;
     choose(best);

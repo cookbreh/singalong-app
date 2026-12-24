@@ -85,7 +85,7 @@ The app itself is in the folder "app". Each file has one job:
   sound.js     voice effects              storage.js  saves your recordings
   voice-engine.js  pitch and auto-tune    base.js     small shared helpers
   recorder-worklet.js  passes on the sound of the microphone
-  titles.js    calculations for lyrics    listener.js  finds missing line times
+  titles.js    picks the right lyrics     listener.js  finds missing line times
   listener-worker.js  does it in the background
   model.js     keeps the speech model     mel.js      prepares the sound for it
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)

@@ -1,0 +1,106 @@
+// Run in this folder's parent: node --test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor } from '../app/titles.js';
+
+const video = (title, author = 'Croatia Records') => ({ title, author });
+// An answer of lrclib.net, as lyrics.js passes it on. difference: seconds longer than the video.
+const answer = (artist, title, plain, { timed = true, difference = 0 } = {}) => {
+  return { artist, title, plain, text: timed ? `[00:01.00]${plain}` : plain, timed, difference };
+};
+
+test('reads line times', () => {
+  const lines = parseLyrics('[ar:Ceca]\n[offset:+500]\n[00:10.50]Prvi <00:11.00>red\n[00:20.00][1:05]Refren\n[00:30]\nno time');
+  assert.deepEqual(lines, [
+    { t: 10, text: 'Prvi red' },
+    { t: 19.5, text: 'Refren' },
+    { t: 29.5, text: '' },
+    { t: 64.5, text: 'Refren' },
+  ]);
+  assert.deepEqual(parseLyrics('Only\ntext'), []);
+});
+
+test('finds singer and song in the titles of videos', () => {
+  const titles = [
+    ['CECA - KUKAVICA - (OFFICIAL VIDEO 1993) HD', 'Ceca', 'CECA', 'KUKAVICA'],
+    ['VOYAGE X BRESKVICA - HOLLYWOOD (OFFICIAL VIDEO) Prod. by Popov', 'Voyage', 'VOYAGE X BRESKVICA', 'HOLLYWOOD'],
+    ['MILAN STANKOVIC - EGO FEAT. JALA BRAT & BUBA CORELLI (OFFICIAL VIDEO)', 'IDJVideos.TV', 'MILAN STANKOVIC', 'EGO'],
+    ['Riblja Corba - Kada padne noc (Upomoc) + Tekst', 'Dzek DzEK', 'Riblja Corba', 'Kada padne noc'],
+    ['Kad Si Rekla Da Me Voliš', 'Dino Merlin - Topic', 'Dino Merlin', 'Kad Si Rekla Da Me Voliš'],
+    ['Tamo daleko - srpska pesma', 'Srpske pesme', '', 'Tamo daleko'],
+    ['Drake - Karaoke', 'Drake', 'Drake', 'Karaoke'],
+    ['Emina - Karaoke', 'Karaoke Balkan', 'Karaoke Balkan', 'Emina'],
+    ['Kim Petras - Sweet Spot', 'Kim Petras', 'Kim Petras', 'Sweet Spot'],
+    ['Lana Del Rey - Video Games', 'Lana Del Rey', 'Lana Del Rey', 'Video Games'],
+  ];
+  for (const [title, author, artist, track] of titles) {
+    const guess = guessSong({ title, author });
+    assert.deepEqual([guess.artist, guess.track], [artist, track], title);
+  }
+  assert.ok(isSameSong('Ceca - Kukavica (Live, Ušće)', video('Цеца - Кукавица')));
+  assert.ok(!isSameSong('Ceca - Beograd', video('Ceca - Kukavica')));
+});
+
+test('asks for the other spellings of a name', () => {
+  assert.deepEqual(searchesFor(video('Jala Brat & Buba Corelli - Mafia')), [
+    { track_name: 'Mafia', artist_name: 'Jala Brat' },
+    { q: 'Jala Brat Mafia' },
+    { q: 'Mafia' },
+  ]);
+  const first = (title) => Object.values(searchesFor(video(title))[0]);
+  assert.deepEqual(first('Djordje Balasevic - Ringispil'), ['Ringispil', 'Balasevic']);
+  assert.deepEqual(first('Kaliopi - Rodjeni'), ['Rođeni', 'Kaliopi']);
+  assert.deepEqual(first('Цеца - Кукавица'), ['kukavica', 'ceca']);
+});
+
+test('takes the lyrics of this song, not of a neighbour', () => {
+  const song = video('Crvena jabuka - Tamo gdje ljubav počinje');
+  const right = answer('Crvena Jabuka', 'Tamo gde ljubav počinje', 'Sjeti li te dah ljeta', { timed: false });
+  const wrong = answer('Crvena Jabuka', 'Na oluje navikli smo', 'Zar smo samo stvoreni');
+  assert.equal(pickLyrics([wrong, right], song).text, right.text);
+  assert.equal(pickLyrics([wrong], song), null);
+  const exact = answer('Crvena Jabuka', 'Tamo gdje ljubav počinje', 'Sjeti li te dah ljeta', { timed: false });
+  assert.equal(pickLyrics([answer('Crvena Jabuka', 'Gdje ljubav počinje', 'la la'), exact], song).title, exact.title);
+  assert.equal(pickLyrics([answer('Dečije pesme', 'Deda Mile ima farmu', 'Deda Mile')], video('Kad si srećan - Dečije pesme')), null);
+
+  assert.ok(pickLyrics([answer('Dorde Balasevic', 'Ringišpil', 'Curi od jutros')], video('Djordje Balasevic - Ringispil')).timed);
+
+  // Of the same song: with times, then the closest length. Short names of singers count too.
+  const lutka = [{ timed: false }, { difference: 40 }, { difference: 2 }].map((how) =>
+    answer('S.A.R.S.', 'Lutka (Live)', 'Ko mi tebe uze', how),
+  );
+  assert.equal(pickLyrics(lutka, video('S.A.R.S. - Lutka')).difference, 2);
+  for (const [singer, name] of [
+    ['U2', 'One'],
+    ['AC/DC', 'Thunderstruck'],
+    ['a-ha', 'Take On Me'],
+  ]) {
+    assert.ok(pickLyrics([answer(singer, name, 'la la')], video(`${singer} - ${name} (Official Video)`)).timed, singer);
+    assert.ok(pickLyrics([answer(singer, name, 'la la')], video(`${name} - ${singer}`)).timed, 'the other way round');
+  }
+});
+
+test('with another singer it shows only the text, and nothing if several songs have this name', () => {
+  const dilbere = (artist) => answer(artist, 'Moj dilbere', 'Moj dilbere kud se šećeš');
+  const folk = [dilbere('Hanka Paldum'), dilbere('Toše Proeski')];
+  const { text, timed } = pickLyrics(folk, video('Zaim Imamović - Moj dilbere', 'Sevdah'));
+  assert.deepEqual([text, timed], ['Moj dilbere kud se šećeš', false]);
+  assert.equal(pickLyrics(folk.slice(1), video('Zaim Imamović - Moj dilbere', 'Sevdah')), null);
+
+  // Newer songs of the same name have one singer each
+  const daleko = ['Danica Crnogorčević', 'Serbian Urban Music Ensemble'].map((who) => answer(who, 'Tamo daleko', 'Daleko od mora'));
+  const newer = [answer('Van Gogh', 'Tamo daleko', 'Ti si uvek ispod sna'), answer('Alen Islamović', 'Tamo daleko', 'Ima jedan topli dom')];
+  assert.equal(pickLyrics([...newer, ...daleko], video('Tamo daleko - srpska pesma', 'Srpske pesme')).text, 'Daleko od mora');
+  assert.equal(pickLyrics(newer, video('Tamo daleko - srpska pesma', 'Srpske pesme')), null);
+  assert.ok(pickLyrics([answer('Paraf', 'Narodna pjesma', 'la la')], video('Paraf - Narodna pjesma')).timed);
+
+  const hello = [answer('Adele', 'Hello', 'Hello, it is me'), answer('Lionel Richie', 'Hello', 'Hello, is it me you are looking for')];
+  assert.equal(pickLyrics(hello, video('Marija - Hello', 'Marija')), null);
+  assert.equal(pickLyrics(hello, video('Hello', 'Marija')), null);
+
+  // No singer in the title: then the length decides
+  const ours = (difference) => [answer('Thompson', 'Lijepa li si', 'Lijepa li si kad se sjetim', { difference })];
+  assert.equal(pickLyrics(ours(-15), video('Lijepa li si')).timed, true);
+  assert.equal(pickLyrics(ours(-90), video('Lijepa li si')), null);
+  assert.equal(pickLyrics(ours(0), video('Lijepa')), null);
+});
