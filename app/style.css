@@ -196,8 +196,8 @@ dialog>button{justify-self:start}
 dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:20px;justify-items:start}
 #duetDlg .on,.duet #duetDlg .off{display:none}.duet #duetDlg .on{display:grid}
-#duetCode{width:100%;aspect-ratio:1}
-#duetCode svg{display:block;shape-rendering:crispEdges}
+#duetCode,#shareCode{width:100%;aspect-ratio:1}
+#duetCode svg,#shareCode svg{display:block;shape-rendering:crispEdges}
 /* What the button on YouTube looks like */
 #ytbPic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-block:1px solid var(--line);padding:16px 0 20px}
 #ytbPic b{flex:1 0 100%}

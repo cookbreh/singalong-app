@@ -160,7 +160,17 @@
   <p>Some lyrics come without line times, so they can't follow the song. Singalong can listen while you sing, on this computer, and find out when each line is sung. That needs one download of 130 MB.</p>
   <button id="finderSet" type="button">Turn on</button>
   <p id="finderMsg" role="status"></p>
+  <h3>Recordings on your other device</h3>
+  <p>Copy your recordings between this device and another one of yours, for example your phone. They go directly from one to the other.</p>
+  <button id="shareBtn" type="button">Show the code</button>
   <button class="text privacy" type="button">Privacy notes</button>
+</dialog>
+
+<dialog id="shareDlg" class="side" closedby="any" aria-labelledby="shareH">
+  <form method="dialog"><h2 id="shareH">Recordings on your other device</h2><button class="text">Close</button></form>
+  <div id="shareCode" role="img" aria-label="QR code for your other device"></div>
+  <p id="shareMsg" role="status">Scan this code with the camera of your other device, then press "Copy recordings" there. Each device gets the recordings it doesn't have yet.</p>
+  <small>Both devices need the same Wi-Fi. Show the code only to your own device: whoever scans it gets your recordings.</small>
 </dialog>
 
 <dialog id="keyDlg" aria-labelledby="keyH">
@@ -189,7 +199,7 @@
   <p><b>Google Fonts</b> delivers the typeface of this page.</p>
   <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
   <p><b>In a duet</b>, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, the song or the lyrics.</p>
-  <p>Your voice is never sent to anyone. Only in a duet, the phone sends its recording to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with.</p>
+  <p>Your voice is never sent to anyone. Only in a duet, the phone sends its recording to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with. And when you copy your recordings to your other device, they go there the same way: directly, encrypted, with the same helpers as in a duet.</p>
 </dialog>
 
 <dialog id="lyrDlg" aria-labelledby="lyrH">

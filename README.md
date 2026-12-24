@@ -21,6 +21,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
 - Offers a "Sing this" button for songs on YouTube, as a bookmark or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.
+- Copies your recordings to your other device: scan a QR code, and phone and computer send each other what is missing.
 
 ![Changing the voice after recording](docs/edit.png)
 
