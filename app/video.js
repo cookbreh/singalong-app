@@ -7,7 +7,8 @@ import { loadFile, loadTakes, saveDetails, saveFile, unsaved } from './storage.j
 export const WORDS = {
   on: 'Put on headphones. The video has no music.',
   blocked: 'The camera is blocked. Press the icon next to the web address, allow the camera, and try again.',
-  none: 'No camera found. Plug one in and try again.',
+  none: 'No camera found. Plug one in, or let a phone film: press Duet.',
+  nonePhone: 'No camera found on this phone.',
   busy: 'Another program is using the camera. Close it and try again.',
   cannot: "This browser can't record video, so only your voice is recorded.",
   other: 'The camera did not start: ',
@@ -35,15 +36,24 @@ export function videoType(supported = (type) => MediaRecorder.isTypeSupported(ty
   }
 }
 export const ending = (type) => (/^video\/mp4/.test(type) ? 'mp4' : 'webm');
-// Small enough to keep and to send: a song of four minutes is at most 24 MB
-const PICTURE = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30 } };
+// Small enough to keep and to send: a song of four minutes is at most 24 MB. A phone films with the camera that looks at the singer,
+// and one that is held upright gets its picture upright and whole: only the long side is asked for
+const UPRIGHT = { height: { ideal: 640 } };
+const WIDE = { width: { ideal: 640 }, height: { ideal: 360 } };
+const picture = () => ({
+  ...(navigator.maxTouchPoints && innerHeight > innerWidth ? UPRIGHT : WIDE),
+  frameRate: { ideal: 30 },
+  facingMode: 'user',
+});
 const QUALITY = { videoBitsPerSecond: 700_000, audioBitsPerSecond: 96_000 };
 
 /* ---------- The camera ---------- */
 // Open only while the switch is on and the Sing step shows. On the big screen nothing is recorded, and while Singalong
 // listens to the song itself (listener.js) nobody has to be filmed
 const CAM_ERRORS = { NotAllowedError: WORDS.blocked, NotFoundError: WORDS.none, NotReadableError: WORDS.busy };
-export const whyNot = (e) => CAM_ERRORS[e?.name] || WORDS.other + (e?.message || e);
+export const whyNot = (e, phone) =>
+  (phone && e?.name === 'NotFoundError' ? WORDS.nonePhone : CAM_ERRORS[e?.name]) || WORDS.other + (e?.message || e);
+const onPhone = () => document.body.classList.contains('phone'); // it joined a duet
 let cam = null; // the camera's stream
 let opening = false;
 
@@ -56,25 +66,25 @@ function closeCam() {
 function switchOff(why) {
   $('cam').checked = false;
   closeCam();
-  if (state.recording)
-    toast(why); // the status line counts the seconds
-  else say(why, true);
+  // While recording, the status line counts the seconds
+  if (state.recording) toast(why);
+  else tell(why, true);
 }
 async function openCam() {
   if (cam || opening) return;
   if (!videoType() || !navigator.mediaDevices) return switchOff(WORDS.cannot);
   opening = true;
   try {
-    cam = await navigator.mediaDevices.getUserMedia({ video: PICTURE, audio: false });
+    cam = await navigator.mediaDevices.getUserMedia({ video: picture(), audio: false });
     cam.getVideoTracks()[0].onended = () => {
       if (film?.recorder.state === 'recording') film.recorder.stop(); // unplugged: what was filmed so far is kept
       switchOff(WORDS.stopped);
     };
-    if (state.song && !state.recording) say(WORDS.on);
+    if (!state.recording) tell(state.song ? WORDS.on : '');
     Object.assign($('camView'), { autoplay: true, srcObject: cam, hidden: false });
     if (voice) startVideo(voice); // Record was pressed while the browser asked for the camera
   } catch (e) {
-    switchOff(whyNot(e));
+    switchOff(whyNot(e, onPhone()));
   }
   opening = false;
   followSwitch(); // it may have changed meanwhile
@@ -89,7 +99,7 @@ function followSwitch() {
 function watchSwitch() {
   $('cam').checked = false;
   $('cam').onchange = () => {
-    if (!$('cam').checked && state.song) say(readyText());
+    if (!$('cam').checked) tell(''); // the usual line again
     followSwitch();
   };
   new MutationObserver(followSwitch).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'class'] });
@@ -137,13 +147,26 @@ export function endVideo() {
 export const placeVideo = (pieces, began, start) =>
   pieces.map(({ from, to, heard }) => ({ from: from - start, to: to - start, ahead: from - start - (heard - began) }));
 export const loadVideo = async ({ id }) => unsaved.get('video:' + id) ?? loadFile('video:' + id);
+// Gives the video's file, if there is one: a phone sends it to the computer
 export async function keepVideo(take, pieces, film) {
-  if (!film) return;
+  const { blob, began } = (await film) || {};
+  if (!blob) return;
+  if (!blob.size) return void (take.length > 2 && toast(WORDS.broke));
+  await saveVideo(take, { type: blob.type, parts: placeVideo(pieces, began, take.start) }, blob);
+  return blob;
+}
+// A phone's video comes from outside: only what a video's details can be is taken from it
+export function checkedVideo(video) {
+  const { type, parts } = video || {};
+  const fine = (part) => [part?.from, part?.to, part?.ahead].every(Number.isFinite);
+  if (!/^video\/(mp4|webm)(;codecs="[\w.,]+")?$/.test(type) || !Array.isArray(parts) || !parts.length || parts.length > 500) return null;
+  return parts.every(fine) ? { type, parts: parts.map(({ from, to, ahead }) => ({ from, to, ahead })) } : null;
+}
+export async function saveVideo(take, { type, parts }, file) {
   const key = 'video:' + take.id;
+  const blob = new Blob([file], { type }); // a file that came from a phone doesn't know what it is
   try {
-    const { blob, began } = await film;
-    if (!blob.size) return void (take.length > 2 && toast(WORDS.broke));
-    take.video = { type: blob.type, size: blob.size, parts: placeVideo(pieces, began, take.start) };
+    take.video = { type, size: blob.size, parts };
     unsaved.set(key, blob);
     await saveFile(key, blob);
     unsaved.delete(key);
@@ -151,7 +174,8 @@ export async function keepVideo(take, pieces, film) {
     const saved = (await loadTakes()).find((t) => t.id === take.id);
     if (saved && !saved.deleted) await saveDetails(take);
   } catch (e) {
-    toast(e?.name === 'QuotaExceededError' ? WORDS.full : WORDS.unsaved);
+    // A phone in a duet sends it to the computer all the same, and there is nothing to download
+    if (!onPhone()) toast(e?.name === 'QuotaExceededError' ? WORDS.full : WORDS.unsaved);
   }
 }
 
@@ -167,7 +191,7 @@ export function pictureAt(parts, time) {
 }
 
 // On Edit the picture follows the song's clock, as the voice does (syncVoice in edit.js). It is silent: the voice comes from there.
-// In a duet with a phone only the computer's voice has a video, and it stays while the phone's voice is open.
+// In a duet the open voice's own video shows, or else the other voice's: so it stays while the voice without one is open.
 const filmed = () => (state.view === 'edit' && [state.take, ...state.voices].find((t) => t?.video)) || null;
 let shown = null; // the recording whose video is in #film
 let filmUrl = '';
@@ -239,10 +263,15 @@ async function download() {
 }
 
 /* ---------- The page ---------- */
-let clock, readyText; // from player.js and duet.js, handed over by main.js
+let clock, tell; // from player.js and duet.js (cameraSays), handed over by main.js
 export function setup(...parts) {
-  [clock, readyText] = parts;
+  [clock, tell] = parts;
   watchSwitch();
+  // An upright picture from a phone gets its room on Edit (style.css)
+  $('film').onloadedmetadata = ({ target: film }) => {
+    $('v-edit').style.setProperty('--ratio', film.videoWidth / film.videoHeight);
+    film.classList.toggle('tall', film.videoHeight >= film.videoWidth);
+  };
   $('dlVideo').onclick = download;
   setInterval(followSong, 40);
 }
