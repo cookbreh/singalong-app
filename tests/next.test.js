@@ -24,11 +24,11 @@ const keys = (list) => list.all().map((s) => s.key);
 test('songs come back in the order they were added', () => {
   const list = nextSongs(fakeStore());
   assert.deepEqual(list.all(), []);
-  assert.equal(list.take(), undefined);
   for (const n of [1, 2, 3]) assert.equal(list.add(song(n)), true);
   assert.deepEqual(keys(list), [song(1).key, song(2).key, song(3).key]);
-  assert.deepEqual(list.take(), song(1));
-  assert.deepEqual(list.take(), song(2));
+  assert.deepEqual(list.all()[0], song(1));
+  list.remove(song(1).key);
+  list.remove(song(2).key);
   assert.deepEqual(keys(list), [song(3).key]);
 });
 
@@ -45,7 +45,7 @@ test('the list holds 30 songs at most', () => {
   for (let n = 0; n < 30; n++) assert.equal(list.add(song(n)), true);
   assert.equal(list.add(song(30)), false);
   assert.equal(list.all().length, 30);
-  list.take();
+  list.remove(song(0).key);
   assert.equal(list.add(song(30)), true);
 });
 
@@ -84,7 +84,6 @@ test('broken storage never breaks the list', () => {
   for (const junk of [null, 'text', 42, {}, { length: 3 }, [null, 5, 'x', [], {}, { kind: 'file', key: 'f', title: 't' }]]) {
     const list = nextSongs(fakeStore(junk));
     assert.deepEqual(list.all(), []);
-    assert.equal(list.take(), undefined);
     list.remove('nothing');
     assert.equal(list.add(song(1)), true);
     assert.deepEqual(keys(list), [song(1).key]);
@@ -110,7 +109,7 @@ test('the list survives a reload, and two tabs share it', () => {
   before.add(song(2));
   const after = nextSongs(store);
   assert.deepEqual(after.all(), [song(1, { by: 'Ana' }), song(2)]);
-  after.take();
+  after.remove(song(1).key);
   assert.deepEqual(keys(before), [song(2).key]);
 });
 

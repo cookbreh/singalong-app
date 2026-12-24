@@ -24,11 +24,6 @@ export function nextSongs(store) {
       return true;
     },
     remove: (key) => set(all().filter((s) => s.key !== key)),
-    take() {
-      const [first, ...rest] = all();
-      if (first) set(rest);
-      return first;
-    },
   };
 }
 
