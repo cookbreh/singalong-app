@@ -46,6 +46,7 @@
     <button id="tab-sing" type="button" disabled>Sing</button>
     <button id="tab-edit" type="button" disabled>Edit</button>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>Duet</button>
+    <button id="ytbBtn" type="button">From YouTube<span> with one click</span></button>
     <button id="setBtn" type="button">Settings</button>
   </nav>
   <p id="fileNotice" hidden>This page was opened directly, so YouTube and the microphone won't work. Close it and double-click <b>start-windows.bat</b> or <b>start-mac.command</b> instead.</p>
@@ -60,7 +61,7 @@
       <p data-status role="status"></p>
       <p class="hint with-key">Can't find it? Paste the link of a YouTube video or playlist into the same field.</p>
       <p class="hint no-key">Find your song on <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a>, copy its link and paste it here. A playlist works too.</p>
-      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="ytbLink" class="text" type="button">From YouTube with one click</button><button id="resume" class="text" type="button" hidden></button><button id="nextStart" class="text" type="button" hidden></button></div>
+      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button><button id="nextStart" class="text" type="button" hidden></button></div>
       <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
       <small>By using Singalong you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's Terms of Service</a> and to the <button class="text privacy" type="button">privacy notes</button>.</small>
     </section>
@@ -150,16 +151,16 @@
     <symbol id="mark" viewBox="0 0 32 32"><path fill="#e8e8e5" d="M0 0h32v32H0z"/><path fill="#e5533a" d="M0 0h10v32H0z"/><circle fill="#161615" cx="21" cy="16" r="6"/></symbol>
     <symbol id="yWin" viewBox="0 0 320 214"><rect x="1" y="1" width="318" height="212" rx="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><path fill="var(--line)" d="M2 26V8q0-6 6-6h304q6 0 6 6v18H112V9H12v17zM52 31h246q8 0 8 8t-8 8H52q-8 0-8-8t8-8"/><g fill="none" stroke="var(--dim)" stroke-linecap="round"><path stroke-width="2" d="M20 34l-5 5 5 5m8-10l5 5-5 5"/><path stroke-width="6" d="M278 14h.1m12.9 0h.1m12.9 0h.1"/></g></symbol>
     <symbol id="yBar" viewBox="0 0 320 214"><path fill="var(--bar,none)" stroke="var(--line)" d="M2 52h316v32H2z"/><path stroke="var(--dim)" stroke-opacity=".5" stroke-width="9" stroke-linecap="round" d="M18 68h32m16 0h32"/></symbol>
-    <symbol id="yMark" viewBox="0 0 88 22"><path fill="var(--ink)" stroke="var(--paper)" d="M.5.5h87v21H.5z"/><text x="44" y="16" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--paper)">Sing this</text></symbol>
+    <symbol id="yMark" viewBox="0 0 88 22"><path fill="var(--mark,var(--ink))" stroke="var(--paper)" d="M.5.5h87v21H.5z"/><text x="44" y="16" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--on-mark,var(--paper))">Sing this</text></symbol>
     <symbol id="yHand" viewBox="0 0 48 48"><path fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5" d="M16 16v24l6-5.5 4 9 4.5-2-4-9h8z"/></symbol>
     <symbol id="yVideo" viewBox="0 0 160 90"><path fill="#161615" stroke="var(--dim)" d="M.5.5h159v89H.5z"/><path fill="#e5533a" d="M88 72a26 26 0 0 1 52 0z"/><path stroke="#eae9e5" d="M0 72h160"/><path fill="#eae9e5" d="M66 28v30l26-15z"/></symbol>
   </svg>
   <ol id="ytbSteps">
-    <li>Pull it up into the bar<span class="sr">, the bookmarks bar at the top of your browser</span>
+    <li>Pull the red button up into the bar<span class="sr">, the bookmarks bar at the top of your browser</span>
       <div>
         <svg viewBox="0 0 320 214" aria-hidden="true"><use href="#yWin"/><use href="#yBar"/><use href="#mark" x="18" y="12" width="10" height="10"/><text x="33" y="21" font-size="11" fill="var(--ink)">Singalong</text><g fill="none" stroke="var(--warn)" stroke-width="2.5"><path stroke-dasharray="5 3.15" d="M116 57h88v22h-88z"/><path d="M160 146V93m-8 9l8-9 8 9"/></g></svg>
         <!-- No innerHTML and no script from outside in this link: YouTube's page refuses both. If the new tab is blocked, it opens in this one -->
-        <a id="ytbMark" class="solid" href="javascript:(()=>{const u='https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href);document.querySelectorAll('video').forEach(v=>v.pause());open(u,'singalong')||(location=u)})()">Sing this</a>
+        <a id="ytbMark" href="javascript:(()=>{const u='https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href);document.querySelectorAll('video').forEach(v=>v.pause());open(u,'singalong')||(location=u)})()">Sing this</a>
         <svg viewBox="0 0 320 214" aria-hidden="true"><g class="pull"><use class="copy" href="#yMark" x="116" y="57" width="88" height="22"/><g class="hand"><circle cx="203" cy="76" r="9" fill="var(--shu)"/><use href="#yHand" x="187" y="60" width="48" height="48"/></g></g></svg>
       </div>
     </li>
@@ -203,11 +204,6 @@
   <h3>Recordings on your other device</h3>
   <p>Copy your recordings between this device and another one of yours, for example your phone. They go directly from one to the other.</p>
   <button id="shareBtn" type="button">Show the code</button>
-  <div id="ytbPart" class="part">
-    <h3>From YouTube to Singalong with one click</h3>
-    <div class="acts" aria-hidden="true"><svg viewBox="0 0 320 214"><use href="#onTube"/></svg>→<svg viewBox="0 0 320 214"><use href="#onHere"/></svg></div>
-    <button id="ytbBtn" type="button">Show me how</button>
-  </div>
   <button class="text privacy" type="button">Privacy notes</button>
 </dialog>
 

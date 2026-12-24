@@ -250,7 +250,11 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 #ytbSteps .words :not(:last-child){animation-name:word}
 #ytbSteps .words :nth-child(2){animation-delay:-8.8s}
 #ytbSteps .words :nth-child(3){animation-delay:-7.6s}
-#ytbMark{place-self:end center;margin-bottom:5cqw;padding:.4em 1.7em;font-size:5cqw;text-decoration:none;cursor:grab}
+/* The real button, not a picture: the only red thing here that rings */
+#ytbSteps .copy{--mark:var(--shu);--on-mark:var(--sumi)}
+#ytbMark{place-self:end center;margin-bottom:6cqw;padding:.45em 1.7em;font-size:6.5cqw;text-decoration:none;cursor:grab;background:var(--shu);color:var(--sumi);animation:ring 2s infinite}
+#ytbMark:hover{animation:none;outline:3px solid var(--ink);outline-offset:3px}
+@keyframes ring{from{box-shadow:0 0 0 0 var(--shu)}70%,to{box-shadow:0 0 0 16px transparent}}
 #ytbMark:hover+svg{visibility:hidden} /* now a real hand is there */
 @keyframes pull{6%{transform:translateY(103px)}26%,94%{transform:none}94.1%{transform:translateY(103px)}}
 @keyframes copy{5%{opacity:0;transform:scale(1.05)}7%{opacity:1}26%,90%{opacity:1;transform:none}94%{opacity:0;transform:none}}
@@ -261,7 +265,6 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 @keyframes word{0%,62%,75%,to{fill:var(--dim)}63%,74%{fill:var(--ink)}}
 #ytbBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-weight:700}
 #ytbBar svg{width:150px}
-#ytbPart svg{width:150px}
 #ytbSteps li:first-child,#ytbBar{--bar:color-mix(in srgb,var(--shu) 30%,transparent)}
 kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--ink);border-bottom-width:4px;border-radius:5px;font:inherit;text-align:center}
 #ytbDlg #toast{inset:0 0 auto;max-width:none;justify-content:center;background:var(--shu);color:var(--sumi);font-weight:700;animation:none} /* at the upper edge, where the bar of the browser is */
@@ -283,6 +286,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  #controls [data-status]:empty{position:absolute} /* takes no room in Edit */
  #screen{max-height:calc(100dvh - 398px - var(--seek,100px))}
 }
+@media(max-width:860px){#ytbBtn span{display:none}}
 @media(max-width:999px){
  body{grid-template-columns:76px minmax(0,1fr)}
  h1{font-size:24px}#songTitle{font-size:16px}
@@ -296,7 +300,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  nav{padding:20px 0 24px}
 }
 @media(max-width:640px){
- #duetBtn{display:none}
+ :is(#duetBtn,#ytbBtn){display:none}
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
  #obi{height:auto;position:static;flex-direction:row;padding:14px 20px 20px;gap:20px;box-shadow:inset 0 -5px var(--shu),inset 0 -6px var(--sumi)}
  #obi>*{writing-mode:horizontal-tb;margin:0;--unwritten:inset(0 100% 0 0)}
@@ -326,7 +330,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 @media(max-height:500px){.recording main{grid-template:minmax(0,1fr)/minmax(0,5fr) minmax(0,6fr);gap:28px}}
 /* The phone in a duet: the lyrics or the songs, and one strip below them */
 .phone{height:100dvh;overflow:hidden}
-.phone :is(#tab-edit,#duetBtn,#setBtn,#next details,#nextNow,#screen,#time,#seek,#more,#toStart,#extras,#lyrBar){display:none}
+.phone :is(#tab-edit,#duetBtn,#ytbBtn,#setBtn,#next details,#nextNow,#screen,#time,#seek,#more,#toStart,#extras,#lyrBar){display:none}
 .phone #page{padding-block:0}
 .phone #page nav{display:flex;visibility:visible;padding:12px 0 0}
 .phone nav button{position:relative}
@@ -376,6 +380,6 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 .big #toast{bottom:calc(4vh + 60px)}
 .big #cue{gap:1vw}.big #cue i{width:2vw;height:2vw}
 @media(max-aspect-ratio:1){.big main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}}
-@media(hover:none){#ytbPart,#ytbLink{display:none}} /* nothing to pull with a finger */
+@media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
 @media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
