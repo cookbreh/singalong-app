@@ -21,6 +21,9 @@ const TITLES = {
   longSongAAA: 'A Long Song',
   longDugmeAA: 'Bijelo Dugme - Đurđevdan (Official Video)',
   longNobodyA: 'Evening',
+  longLabelAA: 'Morning',
+  longPlainAA: 'Bijelo Dugme - Tajna',
+  mixLabelAAA: 'Azra - Balkan',
   mixOtherAAA: 'Plavi Orkestar - Suada',
   mixAgainAAA: 'Bijelo Dugme - Đurđevdan (uživo)',
   mixWordless: 'Bijelo Dugme - Bez teksta',
@@ -28,12 +31,15 @@ const TITLES = {
   mixLipeAAAA: 'Bijelo Dugme - Lipe cvatu',
   mixRuzicaAA: 'Bijelo Dugme - Ružica',
 };
+const AUTHORS = { longNobodyA: '', longLabelAA: 'Croatia Records', mixLabelAAA: 'Croatia Records' }; // the channels
 // YouTube's mix for songOneAAAA: only the last three have the same singer and lyrics
 const MIX = ['mixOtherAAA', 'mixAgainAAA', 'blockedAAAA', 'mixWordless', 'mixSelmaAAA', 'mixLipeAAAA', 'mixRuzicaAA'];
 export const LISTS = {
   RDsongOneAAAA: ['songOneAAAA', ...MIX],
   // More than one press shows, and only the first ones have the singer
   RDlongDugmeAA: ['longDugmeAA', ...MIX, ...Array.from({ length: 12 }, (_, i) => 'moreSong' + (100 + i))],
+  RDlongLabelAA: ['longLabelAA', 'mixLabelAAA', 'mixSelmaAAA'],
+  RDlongPlainAA: ['longPlainAA', ...MIX],
   RDlongNobodyA: ['longNobodyA', ...MIX],
   PLmine: ['mixOtherAAA', 'mixSelmaAAA', 'songTwoAAAA', 'mixLipeAAAA', 'mixRuzicaAA'],
 };
@@ -66,11 +72,21 @@ async function standIns(context, { slow = 100, noApi = false } = {}) {
       const id = new URL(url.searchParams.get('url')).searchParams.get('v');
       if (/^(blocked|playFail)/.test(id)) return json(route, 401);
       if (/^(removed|unknown)/.test(id)) return json(route, 404);
-      return json(route, 200, { title: TITLES[id] || 'Song ' + id, author_name: id === 'longNobodyA' ? '' : 'A Singer' });
+      return json(route, 200, { title: TITLES[id] || 'Song ' + id, author_name: AUTHORS[id] ?? 'A Singer' });
     }
     if (url.hostname === 'lrclib.net') {
       const name = url.searchParams.get('track_name');
       lrclib.push(name);
+      // These lyrics come late, and only they know the singer
+      if (name === 'Morning')
+        return void setTimeout(
+          () =>
+            json(route, 200, [{ trackName: name, artistName: 'Bijelo Dugme', duration: 300, syncedLyrics: '[00:00.50] La la la' }]).catch(
+              () => {},
+            ),
+          1500,
+        );
+      if (name === 'Tajna') return json(route, 200, [{ trackName: name, artistName: 'Bijelo Dugme', plainLyrics: 'La la la\nLa la\nLa' }]);
       if (!['Suada', 'Selma', 'Lipe cvatu', 'Ružica'].includes(name)) return json(route, 404); // no lyrics
       return json(route, 200, [{ trackName: name, artistName: url.searchParams.get('artist_name'), syncedLyrics: '[00:00.50] La la la' }]);
     }

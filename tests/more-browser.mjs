@@ -17,6 +17,36 @@ const message = (page, said) => comes(page, (t) => document.getElementById('more
 const focus = (page) => page.evaluate(() => document.activeElement.ariaLabel || document.activeElement.textContent);
 const plus = (page, title) => page.locator(`.plus[aria-label="Add ${title} to the next songs"]`);
 const minus = (page, title) => page.locator(`.plus[aria-label="Remove ${title} from the next songs"]`);
+// Playwright's own click may scroll further than needed, as a person can, and take the player with it
+const tap = (button) =>
+  button.evaluate((e) => {
+    e.scrollIntoView({ block: 'nearest' });
+    e.click();
+  });
+// Looks at every single picture from now on: is the big player, while it plays, whole and uncovered, and the small one too?
+const watch = (page) =>
+  page.evaluate(() => {
+    window.first = window.standIn.box;
+    window.wrong = [];
+    window.small = 0;
+    const free = (box) => {
+      const { left, top, width, height } = box.getBoundingClientRect();
+      const near = [0.02, 0.5, 0.98];
+      const at = near.flatMap((x) => near.map((y) => document.elementFromPoint(left + width * x, top + height * y)));
+      return width >= 200 && height > 199.5 && top > -1 && left > -1 && top + height < innerHeight + 1 && at.every((hit) => hit === box);
+    };
+    const look = () => {
+      const small = document.querySelector('.listStandIn');
+      if (small) window.small++;
+      for (const box of [window.standIn.state === 1 && window.first, small])
+        if (box && !free(box)) window.wrong.push(box.textContent + JSON.stringify(box.getBoundingClientRect()));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const wrong = (page) =>
+  page.evaluate(() => window.wrong.length && window.wrong.length + ' pictures: ' + window.wrong.slice(0, 3).join(' '));
+const pictures = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 async function openMore(page, count = 8) {
   await press(page);
   return comesRows(page, count);
@@ -46,6 +76,7 @@ const cases = {
     await play(page);
     await moves(page);
     check('it opens with eight songs', await openMore(page), (await rows(page)).join());
+    check('and says so', await message(page, '8 songs found.'), await text(page, 'moreMsg'));
     const [first, second] = await headings(page);
     check('first the singer, then others', first === 'More from Bijelo Dugme' && second === 'More like this', first + second);
     const all = await rows(page);
@@ -92,6 +123,7 @@ const cases = {
     check('below the others, and none twice', new Set(more).size === 16 && more.slice(0, 8).join() === all.join(), more.join());
     await page.click('#moreLoad');
     await comesRows(page, 17);
+    check('one more is "1 song"', await message(page, '1 song found.'), await text(page, 'moreMsg'));
     await page.click('#moreLoad');
     check('when nothing more comes, it says so', await untilSaid(page, NOTHING));
     check('and "Load more" is gone', await page.locator('#moreLoad').isHidden());
@@ -105,6 +137,9 @@ const cases = {
     );
     await page.locator('#moreSongs li:nth-child(2) button').first().click();
     check('a press on a song opens it', await titleIs(page, 'Bijelo Dugme - Lipe cvatu'), await text(page, 'songTitle'));
+    const last = () => page.evaluate(() => JSON.parse(localStorage.getItem('sing.last')));
+    await comes(page, () => !document.getElementById('more').hidden);
+    check('only the song itself is kept', Object.keys(await last()).join() === 'kind,key,title,author', JSON.stringify(await last()));
     check('and the list closes', await comes(page, () => !document.getElementById('more').hidden && !document.getElementById('more').open));
     return page;
   },
@@ -141,6 +176,7 @@ const cases = {
     const title = await page.evaluate(() => document.activeElement.querySelector('b').textContent);
     await page.keyboard.press('Enter');
     check('Enter sings it', await titleIs(page, title));
+    check('and the keyboard goes on with the lyrics', (await page.evaluate(() => document.activeElement.id)) === 'lines');
     return page;
   },
 
@@ -203,14 +239,9 @@ const cases = {
     await page.click('#rec');
     check('Record while it looks for songs', await comes(page, () => document.body.classList.contains('recording')));
     check('"More songs" is not there', await page.locator('#more').isHidden());
-    await comesRows(page, 8);
-    await moves(page);
-    check(
-      'the songs came, and the recording goes on',
-      (await page.evaluate(() => document.body.classList.contains('recording') && window.standIn.state === 1)) &&
-        (await opened(page)) === LONG,
-    );
+    check('and the small player is gone', (await page.locator('.lister').count()) === 0);
     await comes(page, () => /Recording, 0:0[2-9]/.test(document.querySelector('#controls [data-status]').textContent));
+    check('the recording goes on', (await opened(page)) === LONG && (await page.evaluate(() => window.standIn.state)) === 1);
     await page.click('#rec');
     const edit = await comes(page, () => document.body.dataset.view === 'edit');
     check('not in Edit', edit && (await page.locator('#more').isHidden()), await status(page));
@@ -331,53 +362,30 @@ for (const [name, act] of [
     return page;
   };
 
-// Playwright's own click may scroll further than needed, as a person can, and take the player with it
-const tap = (button) =>
-  button.evaluate((e) => {
-    e.scrollIntoView({ block: 'nearest' });
-    e.click();
-  });
-// The player that plays is in sight in every single picture: when the list opens, with the small player, and when it scrolls
+// The players are in sight in every single picture: when the list opens, while it scrolls, and when it closes
 for (const [width, height] of [
   [1366, 768],
   [1366, 620],
+  [1366, 440],
   [1920, 1080],
   [1000, 640],
   [820, 1180],
   [390, 844],
   [360, 640],
+  [640, 501],
+  [519, 400],
   [844, 390],
+  [600, 340],
 ])
   cases[`${width}x${height}`] = async () => {
     const page = await begin({ viewport: { width, height } });
+    const name = `${width}x${height}`;
     await play(page);
     await moves(page);
-    await page.evaluate(() => {
-      window.first = document.getElementById('standIn');
-      window.wrong = [];
-      window.small = { frames: 0, free: 0 };
-      const free = (box, e) => {
-        const { left, top, width, height } = box.getBoundingClientRect();
-        const near = [0.02, 0.5, 0.98];
-        const at = near.flatMap((x) => near.map((y) => document.elementFromPoint(left + width * x, top + height * y)));
-        return width >= 200 && height >= 200 && top > -1 && left > -1 && top + height < innerHeight + 1 && at.every((hit) => hit === e);
-      };
-      const look = () => {
-        if (document.getElementById('more').open && !free(window.first, window.first))
-          window.wrong.push(JSON.stringify(window.first.getBoundingClientRect()));
-        const small = document.querySelector('.listStandIn');
-        if (small) window.small.frames++;
-        if (small && free(small, small)) window.small.free++;
-        requestAnimationFrame(look);
-      };
-      look();
-    });
-    const wrong = () => page.evaluate(() => window.wrong.length + ' pictures, ' + window.wrong.join(' '));
-    const inSight = () => page.evaluate(() => !window.wrong.length && window.first === window.standIn.box && window.first.isConnected);
-    const name = `${width}x${height}`;
-    await openMore(page);
-    const { frames, free } = await page.evaluate(() => window.small);
-    check(`${name}: the small player is seen whole and uncovered`, free > 0 && free >= frames - 2, `${free} of ${frames}`);
+    await tap(page.locator('#more > summary'));
+    await watch(page);
+    await comesRows(page, 8);
+    check(`${name}: the small player was there`, await page.evaluate(() => window.small > 2));
     const below = await comes(page, () => {
       const { left, top, width, height } = document.querySelector('#moreSongs li b').getBoundingClientRect();
       return document.elementFromPoint(left + width / 4, top + height / 2)?.closest('#moreSongs');
@@ -392,22 +400,159 @@ for (const [width, height] of [
       await comesRows(page, 17);
       await tap(page.locator('#moreLoad'));
       check(`${name}: nothing more comes`, await untilSaid(page, NOTHING));
-      await comes(page, () => document.getElementById('screen').getBoundingClientRect().top > -1);
-      await page.evaluate(() => new Promise((ok) => setTimeout(ok, 500)));
     }
-    check(`${name}: the player stayed in sight, uncovered, and is the same one`, await inSight(), await wrong());
+    await pictures(page);
+    await page.locator('#more > summary').evaluate((e) => e.click());
+    await pictures(page);
+    check(`${name}: closed again`, !(await isOpen(page)));
+    check(`${name}: both players were whole and uncovered in every picture`, !(await wrong(page)), await wrong(page));
+    check(`${name}: it is the same player`, await page.evaluate(() => window.first === window.standIn.box && window.first.isConnected));
     check(`${name}: the song plays on`, (await page.evaluate(() => window.standIn.state)) === 1 && (await opened(page)) === LONG);
     check(`${name}: the page is not wider than the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.locator('#more > summary').click();
-    check(
-      `${name}: closed again, the player is still there`,
-      await comes(page, () => {
-        const { top, bottom } = document.getElementById('screen').getBoundingClientRect();
-        return !document.getElementById('more').open && top > -1 && bottom < innerHeight + 1;
-      }),
-    );
     return page;
   };
+
+// What takes "More songs" away while the small player is there: then its question ends too, and the next press asks again
+for (const [name, act, back] of [
+  ['closing it', press, () => {}],
+  ['the Song page', (page) => page.click('#tab-song'), (page) => page.click('#tab-sing')],
+  ['the big screen', (page) => page.evaluate(() => document.getElementById('bigBtn').click()), (page) => page.click('#bigBtn')],
+])
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 844, height: 390 },
+  ])
+    cases[`${name} at ${viewport.width}`] = async () => {
+      const page = await begin({ viewport });
+      const at = `${name} while it looks, ${viewport.width}`;
+      await play(page);
+      await moves(page);
+      await tap(page.locator('#more > summary'));
+      await page.waitForSelector('.listStandIn');
+      await watch(page);
+      if (name === 'closing it') await page.locator('#more > summary').evaluate((e) => e.click());
+      else if (name === 'the Song page') await page.locator('#tab-song').evaluate((e) => e.click());
+      else await act(page);
+      check(`${at}: the small player is gone at once`, (await page.locator('.lister').count()) === 0);
+      check(`${at}: the list is closed`, !(await isOpen(page)));
+      if (name === 'the Song page') check(`${at}: no player there`, await page.locator('#deck').isHidden());
+      await pictures(page);
+      check(`${at}: the player stays whole`, !(await wrong(page)), await wrong(page));
+      await back(page);
+      await later(page, 4);
+      check(`${at}: nothing is looked for`, (await asks(page)) === 'RDlongDugmeAA' && !(await rows(page)).length, await asks(page));
+      check(`${at}: the next press asks again`, await openMore(page), await text(page, 'moreMsg'));
+      return page;
+    };
+
+Object.assign(cases, {
+  async 'other places with the list open'() {
+    const page = await begin();
+    await openMore(page);
+    await page.click('#tab-song');
+    check('the list is open: the Song page still shows no player', await page.locator('#deck').isHidden());
+    await page.click('#tab-sing');
+    await page.click('#bigBtn');
+    await toTheEnd(page);
+    await says(page, WAITING);
+    check('the big screen names the next song, without the list', await page.locator('#moreSongs').isHidden());
+    return page;
+  },
+  async 'a song ends on the big screen'() {
+    const page = await begin();
+    await page.click('#bigBtn');
+    await toTheEnd(page);
+    await page.waitForSelector('.listStandIn');
+    const seen = await page.evaluate(() =>
+      [...document.getElementById('more').children].filter((e) => e.offsetHeight).map((e) => e.className),
+    );
+    check('on the big screen only the small player is seen', seen.join() === 'lister', seen.join());
+    return page;
+  },
+  async 'another song while it looks'() {
+    const page = await begin();
+    await press(page);
+    await page.waitForSelector('.lister');
+    await page.evaluate(() => (location.hash = '#song=longNobodyA'));
+    check('another song: the small player is gone', await comes(page, () => !document.querySelector('.lister')));
+    await titleIs(page, 'Evening');
+    await comes(page, () => !document.getElementById('more').hidden);
+    check(
+      'and its list has only its own songs',
+      (await openMore(page, 5)) && (await asks(page)) === 'RDlongDugmeAA,RDlongNobodyA',
+      `${await asks(page)} ${await rows(page)}`,
+    );
+    return page;
+  },
+  async 'the channel is a label'() {
+    const page = await begin({ id: 'longLabelAA' });
+    await press(page); // the lyrics are not here yet
+    await comesRows(page, 2);
+    check(
+      'the lyrics name the singer, not the channel',
+      (await headings(page)).join() === 'More from Bijelo Dugme,More like this',
+      (await headings(page)).join(),
+    );
+    const kept = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('sing.sung'))
+        .map((s) => s.by + ' ' + s.key)
+        .join(),
+    );
+    check('and nothing is kept for a label', kept === 'Bijelo Dugme mixSelmaAAA', kept);
+    return page;
+  },
+  async 'while Singalong listens to the song'() {
+    const page = await begin({ id: 'longPlainAA', realTime: true });
+    // The model is here, a stand-in answers instead of it, and the tab's sound is a tone
+    await page.context().route('**/listener-worker.js*', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `onmessage = ({ data }) => data.last
+          ? setTimeout(() => postMessage({ done: true, times: { 0: 1, 1: 5, 2: 9 } }), 1500)
+          : postMessage({ times: {} });`,
+      }),
+    );
+    await page.context().addInitScript(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        const ctx = new AudioContext();
+        const tone = new OscillatorNode(ctx);
+        const out = new MediaStreamAudioDestinationNode(ctx);
+        tone.connect(out);
+        tone.start();
+        const canvas = document.createElement('canvas');
+        canvas.getContext('2d');
+        return new MediaStream([...canvas.captureStream().getVideoTracks(), ...out.stream.getAudioTracks()]);
+      };
+    });
+    await app(page, './model.js', async ({ MODEL }) => {
+      const bucket = await navigator.storageBuckets?.open('listener');
+      await (await (bucket || navigator.storage).getDirectory()).getFileHandle(MODEL.name, { create: true });
+    });
+    await page.reload();
+    const LISTENS = 'Singalong is listening to the song. More songs come after that.';
+    const strip = (part) => comes(page, (t) => document.getElementById('finder').textContent.includes(t), part);
+    await strip('Or let Singalong listen to the song');
+    await page.click('#finderBtn');
+    check('it listens', await strip('Listening, '), await text(page, 'finder'));
+    await press(page);
+    check('"More songs" says that it waits', await message(page, LISTENS), await text(page, 'moreMsg'));
+    await press(page);
+    await press(page);
+    check('closed and opened again too', await message(page, LISTENS), await text(page, 'moreMsg'));
+    await toTheEnd(page);
+    await strip('Finding the line times');
+    check(
+      'nothing is asked until the times are kept',
+      (await asks(page)) === '' && (await text(page, 'moreMsg')) === LISTENS,
+      await asks(page),
+    );
+    check('then the songs come', await comesRows(page, 6), await text(page, 'moreMsg'));
+    const lyrics = await page.evaluate(() => JSON.parse(localStorage.getItem('sing.lyrics')).longPlainAA);
+    check('and the times are kept', Object.keys(lyrics.marks).length === 3, JSON.stringify(lyrics));
+    check('with one question to YouTube', (await asks(page)) === 'RDlongPlainAA', await asks(page));
+    return page;
+  },
+});
 
 const waiting = Object.entries(cases);
 async function work() {
