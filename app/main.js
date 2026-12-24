@@ -2,7 +2,7 @@
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=10';
 import { deleteFile, deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake } from './storage.js?v=10';
 import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=10';
-import { beginRecording, endRecording, maySleep, openMic, recordedSeconds, stayAwake } from './recorder.js?v=10';
+import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=10';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=10';
 import { listenAlong, newRecording } from './listener.js?v=10';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=10';
@@ -16,6 +16,7 @@ function show(view, singWith) {
   if (view !== state.view && state.song) state.source.pause();
   stopVoice();
   state.view = document.body.dataset.view = view;
+  document.body.classList.toggle('big', big && view === 'sing');
   say(view === 'sing' && state.song ? readyText() : '');
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
@@ -27,7 +28,7 @@ for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view &
 function updateButtons() {
   const { song, recording, take } = state;
   setText($('rec').lastElementChild, recording ? 'Stop' : 'Record');
-  $('rec').disabled = !song;
+  $('rec').disabled = !song || big;
   for (const id of ['play', 'toStart', 'seek']) $(id).disabled = !song || recording;
   $('tab-sing').disabled = !song;
   $('tab-edit').disabled = !song || !take;
@@ -143,7 +144,7 @@ async function record() {
   say('Allow the microphone if your browser asks.');
   try {
     const mic = await openMic();
-    if (state.song !== song || state.view !== 'sing') return mic.close();
+    if (state.song !== song || state.view !== 'sing' || big) return mic.close();
     beginRecording(mic);
     if (!state.voices.length) state.round = crypto.randomUUID(); // a phone in the duet records too
     listenAlong();
@@ -151,7 +152,6 @@ async function record() {
     return say(e.message, true);
   } finally {
     askingForMic = false;
-    if (!state.recording) maySleep();
   }
   if (source.time() > source.duration() - 1) source.seek(0);
   source.play();
@@ -159,7 +159,6 @@ async function record() {
 }
 async function stopRecording() {
   if (!state.recording) return;
-  maySleep();
   state.source.pause();
   const result = endRecording();
   const id = state.round || crypto.randomUUID();
@@ -198,7 +197,31 @@ onPhoneVoice(async (result, { round, song }) => {
   listChanged();
   say('Both voices play together. Volume and timing change one voice, the rest changes both.');
 });
-onSongEnd(() => (state.recording ? stopRecording() : showMore()));
+onSongEnd(() => {
+  if (state.recording) return stopRecording();
+  if (!big || state.view !== 'sing') return showMore();
+  show('song'); // a group chooses the next one
+  $('link').focus();
+});
+
+/* ---------- Big screen: large lyrics for a group, on a TV ---------- */
+let big = false; // stays on while you choose the next song
+function bigScreen(on) {
+  big = on;
+  document.body.classList.toggle('big', on);
+  setText($('bigBtn'), on ? 'Leave big screen' : 'Big screen');
+  updateButtons();
+  focusLyrics();
+  if (!on) return document.fullscreenElement && document.exitFullscreen();
+  $('lines').focus(); // or the space key would press "Leave big screen"
+  document.documentElement.requestFullscreen?.().catch(() => {}); // iPhones can't: there it fills the page
+}
+$('bigBtn').onclick = () => bigScreen(!big);
+document.addEventListener('fullscreenchange', () => {
+  // Esc leaves the big screen too. Without focus another tab came to the front: then it waits here for the next song
+  if (big && !document.fullscreenElement && document.hasFocus()) bigScreen(false);
+  focusLyrics(); // the lines have another size now
+});
 
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first
@@ -279,6 +302,7 @@ $('toStart').onclick = () => {
 };
 function singAgain(singWith) {
   const from = Math.max(0, state.take.start);
+  bigScreen(false); // nothing is recorded there
   wakeSound();
   show('sing', singWith);
   state.source.seek(from);
@@ -303,16 +327,16 @@ addEventListener('keydown', (e) => {
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
-    e.repeat ||
     document.querySelector('dialog[open]') ||
-    e.target.closest('input,textarea,select,button,summary')
+    e.target.closest('input,textarea,select,button:not(#lines button),summary')
   )
     return;
+  if (e.key === 'Escape' && big) return bigScreen(false);
   const space = { sing: 'play', edit: 'listen' }[state.view];
   const button = $(e.key === ' ' ? space : e.key.toLowerCase() === 'r' && state.view === 'sing' ? 'rec' : null);
-  if (!button || button.disabled) return;
-  e.preventDefault();
-  button.click();
+  if (!button) return;
+  e.preventDefault(); // also while the key is held down, or it would press the line that you clicked before
+  if (!e.repeat) button.click();
 });
 addEventListener('beforeunload', (e) => state.recording && e.preventDefault());
 
@@ -333,10 +357,11 @@ function recordingStatus() {
   return 'Still waiting for the song. If the video shows an ad, wait or skip it. If it is paused, press play on the video.';
 }
 setInterval(() => {
+  const playing = !!state.song && state.source.playing();
+  if (state.source !== sources.pc) keepAwake(askingForMic || state.recording || (playing && state.view === 'sing'));
   if (!state.song || state.view === 'song') return;
   const time = clock.time();
   const length = state.source.duration();
-  const playing = state.source.playing();
   if (!dragging) {
     setText($('now'), mmss(time));
     $('seek').max = length || 1;

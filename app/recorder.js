@@ -72,19 +72,24 @@ export async function openMic() {
   }
 }
 
-/* ---------- A phone would switch its screen off while you sing ---------- */
+/* ---------- The screen would switch itself off while you sing ---------- */
 let awake = null;
-// iPhones allow this only right after a tap
-export const stayAwake = () => (awake = navigator.wakeLock?.request('screen').catch(() => {}) || Promise.resolve());
-export function maySleep() {
+function maySleep() {
   awake?.then((lock) => lock?.release());
   awake = null;
 }
+// iPhones allow this only right after a tap
+export function stayAwake() {
+  maySleep();
+  awake = navigator.wakeLock?.request('screen').catch(() => {}) || Promise.resolve();
+}
+// main.js calls this all the time: it asks only when something has changed
+export const keepAwake = (on) => on !== !!awake && (on ? stayAwake() : maySleep());
 // Back from another app or the locked screen: the browser has let go of the screen and perhaps of the sound
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !awake) return;
   stayAwake();
-  audioContext();
+  if (workletReady) audioContext(); // without a microphone there is no sound of ours to wake up
 });
 
 /* ---------- Recording: every piece is tied to its place in the song ---------- */
