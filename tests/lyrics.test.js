@@ -30,6 +30,7 @@ test('finds singer and song in the titles of videos', () => {
     ['Tamo daleko - srpska pesma', 'Srpske pesme', '', 'Tamo daleko'],
     ['Drake - Karaoke', 'Drake', 'Drake', 'Karaoke'],
     ['Emina - Karaoke', 'Karaoke Balkan', 'Karaoke Balkan', 'Emina'],
+    ['Klapa s Mora - Mižerja (Croatia) 2013 Eurovision Song Contest', 'Eurovision Song Contest', 'Klapa s Mora', 'Mižerja'],
     ['Kim Petras - Sweet Spot', 'Kim Petras', 'Kim Petras', 'Sweet Spot'],
     ['Lana Del Rey - Video Games', 'Lana Del Rey', 'Lana Del Rey', 'Video Games'],
   ];
@@ -50,6 +51,8 @@ test('asks for the other spellings of a name', () => {
   const first = (title) => Object.values(searchesFor(video(title))[0]);
   assert.deepEqual(first('Djordje Balasevic - Ringispil'), ['Ringispil', 'Balasevic']);
   assert.deepEqual(first('Kaliopi - Rodjeni'), ['Rođeni', 'Kaliopi']);
+  assert.deepEqual(first('Šaban Šaulić - Dođi da ostarimo zajedno'), ['da ostarimo zajedno', 'Šaban Šaulić']);
+  assert.deepEqual(first('Senidah - Slađana'), ['Sladjana', 'Senidah']);
   assert.deepEqual(first('Цеца - Кукавица'), ['kukavica', 'ceca']);
 });
 
@@ -86,6 +89,10 @@ test('with another singer it shows only the text, and nothing if several songs h
   const { text, timed } = pickLyrics(folk, video('Zaim Imamović - Moj dilbere', 'Sevdah'));
   assert.deepEqual([text, timed], ['Moj dilbere kud se šećeš', false]);
   assert.equal(pickLyrics(folk.slice(1), video('Zaim Imamović - Moj dilbere', 'Sevdah')), null);
+  // One other singer is enough only for a long name: there are several songs called "Moja prva ljubav"
+  const by = (name) => pickLyrics([answer('Đorđe Balašević', name, 'Tad još nisam ništa znao')], video('Haustor - ' + name));
+  assert.equal(by('Moja prva ljubav'), null);
+  assert.equal(by('Kad sam pošao na Bembašu').timed, false);
 
   // Newer songs of the same name have one singer each
   const daleko = ['Danica Crnogorčević', 'Serbian Urban Music Ensemble'].map((who) => answer(who, 'Tamo daleko', 'Daleko od mora'));

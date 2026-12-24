@@ -61,7 +61,7 @@ export function tapsNeeded({ lines, marks, found }) {
 /* ---------- Singer and title ---------- */
 // Words that YouTube titles add after the song's name. Only cut off at the end: "Video Games" stays.
 const EXTRAS =
-  /[\s\-–—|,+/]*\b((with|sa?)\s+)?((official|offiziell\w*|clip\s+officiel|prod(\.|uced)?\s+by)\b.*|(music|lyrics?)\s+video|video\s+spot|lyrics?|tekst(om)?(\s+pj?esme)?|u[zž]ivo|karaoke(\s+(version|verzija))?|instrumental|visuali[sz]er|audio|hd|hq|4k|remaster(ed)?(\s+\d{4})?|\d{4}\s+remaster(ed)?)\s*$/i;
+  /[\s\-–—|,+/]*\b((with|sa?)\s+)?(((\d{4}\s+)?eurovision|official|offiziell\w*|clip\s+officiel|prod(\.|uced)?\s+by)\b.*|(music|lyrics?)\s+video|video\s+spot|lyrics?|testo|tekst(om)?(\s+pj?esme)?|u[zž]ivo|karaoke(\s+(version|verzija))?|instrumental|visuali[sz]er|audio|hd|hq|4k|remaster(ed)?(\s+\d{4})?|\d{4}\s+remaster(ed)?)\s*$/i;
 // "Tamo daleko - srpska pesma" names no singer, only the kind of song
 const KIND =
   /\b((srps|hrvats|bosans|crnogors|dalmatins|makedons|macedonian|roms|narodn|starograds|izvorn|etno|folk|de[cč]i?j|dje[cč]j|bo[zž]i[cć]n|christmas|children)\S*\s+(folk\s+)?(pj?esm|himn|songs?\b)|sevdalink|comptine|(weihnachts|kinder|volks)lied)/i;
@@ -105,11 +105,11 @@ const isSame = (text, other) => likeness(wordsOf(text), wordsOf(other)) === 1;
 export const isSameSong = (title, song) => share(wordsOf(guessSong(song).track), wordsOf(title)) === 1;
 
 /* ---------- lrclib.net ---------- */
-// The website finds "Đorđe" also as "Dorde", but not as "Djordje": such words are left out, or written with "đ" if nothing else is left.
+// The website finds "Đorđe" also as "Dorde", but not as "Djordje": such words are left out, or written the other way if nothing else is left.
 // It has most Serbian songs in Latin letters.
 const findable = (text) => {
   const latin = inLatin(text);
-  return latin.replace(/\S*dj\S*/gi, '').trim() || latin.replace(/dj/gi, 'đ');
+  return latin.replace(/\S*(dj|đ)\S*/gi, '').trim() || latin.replace(/dj|đ/gi, (dj) => (dj[1] ? 'đ' : 'dj'));
 };
 // What to ask for, one after the other, until something fits
 export function searchesFor(song) {
@@ -169,5 +169,5 @@ export function pickLyrics(answers, song) {
     lead > 0 && fromChannel && text.find((x) => Math.abs(x.difference) <= letters * 1.5 && by(text, x).length > text.length / 2);
   if (recording) return recording;
   // Another recording has other times, so only the text is right. A long name is hardly ever used for two songs.
-  return lead > 0 && (letters >= 14 || (folk ? singersOf(text) : lead) > 1) ? { ...text[0], text: text[0].plain, timed: false } : null;
+  return lead > 0 && (letters >= 16 || (folk ? singersOf(text) : lead) > 1) ? { ...text[0], text: text[0].plain, timed: false } : null;
 }
