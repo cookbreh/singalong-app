@@ -12,6 +12,7 @@ import { copyHere, onShare } from './share.js?v=13';
 import { linkedSongs } from './playlist.js?v=13';
 import { linkedVideo } from './titles.js?v=13';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=13';
+import { endVideo, keepVideo, setup as setupVideo, startVideo } from './video.js?v=13';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -181,6 +182,7 @@ async function record() {
     const mic = await openMic();
     if (state.song !== song || state.view !== 'sing' || big) return mic.close();
     beginRecording(mic);
+    startVideo(mic);
     if (!state.voices.length) state.round = crypto.randomUUID(); // a phone in the duet records too
     listenAlong();
   } catch (e) {
@@ -195,6 +197,7 @@ async function record() {
 function stopRecording() {
   if (!state.recording) return;
   state.source.pause();
+  const film = endVideo(); // before the microphone closes
   const result = endRecording();
   const id = state.round || crypto.randomUUID();
   state.round = null;
@@ -205,6 +208,7 @@ function stopRecording() {
   const { pcm, loudest } = result;
   const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
   selectTake(take, pcm);
+  keepVideo(take, pcm, film, () => takes.includes(take));
   updateButtons();
   show('edit');
   newRecording();
@@ -299,6 +303,7 @@ onShare({
   all: () => takes,
   keep(take, pcm) {
     if (takes.some((t) => t.id === take.id)) return;
+    delete take.video; // only the voice is copied
     takes.push(take);
     takes.sort((a, b) => b.made - a.made);
     drawLibrary();
@@ -440,6 +445,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
+setupVideo({ clock, lateness });
 show('song');
 updateButtons();
 loadTakes()

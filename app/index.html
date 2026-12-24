@@ -29,6 +29,7 @@
 <link rel="modulepreload" href="next.js?v=13">
 <link rel="modulepreload" href="share.js?v=13">
 <link rel="modulepreload" href="duet.js?v=13">
+<link rel="modulepreload" href="video.js?v=13">
 <link rel="modulepreload" href="link.js?v=13">
 <link rel="modulepreload" href="introduce.js?v=13">
 <link rel="modulepreload" href="schnorr.js?v=13">
@@ -73,8 +74,9 @@
       </div>
       <div id="controls">
         <p id="time"><span id="now">0:00</span><span id="len"></span></p>
+        <video id="camView" class="sing" muted playsinline hidden aria-label="What the camera sees"></video>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
-        <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><button id="bigBtn" class="text" type="button">Big screen</button></div></div>
+        <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><button id="bigBtn" class="text" type="button">Big screen</button></div><label class="check"><input id="cam" type="checkbox"> <span>With video<small>Your picture and your voice, not the music.</small></span></label></div>
         <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button><div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div></div>
         <div class="meter" aria-hidden="true"><i></i></div>
         <p data-status role="status"></p>
@@ -107,13 +109,14 @@
     </section>
 
     <section id="v-edit" aria-label="Edit your recording">
+      <video id="film" playsinline hidden aria-label="Video of this recording"></video>
       <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
       <div id="presets" role="group" aria-label="Voice"></div>
       <div id="main-fx" class="fx"></div>
       <details id="fine"><summary>More</summary>
         <div id="more-fx" class="fx"><div id="tuneRow"><label for="scale">Auto-tune to</label><select id="scale"><option value="chromatic">Nearest note</option><option value="major">Major key</option><option value="minor">Minor key</option></select><select id="key" aria-label="Key"></select></div></div>
       </details>
-      <div id="editBar"><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
+      <div id="editBar"><button id="dlVideo" type="button" class="solid" hidden>Download video</button><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
     </section>
   </main>
 </div>
@@ -234,6 +237,7 @@
   <p>Singalong runs in your browser. It has no server, no account and no tracking of its own. If you use it as a website, GitHub delivers the page.</p>
   <h3>What stays on your computer</h3>
   <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. The songs you want to sing next are deleted after 30 days. To delete everything, clear the data of this page in your browser.</p>
+  <p>The camera is on only while "With video" is on. The video holds nothing of YouTube, stays in this browser, is never sent anywhere, and is deleted with its recording.</p>
   <h3>What others receive</h3>
   <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. After a song it is asked for similar ones. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
   <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. After a song it also gets the names of some similar ones.</p>

@@ -62,9 +62,10 @@ export const saveTake = (take, pcm) =>
   });
 export function deleteTake(id) {
   unsaved.delete(id);
-  return run(['takes', 'sound'], 'readwrite', (s) => {
+  return run(['takes', 'sound', 'files'], 'readwrite', (s) => {
     s('takes').delete(id);
     s('sound').delete(id);
+    s('files').delete('video:' + id); // see video.js
   });
 }
 export const loadFile = (key) => run(['files'], 'readonly', (s) => s('files').get(key));
@@ -74,6 +75,6 @@ export const saveFile = (key, file) => run(['files'], 'readwrite', (s) => s('fil
 export async function sweepFiles() {
   const saved = await run(['files'], 'readonly', (s) => s('files').getAllKeys());
   const takes = await loadTakes();
-  const unused = saved.filter((key) => !takes.some((t) => t.song.key === key));
+  const unused = saved.filter((key) => !takes.some((t) => t.song.key === key || 'video:' + t.id === key)); // a video stays with its recording
   return run(['files'], 'readwrite', (s) => unused.forEach((key) => s('files').delete(key)));
 }

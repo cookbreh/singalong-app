@@ -51,6 +51,7 @@ export async function openMic() {
     input.connect(tap).connect(mute).connect(ctx.destination);
     const mic = {
       ctx,
+      stream, // the video records it too
       delay: stream.getAudioTracks()[0].getSettings().latency || 0,
       loudest: 0,
       onSound: null,

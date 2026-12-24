@@ -19,6 +19,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Takes the link of a whole YouTube playlist: its songs come one after the other.
 - Offers three more songs after each song. The first one starts by itself if you don't press anything.
 - Records only your voice, in step with the song.
+- Films you with the computer's camera while you sing, if you turn on "With video".
 - Adds a second voice, so two people can sing one song.
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
@@ -41,6 +42,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Some videos may only be played on YouTube itself. Another upload of the song usually works.
 - With YouTube you can download only your voice, not the music. Use headphones: with loudspeakers, the microphone would record YouTube's sound too, and YouTube doesn't allow that.
 - On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
+- A video holds your picture and your voice, not the music: with headphones, the microphone hears only you. It stays in your browser like the recordings, and nothing of YouTube is in it.
 - A duet with a phone works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.
 - Searching songs by name needs a free key from Google. The app shows how to get it. Pasting links works without a key.
 
