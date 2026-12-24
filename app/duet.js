@@ -15,16 +15,16 @@ import { newSecret, openLink } from './link.js?v=21';
 import { qrCode } from './qr.js?v=21';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
-const version = document.querySelector('[name=singalong-version]').content;
+export const version = document.querySelector('[name=singalong-version]').content;
 let link = null;
 
 /* ---------- On the PC ---------- */
 export const hasPhone = () => document.body.classList.contains('duet');
 export const readyText = () =>
   hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : 'Put on headphones, then press Record.';
-// What the camera has to say (video.js), or with no text the usual line again. The phone has its own status line
-export function cameraSays(text, warn) {
-  if (!document.body.classList.contains('phone')) return text ? say(text, warn) : state.song && say(readyText());
+// What the camera has to say (video.js), or with no text the usual line again. The phone has its own status line, without the button
+export function cameraSays(text, warn, button) {
+  if (!document.body.classList.contains('phone')) return text ? say(text, warn, button) : state.song && say(readyText());
   camNote = text && { text, warn };
   if (mic) showStatus();
   else if (text) say(text, warn); // before Join
@@ -100,6 +100,10 @@ function press(button, key) {
   document.querySelector('.side[open]')?.close(); // it would cover the lyrics
   toast(`The phone pressed "${button}".`);
 }
+export function checkVersion(phones) {
+  if (phones && phones !== version)
+    toast('The phone has another version of Singalong. If something fails, get the new version on this computer.');
+}
 function showCode(secret) {
   try {
     sessionStorage.setItem('duet', secret); // so the phone stays connected if this page is loaded again
@@ -134,8 +138,7 @@ async function openDuet(secret) {
         waiting = false;
         if (state.view === 'edit') say('That recording stayed on the phone. Open Singalong there to find it.', true);
       }
-      if (news.version && news.version !== version)
-        toast('The phone has another version of Singalong. If something fails, get the new version on this computer.');
+      checkVersion(news.version);
     },
     onProgress(bytes, size, about) {
       if (filmComing || !about?.video || bytes >= size) return;
@@ -234,6 +237,10 @@ export function joinDuet(secret) {
 }
 // Android 17 asks no question for this, and without it the phone can't reach the computer
 const ANDROID = /Android/.test(navigator.userAgent) ? ' Or allow "Nearby devices" for this browser in the settings of the phone.' : '';
+export const noConnection = (reached) =>
+  reached
+    ? 'The connection broke. Trying again…'
+    : "The computer doesn't answer. Are both in the same Wi-Fi? If it stays like this, scan the code on the computer again." + ANDROID;
 const LEAVE = { textContent: 'Leave the duet', onclick: () => location.replace(location.pathname) };
 function showStatus() {
   if (state.recording) return; // main.js shows the time
@@ -259,10 +266,7 @@ function onState(linked, reached) {
   if (linked) {
     link.say({ version, sending: sending > 0 || state.recording });
     problem = '';
-  } else if (reached) problem = 'The connection broke. Trying again…';
-  else
-    problem =
-      "The computer doesn't answer. Are both in the same Wi-Fi? If it stays like this, scan the code on the computer again." + ANDROID;
+  } else problem = noConnection(reached);
   showStatus();
 }
 // A video is sent in more than a thousand pieces: the line changes at every tenth of the way

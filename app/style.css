@@ -140,10 +140,13 @@ body:not([data-view=song],.big,.recording) #deck:has(#more[open],.lister) #scree
 #fileBox{align-content:end;padding:24px;font-size:24px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 #controls{display:grid;gap:16px;justify-items:start}
 #controls>input,#controls>.meter{width:100%}
-#time,#camView{grid-area:1/1}
+#time,#camView,#camStill{grid-area:1/1}
 /* What the camera sees, as in a mirror. It stands beside the time, where nothing has to move for it */
-#camView{justify-self:end;height:52px;aspect-ratio:auto 16/9;max-width:40%;background:var(--sumi);transform:scaleX(-1)}
-.big :is(#camView,#extras .check){display:none}
+#camView,#camStill{justify-self:end;height:52px;max-width:40%;background:var(--sumi)}
+#camView{aspect-ratio:auto 16/9}
+#camView,.mirror{transform:scaleX(-1)}
+.big :is(#camView,#camStill,#extras .check){display:none}
+@media(min-height:700px){#camStill.tall{height:92px}} /* an upright one would be too narrow to see anything */
 #time{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums;line-height:1}
 #now{font-size:52px;font-weight:500;letter-spacing:-.02em}
 #len{color:var(--dim)}
@@ -241,8 +244,8 @@ dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:20px;justify-items:start}
 #setDlg small+h3{margin-top:20px} /* as far as the next part is from its message */
 #duetDlg .on,.duet #duetDlg .off{display:none}.duet #duetDlg .on{display:grid}
-#duetCode,#shareCode{width:100%;aspect-ratio:1}
-#duetCode svg,#shareCode svg{display:block;shape-rendering:crispEdges}
+#duetCode,#camCode,#shareCode{width:100%;aspect-ratio:1}
+#duetCode svg,#camCode svg,#shareCode svg{display:block;shape-rendering:crispEdges}
 /* What the button on YouTube looks like */
 #ytbPic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-block:1px solid var(--line);padding:16px 0 20px}
 #ytbPic b{flex:1 0 100%}
@@ -325,7 +328,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  main{grid-template-columns:minmax(0,1fr);gap:36px;align-content:start}
  #deck{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
  #screen{aspect-ratio:auto;height:100%;max-height:260px}
- #controls{gap:10px}#now{font-size:40px}#camView{height:40px}
+ #controls{gap:10px}#now{font-size:40px}:is(#camView,#camStill){height:40px}
  :root{--beside:grid}
  #more .songs{--w:64px}
  #more[open]{min-height:300px} /* higher than the player, which can't stay in sight beside less */
@@ -412,11 +415,11 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 /* "Mostly lyrics" stands beside the time, below the video */
 #mostlyBox{grid-area:1/1;justify-self:end;align-self:center;gap:8px;align-items:center;min-height:44px;line-height:1.3}
 #mostlyBox input{width:16px;height:16px;margin:0}
-#controls:has(#camView:not([hidden])) #mostlyBox{margin-right:104px;max-width:84px}
-#controls:has(#camView:not([hidden])) #len{display:none}
+#controls:has(:is(#camView,#camStill):not([hidden])) #mostlyBox{margin-right:104px;max-width:84px}
+#controls:has(:is(#camView,#camStill):not([hidden])) #len{display:none}
 :is(.big,.phone) #mostlyBox{display:none}
-@media(max-width:999px){#controls:has(#camView:not([hidden])) #mostlyBox{margin-right:80px}}
-@media(min-width:641px) and (max-width:800px){#controls #mostlyBox,#controls:has(#camView:not([hidden])) #mostlyBox{grid-area:auto;justify-self:start;margin:0;max-width:none}} /* no room beside the time */
+@media(max-width:999px){#controls:has(:is(#camView,#camStill):not([hidden])) #mostlyBox{margin-right:80px}}
+@media(min-width:641px) and (max-width:800px){#controls #mostlyBox,#controls:has(:is(#camView,#camStill):not([hidden])) #mostlyBox{grid-area:auto;justify-self:start;margin:0;max-width:none}} /* no room beside the time */
 @media(max-width:380px){.recording #len{display:none}}
 @media(max-height:500px){.recording #controls #mostlyBox{grid-area:4/1/auto/-1;justify-self:start;margin:0;max-width:none;min-height:32px}}
 /* The video is as small as YouTube allows (200 x 200) but never hidden, and the lyrics get the rest. An audio file has nothing to see */
@@ -440,7 +443,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  .mostly:not(.big,.phone)[data-view=sing] nav{padding:4px 0 8px}
  .mostly:not(.big,.phone)[data-view=sing] #deck{grid-template-columns:minmax(0,1fr);gap:12px}
  .mostly:not(.big,.phone)[data-view=sing] #len{display:none}
- .mostly:not(.big,.phone)[data-view=sing] #controls #camView{grid-area:auto;justify-self:start}
+ .mostly:not(.big,.phone)[data-view=sing] #controls :is(#camView,#camStill){grid-area:auto;justify-self:start}
  .mostly:not(.big,.phone)[data-view=sing] #controls #mostlyBox{margin:0;max-width:none}
  .mostly:not(.big,.phone)[data-view=sing] #v-sing{height:calc(100dvh - 60px);min-height:0}
  .recording.mostly:not(.big,.phone)[data-view=sing] #v-sing{height:auto}
@@ -460,12 +463,39 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  .mostly:not(.big,.phone,.file)[data-view=sing] #now{font-size:34px}
  .mostly:not(.big,.phone,.file)[data-view=sing] #rec{grid-area:2/2;padding:0 8px}
  .mostly:not(.big,.phone,.file)[data-view=sing] #mostlyBox{grid-area:3/2;justify-self:start;margin:0;max-width:none}
- .mostly:not(.big,.phone,.file)[data-view=sing] #camView{grid-area:4/2;justify-self:start;max-width:100%}
+ .mostly:not(.big,.phone,.file)[data-view=sing] :is(#camView,#camStill){grid-area:4/2;justify-self:start;max-width:100%}
  .mostly:not(.big,.phone,.file)[data-view=sing] #controls .meter{grid-area:4/2;align-self:end}
  .mostly:not(.big,.phone,.file)[data-view=sing] main [data-status]{grid-row:5}
  .mostly:not(.big,.phone,.file)[data-view=sing] #v-sing{grid-row:6;height:auto;min-height:0;grid-template-rows:max(260px,100dvh - 318px)}
  .recording.mostly:not(.big,.phone,.file)[data-view=sing] #v-sing{grid-template-rows:minmax(0,1fr)}
  .mostly:not(.big,.phone,.file,.recording)[data-view=sing] main:has(#more[open],.lister){grid-template:none} /* one below the other while the list of songs is open */
+}
+/* A phone that is only the camera: what it sees, and as little as possible beside it. While it films, the whole page is red */
+body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,main>:not(#v-camera)){display:none}
+[data-view=camera]{height:100dvh;overflow:hidden;grid-auto-rows:minmax(0,1fr)}
+[data-view=camera] #page{padding-block:20px;min-height:0}
+[data-view=camera] main{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#v-camera{min-height:0;display:flex;flex-direction:column;justify-content:end;align-items:start;gap:16px}
+#lens{flex:1;width:100%;height:0;object-fit:contain}
+#v-camera [data-status]{font-size:18px;line-height:1.4}
+#v-camera [data-status]:not(.warn){color:inherit}
+#lensOn{width:100%;min-height:72px;font-size:20px;flex:none}
+#lensTurn{flex:none}
+.filming{background:var(--shu);color:var(--sumi)}
+.filming #lensTurn{visibility:hidden}
+.filming .warn[role=status]{--warn:currentColor}.filming .warn[role=status]::before{background:currentColor}
+@media(max-width:640px){[data-view=camera]{grid-template-rows:auto minmax(0,1fr)}}
+@media(max-height:500px){
+ #v-camera:has(#lens:not([hidden])){display:grid;grid-template:1fr auto auto 1fr/minmax(0,1.6fr) minmax(0,1fr);gap:16px 24px}
+ #lens{grid-row:1/-1;height:100%}
+ #v-camera:has(#lens:not([hidden]))>:not(#lens){grid-column:2}
+ #v-camera [data-status]{grid-row:2}
+ #lensTurn{grid-row:3}
+}
+@media(max-width:640px) and (max-height:500px){
+ [data-view=camera]{grid-template-rows:minmax(0,1fr)}
+ [data-view=camera] #obi{display:none}
+ #v-camera [data-status]{font-size:16px}
 }
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden;grid-auto-rows:minmax(0,1fr)} /* the page never grows higher than the window */

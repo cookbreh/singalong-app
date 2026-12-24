@@ -59,6 +59,11 @@ Film yourself
   In Sing, tick "With video" and allow the camera. The computer's camera
   films you while you record. Edit shows the video with the song, and
   "Download video" saves it: your picture and your voice, without the music.
+  No camera on the computer? Then a code appears. Scan it with your phone
+  and press "Allow the camera" there. Lean the phone on something at eye
+  level. It films whenever you record, for as many songs as you like, and the
+  computer records your voice. Both devices need the same Wi-Fi.
+  With a camera on the computer, press "Use a phone instead" for the same.
 
 From YouTube to Singalong with one click
   Press "From YouTube with one click" at the top. Pull the red button "Sing
@@ -102,9 +107,9 @@ Good to know
   Recordings still hold only your voice.
   Recordings stay on this computer, in the browser you used. Only in a duet,
   the phone sends its recording to the computer, directly and encrypted.
-  A video stays on the device that made it. Only in a duet, the phone sends
-  its video to the computer, like its voice. Deleting a recording deletes
-  its video.
+  A video stays on the device that made it. Only a phone in a duet, or one
+  that films for the computer, sends its video there, directly and encrypted,
+  and keeps nothing. Deleting a recording deletes its video.
   Lyrics come from lrclib.net. The song's name is sent there to find them,
   and after a song also the names of some similar ones.
   What you type in the song field is sent to YouTube to find songs.
@@ -127,6 +132,7 @@ The app itself is in the folder "app". Each file has one job:
   duet.js      singing with a phone       qr.js       draws the QR code
   link.js      connects phone, computer   introduce.js  helps them find each other
   together.js  lays both voices exactly on top of each other
-  video.js     films you while you sing
+  video.js     films you while you sing   camera.js   lets a phone be the camera
+  join.js      puts your voice into a film from your phone
   schnorr.js   signs the first notes (by Paul Miller)
   zen-kaku-*.woff2  the typeface (by the Zen Kaku Gothic Project)

@@ -33,6 +33,8 @@
 <link rel="modulepreload" href="share.js?v=21">
 <link rel="modulepreload" href="duet.js?v=21">
 <link rel="modulepreload" href="video.js?v=21">
+<link rel="modulepreload" href="join.js?v=21">
+<link rel="modulepreload" href="camera.js?v=21">
 <link rel="modulepreload" href="link.js?v=21">
 <link rel="modulepreload" href="introduce.js?v=21">
 <link rel="modulepreload" href="schnorr.js?v=21">
@@ -79,6 +81,7 @@
       <div id="controls">
         <p id="time"><span id="now">0:00</span><span id="len"></span></p>
         <video id="camView" class="sing" muted playsinline hidden aria-label="What the camera sees"></video>
+        <img id="camStill" class="sing" hidden alt="What the phone's camera sees">
         <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
         <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><label class="check text"><input id="cam" type="checkbox">With video</label><button id="bigBtn" class="text" type="button">Big screen</button><button id="layoutBtn" class="text" type="button"></button></div></div>
@@ -123,6 +126,13 @@
       <div id="main-fx" class="fx"></div>
       <div id="editBar"><button id="dlVideo" type="button" class="solid" hidden>Download video</button><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
     </section>
+
+    <section id="v-camera" aria-label="Camera">
+      <video id="lens" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
+      <p data-status role="status"></p>
+      <button id="lensOn" class="solid" type="button">Allow the camera</button>
+      <button id="lensTurn" class="text" type="button" hidden></button>
+    </section>
   </main>
 </div>
 
@@ -152,6 +162,14 @@
     <button id="duetGo" class="solid" type="button">Continue</button>
     <button id="duetEnd" class="text" type="button">End duet</button>
   </div>
+</dialog>
+
+<dialog id="camDlg" class="side" closedby="any" aria-labelledby="camH">
+  <form method="dialog"><h2 id="camH">Film with your phone</h2><button class="text">Close</button></form>
+  <p>Your phone films you, and this computer records your voice.</p>
+  <div id="camCode" role="img" aria-label="QR code for the phone"></div>
+  <p id="camMsg" role="status">Scan this code with the phone's camera, then press "Allow the camera" there.</p>
+  <small>Both devices need the same Wi-Fi. If a browser asks about your local network, press Allow.</small>
 </dialog>
 
 <dialog id="ytbDlg" closedby="any" aria-labelledby="ytbH">
@@ -244,14 +262,14 @@
   <h3>What stays on your computer</h3>
   <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. The songs you want to sing next, and the songs shown from singers you sang, are deleted after 30 days. To delete everything, clear the data of this page in your browser.</p>
   <p>If you let Singalong listen to a song, this page hears the sound of its own tab while the song plays, to find when each line is sung. The sound is held only for a short time, until the speech model has heard it, and then thrown away. It is not kept, not sent anywhere, and never put into a recording or a download. Singalong takes only the sound, not the picture. Your browser asks you before each song, and the listening stops by itself. This works in Chrome and Edge on a computer. Recordings still hold only your voice.</p>
-  <p>The camera is on only while "With video" is ticked, and only on the device where you ticked it. A video holds only what the camera and the microphone record. It stays in the browser that made it and is deleted with its recording. Only in a duet, the phone gives its video to the computer and keeps none.</p>
+  <p>The camera is on only while "With video" is ticked, and only on the device where you ticked it, or on the phone that films for it. A video holds only what the camera and the microphone record. It stays in the browser that made it and is deleted with its recording. A phone in a duet, or one that is only the camera, gives its video to the computer and keeps none. While that camera is on, the computer also gets small pictures of what it sees, and doesn't keep them.</p>
   <h3>What others receive</h3>
   <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. When a song is over or you press "More songs", it is asked for similar ones. With your key, that can use one search. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
   <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. When YouTube is asked for similar songs, it also gets the names of some of them.</p>
   <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
-  <p><b>In a duet</b>, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, your video, the song or the lyrics.</p>
+  <p><b>In a duet</b>, or when a phone is the camera, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, your video, the song or the lyrics.</p>
   <p>The phone can also add songs to the computer's list and press its buttons. What you type there goes straight to the computer, and the computer asks YouTube. Your Google key stays on the computer. The phone only loads the small pictures of the songs that were found.</p>
-  <p>Your voice and your video are never sent to anyone. Only in a duet, the phone sends its recording, and its video if it filmed, to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with. And when you copy your recordings to your other device, they go there the same way: directly, encrypted, with the same helpers as in a duet.</p>
+  <p>Your voice and your video are never sent to anyone. Only a phone that scanned the code sends its recording, or its video, to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with, or scan it yourself. And when you copy your recordings to your other device, they go there the same way: directly, encrypted, with the same helpers as in a duet.</p>
 </dialog>
 
 <dialog id="lyrDlg" aria-labelledby="lyrH">

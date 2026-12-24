@@ -13,6 +13,7 @@ import { copyHere, onShare } from './share.js?v=21';
 import { linkedSongs } from './playlist.js?v=21';
 import { isBy, linkedVideo } from './titles.js?v=21';
 import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=21';
+import { fetching, filmFor, keepFilm, usePhone } from './camera.js?v=21';
 import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=21';
 
 /* ---------- The three steps ---------- */
@@ -136,7 +137,7 @@ onPick({ song: openSong, link: openLink });
 onOpen(openSong);
 
 /* ---------- A song or a duet in the address ---------- */
-// "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" is in the QR code for the phone.
+// "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" and "#camera=SECRET" are in a QR code.
 // What follows # is never sent to a server, and a new song there doesn't reload the page.
 const addressOf = (song) => location.pathname + (song.kind === 'yt' ? '#song=' + song.key : '');
 function openAddress() {
@@ -150,6 +151,10 @@ function openAddress() {
   if (address.has('duet')) {
     show('sing');
     return joinDuet(address.get('duet'));
+  }
+  if (address.has('camera')) {
+    show('camera');
+    return filmFor(address.get('camera'));
   }
   if (address.has('copy')) return copyHere(address.get('copy'));
   const text = address.get('song');
@@ -187,7 +192,8 @@ async function record() {
     if (state.song !== song || state.view !== 'sing' || big) return mic.close();
     beginRecording(mic);
     startVideo(mic);
-    if (!state.voices.length) state.round = crypto.randomUUID(); // a phone in the duet records too
+    state.id = crypto.randomUUID();
+    if (!state.voices.length) state.round = state.id; // a phone in the duet records too
     listenAlong();
   } catch (e) {
     return say(e.message, true);
@@ -203,8 +209,8 @@ function stopRecording() {
   state.source.pause();
   const film = endVideo(); // before the microphone closes
   const result = endRecording();
-  const id = state.round || crypto.randomUUID();
-  state.round = null;
+  const { id } = state;
+  state.id = state.round = null;
   if (!result) {
     updateButtons();
     return say("Nothing was recorded because the song didn't play. If an ad was showing, wait until the song starts.", true);
@@ -217,6 +223,7 @@ function stopRecording() {
   show('edit');
   newRecording();
   if (clock.last > state.source.duration() * 0.85) songOver(); // sung to the end, or almost
+  keepFilm(take, result.pieces);
   if (loudest < 0.01) say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
   else aboutPhone();
 }
@@ -460,7 +467,7 @@ addEventListener('keydown', (e) => {
   if (!e.repeat) button.click();
 });
 // The browser asks before it closes the page if a recording would be lost
-addEventListener('beforeunload', (e) => (state.recording || unsaved.size) && e.preventDefault());
+addEventListener('beforeunload', (e) => (state.recording || unsaved.size || fetching()) && e.preventDefault());
 
 /* ---------- Following the song ---------- */
 setInterval(() => {
@@ -505,7 +512,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
-setupVideo(clock, cameraSays);
+setupVideo(clock, cameraSays, usePhone);
 show('song');
 updateButtons();
 loadTakes()

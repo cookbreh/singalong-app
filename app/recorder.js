@@ -129,13 +129,14 @@ export function songPieces(ctx, delay, after) {
     const add = (time, part) => {
       piece.heard ??= time; // on the sound card's clock
       piece.starts.push(sungAt(time) - piece.n / rate);
+      piece.whens.push(now() + time - ctx.currentTime - delay - piece.n / rate);
       piece.parts.push(part);
       piece.n += part.length;
       piece.end = clock.last + after;
     };
     // A new piece after every jump of the song, and after a gap in the sound: a phone call, or a phone that was locked
     if (piece?.epoch !== clock.epoch || Math.abs(sungAt(t) - piece.n / rate - piece.starts[0]) > 0.3) {
-      piece = { epoch: clock.epoch, rate, parts: [], starts: [], n: 0, end: 0 };
+      piece = { epoch: clock.epoch, rate, parts: [], starts: [], whens: [], n: 0, end: 0 };
       pieces.push(piece);
       // It takes a moment to be sure the song is running: add what was sung meanwhile
       for (const w of waiting) if (sungAt(w.t) >= clock.from - 0.03) add(w.t, w.pcm);
@@ -147,9 +148,9 @@ export function songPieces(ctx, delay, after) {
 }
 
 // Where a piece begins in the song, and how much of it counts: sound from after the song stood still (an ad, a pause) is cut off
-export function placed({ starts, parts, n, end, rate, heard }) {
+export function placed({ starts, whens, parts, n, end, rate, heard }) {
   const start = median(starts);
-  return { start, parts, heard, n: Math.min(n, Math.round((end - start) * rate)) };
+  return { start, parts, heard, when: median(whens), n: Math.min(n, Math.round((end - start) * rate)) };
 }
 // The last seconds that were sung without a break, for listening along
 export function newestSound(seconds) {
@@ -165,7 +166,8 @@ export function newestSound(seconds) {
   return { start: start + from / sr, sr, pcm };
 }
 
-// Returns { start, sr, pcm, loudest, pieces }, or null if the song never played. The pieces are for the video (video.js)
+// Returns { start, sr, pcm, loudest, pieces }, or null if the song never played. The pieces are for the video (video.js):
+// `heard` is the moment of their first sound on the sound card's clock, `when` the same on now()
 export function endRecording(keepMic) {
   mic.onSound = null;
   if (!keepMic) mic.close();
@@ -190,7 +192,7 @@ export function endRecording(keepMic) {
       }
     }
   }
-  const placedAt = sung.map((p) => ({ from: p.start, to: p.start + p.n / sr, heard: p.heard }));
+  const placedAt = sung.map((p) => ({ from: p.start, to: p.start + p.n / sr, heard: p.heard, when: p.when }));
   return { start, sr, pcm, loudest: mic.loudest, pieces: placedAt };
 }
 

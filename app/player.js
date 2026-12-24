@@ -123,7 +123,7 @@ let pc = { running: false, stands: 0, length: 0 }; // what the PC said last, see
 const limits = [];
 const atLeast = () => Math.max(...limits.map(([low]) => low));
 const atMost = () => Math.min(...limits.map(([, high]) => high));
-const pcAhead = () => (atLeast() + atMost()) / 2;
+export const pcAhead = () => (atLeast() + atMost()) / 2;
 
 // Phone: it asks four times a second, and this gets the answers
 export function hearPc({ asked, ...news }) {

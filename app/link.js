@@ -186,7 +186,8 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
     file.asking = null;
     const { blob, about } = file;
     if (from) line.send(JSON.stringify({ at: from }));
-    for (let at = from; at < blob.size; at += PIECE) {
+    let at = from;
+    do {
       while (waits()) await new Promise((go) => setTimeout(go, 200));
       // Little is on its way at a time, so the line is soon free when it has to wait
       if (line.bufferedAmount > 256 * 1024) await new Promise((go) => (line.onbufferedamountlow = line.onclose = go));
@@ -194,7 +195,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
       if (line.readyState !== 'open') return;
       line.send(piece);
       onProgress(at + piece.byteLength, blob.size, about);
-    }
+    } while ((at += PIECE) < blob.size); // an empty file is one empty piece
   }
 
   await meet();
