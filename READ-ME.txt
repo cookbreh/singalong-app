@@ -15,7 +15,8 @@ Sing
      the song. With the key, the app looks for one by itself.
   2. Sing: put on headphones (with a cable is best), press "Record",
      allow the microphone, and sing. Press "Stop" when you are done.
-  3. Edit: opens by itself. Press "Listen" and change your voice.
+  3. Edit: opens by itself. Press "Listen" and change your voice. "More" has
+     the volume of the music and all the effects.
 
 Sing with someone in the same room, with a phone
   1. Press "Duet" at the top. Scan the code with the phone's camera, press
@@ -34,8 +35,9 @@ Sing one after the other
   second one is sung. Then choose "Voice 1" or "Voice 2" to change it.
 
 A button on YouTube
-  Press "YouTube button" at the top and pull "Sing this" into your bookmarks
-  bar. Then one click there opens the song from YouTube in Singalong.
+  Open "Settings", press "How to get the button" and pull "Sing this" into
+  your bookmarks bar. Then one click there opens the song from YouTube in
+  Singalong.
   The same window shows how to get a button on YouTube's page itself (the
   folder "extension"). If it is missing one day because YouTube changed its
   page, click the Singalong icon of your browser instead.
@@ -72,6 +74,7 @@ The app itself is in the folder "app". Each file has one job:
   recorder.js  records your voice         edit.js     sliders, playback, downloads
   sound.js     voice effects              storage.js  saves your recordings
   voice-engine.js  pitch and auto-tune    base.js     small shared helpers
+  recorder-worklet.js  passes on the sound of the microphone
   listener.js  finds missing line times   listener-worker.js  does it in the background
   model.js     keeps the speech model     mel.js      prepares the sound for it
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)
@@ -79,3 +82,4 @@ The app itself is in the folder "app". Each file has one job:
   link.js      connects phone, computer   introduce.js  helps them find each other
   together.js  lays both voices exactly on top of each other
   schnorr.js   signs the first notes (by Paul Miller)
+  zen-kaku-*.woff2  the typeface (by the Zen Kaku Gothic Project)
