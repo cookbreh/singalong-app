@@ -97,6 +97,13 @@ $('nextLine').closest('details').ontoggle = (e) => {
   $('nextMsg').textContent = '';
   if (e.target.open) seen($('next'));
 };
+// For other parts of the app, like a playlist: puts songs ({ kind: 'yt', key, title, author }) on the list.
+// Answers how many were added. A song that is already there, or one too many (the list holds 30), is left out.
+export function addSongs(songs) {
+  const added = songs.filter((song) => list.add(song)).length;
+  drawNext();
+  return added;
+}
 addEventListener('storage', drawNext); // another tab changed the list
 drawNext();
 
