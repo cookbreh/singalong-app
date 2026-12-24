@@ -259,7 +259,7 @@ export async function loadLyrics(song) {
     }
     if (outdated()) return;
     if (!best) return saved || show(null, 'No lyrics found. Use "Change lyrics" to search or paste them.');
-    if (saved && !best.timed) return;
+    if (saved && (!best.timed || !isRough())) return; // you may have tapped lines meanwhile
     choose(best);
     const { difference } = best;
     if (best.timed && Math.abs(difference) > 4)
