@@ -1,8 +1,8 @@
 // Songs by the singers you sang lately, for the Song page. They were found while a song of that singer was open,
 // so the page can show them without asking anyone. Knows nothing about the page, so it can be tested alone (tests/sung.test.js).
-import { plainLetters } from './base.js?v=21';
-import { clean, songsIn } from './next.js?v=21';
-import { isBy, isSameSong } from './titles.js?v=21';
+import { plainLetters } from './base.js?v=22';
+import { clean, songsIn } from './next.js?v=22';
+import { isBy, isSameSong } from './titles.js?v=22';
 
 const SINGERS = 3;
 const EACH = 4; // songs of one singer
