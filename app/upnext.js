@@ -1,6 +1,6 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
-import { $, el, niceTitle, now, say, seen, settings, state, toast } from './base.js?v=11';
+import { $, el, niceTitle, now, say, seen, setText, settings, state, toast } from './base.js?v=11';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=11';
 import { singer } from './lyrics.js?v=11';
 import { moreSongs } from './more.js?v=11';
@@ -16,7 +16,7 @@ let offered;
 const offers = nextSongs({ get: () => offered, set: (_, songs) => (offered = songs) });
 const coming = () => list.all()[0] || offers.all()[0];
 function tell(text) {
-  $('nextMsg').textContent = text;
+  setText($('nextMsg'), text);
   seen($('nextMsg'));
 }
 
@@ -99,7 +99,7 @@ $('nextForm').onsubmit = async (e) => {
 };
 $('nextLine').closest('details').ontoggle = (e) => {
   drawNext(); // the key for the search may be new
-  $('nextMsg').textContent = '';
+  setText($('nextMsg'), '');
   if (e.target.open) seen($('next'));
 };
 // For other parts of the app, like a playlist: puts songs ({ kind: 'yt', key, title, author }) on the list.
@@ -148,7 +148,7 @@ async function singNext() {
   endWait();
   if (busy || state.recording) return;
   busy = true;
-  $('nextMsg').textContent = '';
+  setText($('nextMsg'), '');
   await playNext(list.all().length ? list : offers, plays, (song) =>
     toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`),
   ).finally(() => (busy = false));
@@ -215,7 +215,7 @@ export async function songOver() {
   looking = song;
   const since = now();
   const name = singer();
-  $('moreTitle').textContent = 'Looking for more songs…';
+  setText($('moreTitle'), 'Looking for more songs…');
   $('moreSongs').replaceChildren();
   $('more').hidden = false;
   const songs = await moreSongs(song, [...opened, ...offers.all()], 3 - offers.all().length, $('more'));
@@ -226,7 +226,7 @@ export async function songOver() {
   const three = offers.all();
   $('more').hidden = !three.length;
   if (!three.length) return false;
-  $('moreTitle').textContent = three.every((s) => isBy(s, name)) ? 'More from ' + name : 'More like this';
+  setText($('moreTitle'), three.every((s) => isBy(s, name)) ? 'More from ' + name : 'More like this');
   $('moreSongs').replaceChildren(
     ...three.map((s) =>
       el(
