@@ -4,7 +4,7 @@ import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, save
 import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
 import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
-import { listenAlong, newRecording } from './listener.js?v=11';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
 import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
@@ -20,7 +20,10 @@ function show(view, singWith) {
   say(view === 'sing' && state.song ? readyText() : '');
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
-  if (view === 'sing') focusLyrics();
+  if (view === 'sing') {
+    focusLyrics();
+    drawStrip(); // what it offers depends on the recording
+  }
   if (view === 'edit') openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
 }
 for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && show(step);
@@ -90,13 +93,11 @@ async function openLink(id) {
   // Without an answer the song opens too, only without its title
   const signal = AbortSignal.timeout(8000);
   const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
+  const about = reply?.ok && (await reply.json().catch(() => null));
   if (turn !== lastOpened) return;
   if ([401, 403].includes(reply?.status)) return findOtherUpload(song);
   if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Check the link.", true);
-  if (reply?.ok) {
-    const { title, author_name } = await reply.json();
-    Object.assign(song, { title, author: author_name });
-  }
+  if (about) Object.assign(song, { title: about.title, author: about.author_name });
   openSong(song);
 }
 onPick({ song: openSong, link: openLink });
@@ -169,8 +170,11 @@ function stopRecording() {
   }
   const { pcm, loudest } = result;
   const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id });
+  // If the recording can't be saved either, that message is the important one
   if (openFile)
-    saveFile(take.song.key, openFile).catch(() => toast("The song file couldn't be saved, so you'll need to choose it again next time."));
+    saveFile(take.song.key, openFile).catch(
+      () => $('toast').hidden && toast("The song file couldn't be saved, so you'll need to choose it again next time."),
+    );
   selectTake(take, pcm);
   updateButtons();
   show('edit');
@@ -388,7 +392,7 @@ loadTakes()
     takes = list.filter((t) => !t.deleted).sort((a, b) => b.made - a.made);
     drawLibrary();
     for (const { id } of list.filter((t) => t.deleted)) deleteTake(id);
-    sweepFiles(takes);
+    sweepFiles();
   })
   .catch(() => toast("This browser window doesn't keep recordings. Download them before you close it."))
   .then(() => location.hash && openAddress());

@@ -65,9 +65,11 @@ export function deleteTake(id) {
 }
 export const loadFile = (key) => run(['files'], 'readonly', (s) => s('files').get(key));
 export const saveFile = (key, file) => run(['files'], 'readwrite', (s) => s('files').put(file, key));
-// A song file stays only as long as there is a recording of it
-export async function sweepFiles(takes) {
+// A song file stays only as long as there is a recording of it. Another tab may be saving both right now, the recording first:
+// so the recordings are looked up after the files.
+export async function sweepFiles() {
   const saved = await run(['files'], 'readonly', (s) => s('files').getAllKeys());
+  const takes = await loadTakes();
   const unused = saved.filter((key) => !takes.some((t) => t.song.key === key));
   return run(['files'], 'readwrite', (s) => unused.forEach((key) => s('files').delete(key)));
 }
