@@ -1,11 +1,12 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js';
-import { deleteFile, deleteTake, loadFile, loadTakes, saveDetails, saveFile, saveTake } from './storage.js';
-import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js';
-import { beginRecording, endRecording, openMic, recordedSeconds } from './recorder.js';
-import { drawLyrics, focusLyrics, loadLyrics } from './lyrics.js';
-import { drawWave, musicVolume, newRecordingFx, openEdit, selectTake, stopVoice, syncVoice } from './edit.js';
-import { findOtherUpload, onPick, showMore } from './search.js';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=6';
+import { deleteFile, deleteTake, loadFile, loadTakes, saveDetails, saveFile, saveTake } from './storage.js?v=6';
+import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=6';
+import { beginRecording, endRecording, openMic, recordedSeconds } from './recorder.js?v=6';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=6';
+import { newRecording } from './listener.js?v=6';
+import { drawWave, musicVolume, newRecordingFx, openEdit, selectTake, stopVoice, syncVoice } from './edit.js?v=6';
+import { findOtherUpload, onPick, showMore } from './search.js?v=6';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -38,6 +39,7 @@ async function openSong(song, file) {
   if (state.song) state.source.pause();
   state.song = null;
   selectTake(null);
+  showLyrics(null);
   $('more').hidden = true;
   show('sing');
   updateButtons();
@@ -135,6 +137,7 @@ async function stopRecording() {
   selectTake(take, pcm);
   updateButtons();
   show('edit');
+  newRecording();
   if (clock.last > state.source.duration() * 0.85) showMore(); // sung to the end, or almost
   if (loudest < 0.01) say('Your microphone was almost silent. Choose another one, or check it under Microphone, and try again.', true);
   else say('');

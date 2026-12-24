@@ -142,7 +142,7 @@ const jobs = new Map();
 export async function changedVoice(take, pcm, fx) {
   if (!needsCalculating(fx)) return pcm;
   if (!worker) {
-    worker = new Worker('voice-engine.js');
+    worker = new Worker('voice-engine.js?v=6');
     worker.onmessage = ({ data }) => {
       const { ok, no } = jobs.get(data.job);
       jobs.delete(data.job);

@@ -1,9 +1,11 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, mmss, now, settings, state, toast, until, withoutLooseEnd } from './base.js';
-import { clock } from './player.js';
+import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=6';
+import { clock } from './player.js?v=6';
+import { wantTimes } from './listener.js?v=6';
 
-// { text, name, artist, offset, chosen, marks, guessed, lines: [{ t, text }] }
-// guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks. chosen: you picked it yourself.
+// { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
+// guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks and from the line finder.
+// found: the line finder was here. chosen: you picked it yourself.
 let lyrics = null;
 let currentLine = -1;
 let freeScrollUntil = 0; // you scrolled by hand: don't pull the text away
@@ -24,14 +26,14 @@ export function parseLyrics(text) {
   return lines.sort((a, b) => a.t - b.t);
 }
 
-// Lyrics without times: spread the lines over the song by their length, through every line you clicked.
+// Lyrics without times: spread the lines over the song by their length, through every line with a mark.
 // Songs usually begin to sing at 8% and stop at 94% of their length.
 function guessTimes(length) {
   const { lines, marks } = lyrics;
   lyrics.songLength = length;
-  const clicked = Object.values(marks);
-  const start = Math.min(length * 0.08, ...clicked.map((t) => t / 2));
-  const end = Math.max(length * 0.94, ...clicked.map((t) => (t + length) / 2));
+  const times = Object.values(marks);
+  const start = Math.min(length * 0.08, ...times.map((t) => t / 2));
+  const end = Math.max(length * 0.94, ...times.map((t) => (t + length) / 2));
   const known = Object.entries({ 0: start, [lines.length - 1]: end, ...marks });
   let sung = 0;
   const amount = lines.map(({ text }) => (sung += text.length + 12) - text.length - 12);
@@ -41,8 +43,9 @@ function guessTimes(length) {
     for (let i = +line; i <= nextLine; i++) lines[i].t = time + (amount[i] - amount[line]) * pace;
   }
   focusLyrics();
+  showOffset();
 }
-function show(found, message = '') {
+export function show(found, message = '') {
   lyrics = found && { offset: 0, marks: {}, ...found, lines: parseLyrics(found.text) };
   if (lyrics && !lyrics.lines.length) {
     const verses = lyrics.text.replace(/\[[^\]]*\]/g, '').split(/\n\s*\n/);
@@ -72,6 +75,7 @@ function show(found, message = '') {
   $('lines').scrollTop = 0;
   focusLyrics();
   showOffset();
+  wantTimes(lyrics?.guessed ? lyrics : null, guessedTimes, useTimes);
 }
 function clickLine(line) {
   if (lyrics.guessed) return markLine(lyrics.lines.indexOf(line));
@@ -81,13 +85,27 @@ function clickLine(line) {
 }
 function markLine(at) {
   if (!clock.running) return toast('Play the song first, then click the line that is being sung.');
-  const time = clock.time() - lyrics.offset;
-  // A newer click wins over older ones that can't be true any more
-  const others = Object.entries(lyrics.marks).filter(([i, t]) => (i < at && t < time) || (i > at && t > time));
-  lyrics.marks = { ...Object.fromEntries(others), [at]: time };
+  useMarks({ [at]: clock.time() });
+}
+// The line finder starts from the guessed times and brings better ones
+function guessedTimes() {
+  guessTimes(state.source.duration());
+  return lyrics.lines.map((l) => l.t + lyrics.offset);
+}
+function useTimes(marks) {
+  if (isRough()) lyrics.offset = 0;
+  lyrics.found = true;
+  useMarks(marks);
+}
+function useMarks(marks) {
+  for (const [line, songTime] of Object.entries(marks)) {
+    const time = songTime - lyrics.offset;
+    // A newer mark wins over older ones that can't be true any more
+    const others = Object.entries(lyrics.marks).filter(([i, t]) => (+i < line && t < time) || (+i > line && t > time));
+    lyrics.marks = { ...Object.fromEntries(others), [line]: time };
+  }
   guessTimes(state.source.duration());
   remember();
-  showOffset();
 }
 export function focusLyrics() {
   currentLine = -2; // draws and scrolls again, even if the line is the same
@@ -96,30 +114,26 @@ export function focusLyrics() {
 function remember() {
   const all = settings.get('lyrics', {});
   delete all[state.song.key]; // the newest goes last, the oldest of 60 goes away
-  const { text, name, artist, offset, marks, chosen } = lyrics;
-  const kept = Object.entries({ ...all, [state.song.key]: { text, name, artist, off: offset, marks, chosen } }).slice(-60);
+  const { text, name, artist, offset, marks, found, chosen } = lyrics;
+  const kept = Object.entries({ ...all, [state.song.key]: { text, name, artist, off: offset, marks, found, chosen } }).slice(-60);
   settings.set('lyrics', Object.fromEntries(kept));
 }
 function choose({ text, name, artist }, chosen = false) {
   show({ text, name, artist, chosen });
   remember();
-  if (lyrics.guessed)
-    toast('This song has no line times, so its lyrics scroll steadily. Click a line when it is sung, and they follow better.');
 }
 
 const isRough = () => !!lyrics?.guessed && !Object.keys(lyrics.marks).length;
 function showOffset() {
-  const o = lyrics?.offset || 0;
   $('lines').classList.toggle('rough', isRough());
-  $('lyrOff').textContent = o
-    ? `Lyrics ${Math.abs(o).toFixed(1)} s ${o > 0 ? 'later' : 'earlier'}`
-    : isRough()
-      ? 'Steady scroll'
-      : 'Lyrics on time';
-  $('lyrLess').disabled = $('lyrMore').disabled = !lyrics;
+  const start = Math.max(0, Math.round(((firstLine()?.t || 0) + (lyrics?.offset || 0)) * 10) / 10);
+  if (document.activeElement !== $('lyrStart'))
+    $('lyrStart').value = lyrics ? mmss(start) + (start % 1).toFixed(1).slice(1).replace('.0', '') : '';
+  $('lyrLess').disabled = $('lyrMore').disabled = $('lyrStart').disabled = !firstLine();
 }
+const firstLine = () => lyrics?.lines.find((l) => l.text);
 function shiftLyrics(seconds) {
-  lyrics.offset = Math.round((lyrics.offset + seconds * (isRough() ? 5 : 1)) * 10) / 10;
+  lyrics.offset = Math.round((lyrics.offset + seconds) * 10) / 10;
   remember();
   showOffset();
 }
@@ -169,17 +183,10 @@ export function guessSong({ title, author }) {
   const channel = author.replace(/(\s*VEVO|\s+-\s+Topic|\s+Official)$/i, '');
   return parts.length > 1 ? { artist: parts[0], track: parts[1] } : { artist: channel, track: parts[0], fromChannel: true };
 }
-// Serbian titles in Cyrillic: the lyrics website mostly has them in Latin letters
-const CYRILLIC = 'а б в г д ђ е ж з и ј к л љ м н њ о п р с т ћ у ф х ц ч џ ш'.split(' ');
-const LATIN = 'a b v g d đ e ž z i j k l lj m n nj o p r s t ć u f h c č dž š'.split(' ');
-const inLatin = (text) => text.replace(/\p{Script=Cyrillic}/gu, (letter) => LATIN[CYRILLIC.indexOf(letter.toLowerCase())] ?? letter);
 // "Đorđe Balašević" and "Djordje Balasevic" are the same words
 const wordsOf = (text) =>
-  inLatin(text)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/đ|dj/g, 'd')
+  plainLetters(text)
+    .replaceAll('dj', 'd')
     .match(/[\p{L}\d]{3,}/gu) || [];
 
 async function searchLyrics(params) {
@@ -262,8 +269,18 @@ export async function loadLyrics(song) {
 }
 
 /* ---------- Buttons ---------- */
-$('lyrLess').onclick = () => shiftLyrics(-0.2);
-$('lyrMore').onclick = () => shiftLyrics(0.2);
+$('lyrLess').onclick = () => shiftLyrics(isRough() ? -1 : -0.2);
+$('lyrMore').onclick = () => shiftLyrics(isRough() ? 1 : 0.2);
+// You type when the first line is sung ("10", "10.5" or "1:05"), and all lines move with it
+$('lyrStart').onchange = ({ target }) => {
+  target.blur();
+  const [, minutes = 0, seconds] = target.value.replace(',', '.').match(/^\s*(?:(\d+):)?(\d+(?:\.\d+)?)\s*(?:s\w*)?\s*$/i) || [];
+  const start = minutes * 60 + +seconds;
+  if (!(start < (state.source.duration() || Infinity))) return showOffset(); // not a time in this song
+  if (isRough()) useMarks({ [lyrics.lines.indexOf(firstLine())]: start });
+  else shiftLyrics(start - firstLine().t - lyrics.offset);
+  focusLyrics();
+};
 for (const event of ['wheel', 'touchmove']) $('lines').addEventListener(event, () => (freeScrollUntil = now() + 4), { passive: true });
 $('lyrBtn').onclick = () => {
   $('lyrText').value = lyrics?.text || '';

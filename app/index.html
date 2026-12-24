@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
-<meta name="singalong-version" content="5">
+<!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files -->
+<meta name="singalong-version" content="6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -62,7 +63,8 @@
     <section id="v-sing" aria-label="Lyrics">
       <div id="cue" aria-hidden="true"></div>
       <div id="lines" tabindex="0"></div>
-      <div id="lyrBar"><button id="lyrBtn" class="text" type="button">Change lyrics</button><div><button id="lyrLess" type="button" aria-label="Show lyrics earlier">−</button><output id="lyrOff"></output><button id="lyrMore" type="button" aria-label="Show lyrics later">+</button></div></div>
+      <p id="finder" role="status" hidden><span id="finderText"></span> <button id="finderBtn" class="text" type="button"></button></p>
+      <div id="lyrBar"><button id="lyrBtn" class="text" type="button">Change lyrics</button><div><button id="lyrLess" type="button" aria-label="Show lyrics earlier">−</button><label>Lyrics start at <input id="lyrStart" type="text" inputmode="decimal" autocomplete="off" title="Type when the first line is sung, for example 10 or 1:05"></label><button id="lyrMore" type="button" aria-label="Show lyrics later">+</button></div></div>
     </section>
 
     <section id="v-edit" aria-label="Edit your recording">
@@ -95,6 +97,10 @@
   <form id="keyForm"><label for="ytKey" class="sr">Your key</label><input id="ytKey" type="text" autocomplete="off" spellcheck="false" placeholder="Paste your key"><button class="solid">Save</button></form>
   <p id="keyMsg" role="status"></p>
   <small>The key stays in this browser. It allows 100 new searches a day. To turn search off, empty the field and save.</small>
+  <h3>Find the line times</h3>
+  <p>Some lyrics come without line times, so they can't follow the song. Singalong can listen to your recording on this computer and find out when each line is sung. That needs one download of 130 MB.</p>
+  <button id="finderSet" type="button">Turn on</button>
+  <p id="finderMsg" role="status"></p>
 </dialog>
 
 <dialog id="keyDlg" aria-labelledby="keyH">
@@ -114,13 +120,14 @@
 
 <dialog id="privDlg" aria-labelledby="privH">
   <form method="dialog"><h2 id="privH">Privacy</h2><button class="text">Close</button></form>
-  <p>Singalong runs on your own computer. It has no server, no account and no tracking of its own.</p>
+  <p>Singalong runs in your browser. It has no server, no account and no tracking of its own. If you use it as a website, GitHub delivers the page.</p>
   <h3>What stays on your computer</h3>
   <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. To delete everything, clear the data of this page in your browser.</p>
   <h3>What others receive</h3>
   <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
   <p><b>lrclib.net</b> gets the name of the song and the singer, to find the lyrics.</p>
   <p><b>Google Fonts</b> delivers the typeface of this page.</p>
+  <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
   <p>Your voice is never sent to anyone.</p>
 </dialog>
 
@@ -137,6 +144,6 @@
 </dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
-<script type="module" src="main.js?v=5"></script>
+<script type="module" src="main.js?v=6"></script>
 </body>
 </html>

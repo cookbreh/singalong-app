@@ -1,7 +1,7 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js';
-import { clock } from './player.js';
-import { audioContext } from './sound.js';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=6';
+import { clock } from './player.js?v=6';
+import { audioContext } from './sound.js?v=6';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Click the icon left of the web address, allow the microphone, and try again.',
@@ -40,7 +40,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js'));
+    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=6'));
     const tap = new AudioWorkletNode(ctx, 'voice-tap', { channelCount: 1, channelCountMode: 'explicit' });
     const input = ctx.createMediaStreamSource(stream);
     const mute = new GainNode(ctx, { gain: 0 }); // keeps the recorder running without playing you back

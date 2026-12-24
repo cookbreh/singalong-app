@@ -1,10 +1,12 @@
 # Singalong
 
-Sing along to songs on YouTube, record your voice, and change how it sounds. It is free and runs on your own computer.
+Sing along to songs on YouTube, record your voice, and change how it sounds. It is free and runs in your browser.
 
-[![A 15-second tour: paste a link, sing while the lyrics follow, change your voice](docs/singalong.gif)](docs/singalong.mp4?raw=true)
+**[Open Singalong](https://cookbreh.github.io/singalong-app/)** in Chrome or Edge, or [run it on your own computer](#run-it-on-your-own-computer).
 
-This preview has no sound. [Download the video with sound](docs/singalong.mp4?raw=true).
+[![A 15-second tour: paste a link, sing while the lyrics follow, change your voice](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
+
+This preview has no sound. [Watch it with sound](https://cookbreh.github.io/singalong-app/docs/singalong.mp4).
 
 ![The lyrics follow the song while you sing](docs/sing.png)
 
@@ -12,13 +14,14 @@ This preview has no sound. [Download the video with sound](docs/singalong.mp4?ra
 
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
+- Finds missing line times by listening to your singing, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Records only your voice, in step with the song.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
-- Keeps everything on your computer. There is no account and no server.
+- Keeps your recordings on your computer. There is no account.
 
 ![Changing the voice after recording](docs/edit.png)
 
-## Start it
+## Run it on your own computer
 
 1. Press the green **Code** button above, then **Download ZIP**, and unzip it.
 2. Windows: double-click `start-windows.bat`. Mac: double-click `start-mac.command`.
@@ -41,6 +44,8 @@ Singalong is not made or supported by YouTube, Google or LRCLIB.
 ## For developers
 
 Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app). READ-ME.txt lists what each file does.
+
+The line finder uses NVIDIA's multilingual FastConformer speech model, in the int8 ONNX version made by the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project. The model is not part of this repository: your browser downloads it from [Hugging Face](https://huggingface.co/cqwerity/nemo-fastconformer-ctc-int8), where it is offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It runs with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) ([MIT](app/ort-LICENSE.txt)).
 
 Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New).
 

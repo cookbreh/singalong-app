@@ -18,9 +18,16 @@ Sing
   3. Edit: opens by itself. Press "Listen" and change your voice.
 
 If your voice is a little late or early, move "Timing" in Edit.
-If the lyrics are late or early, use - and + below them.
-Some songs have no line times. Their lyrics scroll steadily: click a line
-when it is sung, and the rest follows better. A few clicks are enough.
+If the lyrics are late or early, type the moment when the singing starts into
+"Lyrics start at" below them, for example 10 or 1:05. All lines move with it.
+For small changes, use - and +.
+
+Some songs have no line times. Their lyrics scroll steadily. You can
+  - click a line when it is sung, and the rest follows better, or
+  - press "Turn on" below the lyrics. Singalong downloads a speech model once
+    (130 MB), listens to your recording and finds the line times by itself.
+    It works on your computer, takes about a minute, and is best with
+    headphones. "Settings" turns it off again and deletes the download.
 
 Good to know
   With YouTube you can download only your voice, not the music.
@@ -36,3 +43,6 @@ The app itself is in the folder "app". Each file has one job:
   recorder.js  records your voice         edit.js     sliders, playback, downloads
   sound.js     voice effects              storage.js  saves your recordings
   voice-engine.js  pitch and auto-tune    base.js     small shared helpers
+  listener.js  finds missing line times   listener-worker.js  does it in the background
+  model.js     keeps the speech model     mel.js      prepares the sound for it
+  match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)

@@ -29,6 +29,22 @@ export const withoutLooseEnd = (text) => text.replace(/[\s\-–—|,+/]+$/, '').
 export const niceTitle = (title) =>
   withoutLooseEnd(title.replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|remaster(ed)?|hd|hq|4k|mv)\b[^)\]]*[)\]]/gi, '')) || title;
 
+// Cyrillic letters in Latin ones: the lyrics website mostly has Serbian songs that way
+const LATIN = Object.fromEntries(
+  'а=a б=b в=v г=g д=d ђ=đ е=e ж=ž з=z и=i ј=j к=k л=l љ=lj м=m н=n њ=nj о=o п=p р=r с=s т=t ћ=ć у=u ф=f х=h ц=c ч=č џ=dž ш=š щ=šč ъ= ы=i ь= э=e ю=ju я=ja ё=jo й=j є=je і=i ї=ji ґ=g ў=u'
+    .split(' ')
+    .map((pair) => pair.split('=')),
+);
+export const inLatin = (text) => text.replace(/\p{Script=Cyrillic}/gu, (letter) => LATIN[letter.toLowerCase()] ?? letter);
+// "Ђорђе", "Đorđe" and "Djordje" are the same letters
+const PLAIN = { đ: 'dj', ß: 'ss', œ: 'oe', æ: 'ae', ø: 'o', ł: 'l' };
+export const plainLetters = (text) =>
+  inLatin(text)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[đßœæøł]/g, (letter) => PLAIN[letter]);
+
 export const state = {
   view: 'song', // the open step: song, sing or edit
   song: null, // { kind: 'yt' | 'file', key, title, author }
@@ -67,6 +83,7 @@ export function say(text, warn = false, button) {
 // A short message. With `undo`: { label, act, lapse }, lapse runs once if the button wasn't used.
 let toastTimer, lapse;
 export function toast(text, undo) {
+  if (lapse && !undo) return void setTimeout(toast, 8000, text); // "Undo" stays until its time is over
   closeToast();
   const [message, button] = $('toast').children;
   message.textContent = text;

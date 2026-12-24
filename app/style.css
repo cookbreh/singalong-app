@@ -26,7 +26,7 @@ small{display:block;font-size:14px;color:var(--dim);font-weight:400}
 .check{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
 .check input{appearance:none;width:20px;height:20px;margin:3px 0 0;border:1px solid var(--ink);flex:none;cursor:pointer}
 .check input:checked{background:var(--ink);box-shadow:inset 0 0 0 4px var(--paper)}
-[data-status],#micMsg,#lyrMsg,#keyMsg,.hint{color:var(--dim)}
+[data-status],#micMsg,#lyrMsg,#keyMsg,#finderMsg,.hint{color:var(--dim)}
 ol{margin:0;padding-left:1.4em;display:grid;gap:10px}
 a{color:inherit;text-underline-offset:4px}
 [data-status].warn{color:var(--warn)}
@@ -102,7 +102,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #deck .meter{visibility:hidden}.recording #deck .meter{visibility:visible}
 [data-view=edit] #deck .meter{display:none}
 
-#v-sing{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:16px;min-height:380px}
+#v-sing{position:relative;display:grid;grid-template-rows:minmax(0,1fr);gap:16px;min-height:380px}
 #cue{position:absolute;top:0;right:0;display:flex;gap:8px;z-index:1}
 #cue i{width:12px;height:12px;background:var(--shu)}
 #lines.moving{-webkit-mask:linear-gradient(transparent,#000 56px calc(100% - 88px),transparent);mask:linear-gradient(transparent,#000 56px calc(100% - 88px),transparent)}
@@ -115,10 +115,13 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #lines.rough button{color:var(--ink)}
 #lines p{font-size:20px;line-height:1.8;white-space:pre-wrap;color:var(--dim)}
 #lines.moving::after{content:"";display:block;height:60%}
+#finder{color:var(--dim);max-width:60ch}
+#finder button{color:var(--ink);white-space:nowrap;min-height:0}
 #lyrBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px}
 #lyrBar div{display:flex;align-items:center;gap:4px;color:var(--dim)}
 #lyrBar div button{border:0;width:44px;min-height:44px;padding:0;font-size:20px}
-#lyrOff{min-width:9em;text-align:center}
+#lyrBar label{display:flex;align-items:center;gap:10px;white-space:nowrap}
+#lyrStart{width:4.6em;height:44px;padding:0;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 
 #v-edit{display:grid;gap:clamp(24px,3.6vh,36px);align-content:start}
 #wave{position:relative;height:104px}
@@ -172,6 +175,11 @@ dialog details[open]{display:grid;gap:12px}
  #page{height:100dvh}
  #v-song,#v-edit,#deck{overflow-y:auto;scrollbar-width:none;padding-bottom:4px}
  #v-song,#v-edit{padding-inline:6px;margin-inline:-6px}
+ #screen{max-height:calc(100dvh - 474px)} /* leaves room for what is below it */
+}
+@media(min-width:1000px) and (min-height:640px) and (max-height:760px){
+ #deck{gap:20px}#controls{gap:12px}
+ #screen{max-height:calc(100dvh - 442px)}
 }
 @media(max-width:999px){
  body{grid-template-columns:76px minmax(0,1fr)}
