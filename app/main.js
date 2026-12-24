@@ -70,6 +70,7 @@ async function openSong(song, file, failed) {
     if (outdated()) return;
     $('ytBox').hidden = song.kind !== 'yt';
     $('fileBox').hidden = song.kind !== 'file';
+    document.body.classList.toggle('file', song.kind === 'file');
     setText($('fileName'), song.title);
     clock.reset();
     state.source = sources[song.kind];
@@ -280,6 +281,16 @@ $('layoutBtn').onclick = (e) => {
   settings.set('layout', document.body.dataset.layout);
   if (e.detail) $('lines').focus(); // a click with the mouse: the space key is for the song again
 };
+
+/* ---------- Mostly lyrics: for people who don't want to watch the video ---------- */
+// The video gets as small as YouTube allows, and the lyrics get its room, see style.css. It is only restyled, so the song plays on
+$('mostly').checked = settings.get('mostly', false);
+$('mostly').onchange = () => {
+  document.body.classList.toggle('mostly', $('mostly').checked);
+  settings.set('mostly', $('mostly').checked);
+  focusLyrics(); // the lines have more or less room now
+};
+document.body.classList.toggle('mostly', $('mostly').checked);
 
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first
