@@ -50,7 +50,7 @@ async function openSong(song, file) {
   show('sing');
   updateButtons();
   say('Loading…');
-  setText($('songTitle'), niceTitle(song.title));
+  $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it is written again
   try {
     if (song.kind === 'file') {
       file ||= await loadFile(song.key);
