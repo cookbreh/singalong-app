@@ -11,12 +11,14 @@ const fakeStore = (start) => {
     set: (name, value) => map.set(name, JSON.parse(JSON.stringify(value))),
   };
 };
+const TODAY = Date.now();
 const song = (n, more = {}) => ({
   kind: 'yt',
   key: 'video' + String(n).padStart(6, '0'),
   title: 'Song ' + n,
   author: 'Singer',
   by: '',
+  added: TODAY,
   ...more,
 });
 const keys = (list) => list.all().map((s) => s.key);
@@ -44,8 +46,8 @@ test('the list has a limit, and many songs are added with one write', () => {
   const store = fakeStore();
   const set = store.set;
   let writes = 0;
-  store.set = (...all) => (writes++, set(...all));
   const list = nextSongs(store);
+  store.set = (...all) => (writes++, set(...all));
   const many = Array.from({ length: MOST + 5 }, (_, n) => song(n));
   assert.equal(list.add(...many, song(1)), MOST);
   assert.equal(writes, 1);
@@ -56,15 +58,22 @@ test('the list has a limit, and many songs are added with one write', () => {
   assert.equal(list.all().length, MOST);
 });
 
-test('only five fields are kept, trimmed and not too long', () => {
+test('only six fields are kept, trimmed and not too long', () => {
   const list = nextSongs(fakeStore());
   list.add({ ...song(1), title: '  ' + 'a'.repeat(300), by: ' Ana ', image: 'https://example.com/a.jpg', extra: 1 });
   const [kept] = list.all();
-  assert.deepEqual(Object.keys(kept).sort(), ['author', 'by', 'key', 'kind', 'title']);
+  assert.deepEqual(Object.keys(kept).sort(), ['added', 'author', 'by', 'key', 'kind', 'title']);
   assert.equal(kept.title.length, 200);
   assert.equal(kept.by, 'Ana');
-  list.add({ kind: 'yt', key: 'abcdefghijk', title: 'No singer' });
-  assert.deepEqual(list.all()[1], { kind: 'yt', key: 'abcdefghijk', title: 'No singer', author: '', by: '' });
+  list.add({ kind: 'yt', key: 'abcdefghijk', title: 'No singer', added: TODAY });
+  assert.deepEqual(list.all()[1], { kind: 'yt', key: 'abcdefghijk', title: 'No singer', author: '', by: '', added: TODAY });
+});
+
+test('a song goes away after 30 days', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const store = fakeStore([song(1, { added: TODAY - 31 * day }), song(2, { added: TODAY - 29 * day })]);
+  assert.deepEqual(keys(nextSongs(store)), [song(2).key]);
+  assert.equal(store.map.get('next').length, 1); // it is not only hidden
 });
 
 test('what is not a YouTube song is refused', () => {

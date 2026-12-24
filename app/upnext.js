@@ -3,7 +3,9 @@
 import { $, el, niceTitle, now, say, seen, settings, state, toast } from './base.js?v=11';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=11';
 import { onSongError, OWNER_BLOCKS, YT_ERRORS } from './player.js?v=11';
-import { card, findVideos, hasKey, isLink, linkedVideo } from './search.js?v=11';
+import { linkedSongs } from './playlist.js?v=11';
+import { card, findVideos, hasKey, isLink } from './search.js?v=11';
+import { linkedList, linkedVideo } from './titles.js?v=11';
 import { readyText } from './duet.js?v=11';
 
 export const list = nextSongs(settings);
@@ -74,22 +76,18 @@ $('nextForm').onsubmit = async (e) => {
     seen($('nextFound'));
     return;
   }
-  const id = linkedVideo(text);
-  if (!id) return tell('That is not a link to one YouTube video. Open the video on YouTube and copy its link.');
+  if (!linkedVideo(text) && !linkedList(text))
+    return tell('That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.');
   tell('Loading…');
-  const song = { kind: 'yt', key: id, title: 'YouTube video', author: '' };
-  // The same question as for a song that is opened. Without an answer the song is added too, only without its title
-  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
-  const signal = AbortSignal.timeout(8000);
-  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
-  if (turn !== asked) return;
-  if ([401, 403].includes(reply?.status)) return tell(OWNER_BLOCKS + ' Try another upload.');
-  if ([400, 404].includes(reply?.status)) return tell("YouTube doesn't know this video. Check the link.");
-  if (reply?.ok) {
-    const { title, author_name } = await reply.json();
-    Object.assign(song, { title: title || song.title, author: author_name || '' });
+  try {
+    const { songs, refused } = await linkedSongs(text, $('nextForm'));
+    if (turn !== asked) return;
+    if (linkedVideo(text)) return add(songs[0]);
+    $('nextLink').value = '';
+    tell(addAll(songs, refused));
+  } catch (e) {
+    if (turn === asked) tell(e.message === OWNER_BLOCKS ? OWNER_BLOCKS + ' Try another upload.' : e.message);
   }
-  add(song);
 };
 $('nextLine').closest('details').ontoggle = (e) => {
   drawNext(); // the key for the search may be new
@@ -103,6 +101,18 @@ export function addSongs(songs) {
   drawNext();
   return added;
 }
+// A playlist. Says what became of it: "24 songs added. 3 can't play outside YouTube."
+export function addAll(songs, refused) {
+  const added = addSongs(songs);
+  const full = list.all().length >= MOST;
+  return [
+    added === 1 ? '1 song added.' : `${added} songs added.`,
+    refused && `${refused} can't play outside YouTube.`,
+    added < songs.length && (full ? 'The list is full.' : `On the list already: ${songs.length - added}.`),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 addEventListener('storage', drawNext); // another tab changed the list
 drawNext();
 
@@ -113,7 +123,7 @@ let open, busy;
 export const onOpen = (fn) => (open = fn); // main.js opens the songs
 
 // The answers that playNext wants
-async function plays({ by, ...song }) {
+async function plays({ by, added, ...song }) {
   let error;
   if (await open(song, null, (e) => void (error = e))) {
     if (state.view === 'sing') state.source.play();
