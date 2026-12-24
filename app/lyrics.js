@@ -236,11 +236,15 @@ export async function lyricsOf(song) {
   return best ? 1 + best.timed : 0;
 }
 
-// Who sings: named in the title, or else by the lyrics that were found
+// Who sings: named in the title, or else by the lyrics that were found. The channel alone may be a label, so then nobody is named
 export function singer() {
   const { artist, fromChannel } = guessSong(state.song);
-  return (fromChannel && lyrics?.artist) || artist;
+  return fromChannel ? lyrics?.artist || '' : artist;
 }
+let searched; // the search for the open song's lyrics
+export const loadLyrics = (song) => (searched = findLyrics(song));
+// Waits a moment for the lyrics, if only they can name the singer
+export const singerKnown = () => guessSong(state.song).fromChannel && Promise.race([searched, new Promise((ok) => setTimeout(ok, 3000))]);
 
 // No lyrics: a message, and a button for the next step
 function offer(message, textContent, onclick) {
@@ -249,7 +253,7 @@ function offer(message, textContent, onclick) {
 }
 
 const OWN = 'your own lyrics';
-export async function loadLyrics(song) {
+async function findLyrics(song) {
   let saved = settings.get('lyrics', {})[song.key];
   const yours = saved?.chosen || saved?.name === OWN;
   // Older versions could find another song's lyrics. If you moved them, they are right.
