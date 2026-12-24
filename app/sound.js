@@ -2,7 +2,11 @@
 // so a file sounds exactly like what you heard.
 let context;
 export async function audioContext() {
-  context ||= new AudioContext({ latencyHint: 'interactive' });
+  if (!context) {
+    context = new AudioContext({ latencyHint: 'interactive' });
+    // An iPhone may leave the sound off after a phone call
+    context.onstatechange = () => context.state === 'suspended' && !document.hidden && context.resume();
+  }
   if (context.state !== 'running') await context.resume();
   return context;
 }
@@ -142,7 +146,7 @@ const jobs = new Map();
 export async function changedVoice(take, pcm, fx) {
   if (!needsCalculating(fx)) return pcm;
   if (!worker) {
-    worker = new Worker('voice-engine.js?v=9');
+    worker = new Worker('voice-engine.js?v=10');
     worker.onmessage = ({ data }) => {
       const { ok, no } = jobs.get(data.job);
       jobs.delete(data.job);
@@ -167,4 +171,12 @@ export function toBuffer(pcm, sampleRate) {
   const buffer = new AudioBuffer({ length: Math.max(1, pcm.length), sampleRate });
   buffer.copyToChannel(pcm, 0);
   return buffer;
+}
+// One channel with 16000 values a second is enough for comparing and for the line finder
+export async function at16k(sound) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(sound.duration * 16000), 16000);
+  const source = new AudioBufferSourceNode(ctx, { buffer: sound });
+  source.connect(ctx.destination);
+  source.start();
+  return (await ctx.startRendering()).getChannelData(0);
 }

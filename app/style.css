@@ -1,4 +1,5 @@
 :root{color-scheme:light dark;--paper:light-dark(#e8e8e5,#141413);--ink:light-dark(#161615,#eae9e5);--dim:light-dark(#5f5e59,#a3a29b);--line:light-dark(#bcbbb5,#3d3c39);--warn:light-dark(#a82a15,#ff8e75);--shu:#e5533a;--sumi:#161615}
+@supports not (color:light-dark(#000,#fff)){:root{--paper:#e8e8e5;--ink:#161615;--dim:#5f5e59;--line:#bcbbb5;--warn:#a82a15}} /* phones from before 2024 */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;display:grid;grid-template-columns:112px minmax(0,1fr);min-height:100dvh}
@@ -29,7 +30,7 @@ small{display:block;font-size:14px;color:var(--dim);font-weight:400}
 [data-status],#micMsg,#lyrMsg,#keyMsg,#finderMsg,.hint{color:var(--dim)}
 ol{margin:0;padding-left:1.4em;display:grid;gap:10px}
 a{color:inherit;text-underline-offset:4px}
-[data-status].warn{color:var(--warn)}
+.warn[role=status]{color:var(--warn)}
 #fileNotice{background:var(--shu);color:var(--sumi);padding:16px 20px;margin-bottom:24px}
 
 /* The obi: the paper strip on the left of a Japanese record sleeve */
@@ -43,6 +44,9 @@ nav{grid-row:1;display:flex;gap:40px;padding:28px 0 36px}
 nav button{border:0;padding:0;min-height:44px;font-size:17px;color:var(--dim);border-bottom:2px solid transparent}
 nav button:hover:not(:disabled){background:none;color:var(--ink)}
 #tab-edit{margin-right:auto}
+#duetBtn{display:flex;align-items:center;gap:10px}
+#duetBtn svg{width:18px;fill:currentColor;fill-rule:evenodd}
+.duet #duetBtn{color:var(--ink)}.duet #duetBtn svg{fill:var(--shu)}
 nav button[aria-current]{color:var(--ink);font-weight:700;border-color:var(--ink)}
 #fileNotice{grid-row:2}main{grid-row:3}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 clamp(40px,6vw,104px)}
@@ -173,7 +177,11 @@ dialog>button{justify-self:start}
 #lyrList button{width:100%;height:auto;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;white-space:normal;display:flex;justify-content:space-between;align-items:center;gap:20px}
 #lyrList button:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:6px}
 #lyrList small{flex:none}
-dialog details[open]{display:grid;gap:12px}
+dialog details[open],dialog details::details-content{display:grid;gap:12px}
+dialog .part{display:grid;gap:20px;justify-items:start}
+#duetDlg .on,.duet #duetDlg .off{display:none}.duet #duetDlg .on{display:grid}
+#duetCode{width:100%;aspect-ratio:1}
+#duetCode svg{display:block;shape-rendering:crispEdges}
 /* What the button on YouTube looks like */
 #ytbPic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-block:1px solid var(--line);padding:16px 0 20px}
 #ytbPic b{flex:1 0 100%}
@@ -181,7 +189,7 @@ dialog details[open]{display:grid;gap:12px}
 #ytbPic i{width:72px;opacity:.5}
 #ytbPic span{display:flex;align-items:center;gap:8px;padding:0 16px;font-size:16px}
 #ytbPic svg{width:20px}
-#ytbMark{display:inline-block;margin-top:12px;padding:12px 24px;text-decoration:none;cursor:grab}
+#ytbMark{justify-self:start;padding:12px 24px;text-decoration:none;cursor:grab}
 #toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--paper);padding:8px 24px;min-height:60px;display:flex;gap:24px;align-items:center;max-width:min(480px,calc(100vw - 48px));z-index:9}
 @media(min-width:1000px){#toast{right:auto;left:calc(112px + min(5vw,80px))}}
 #toast .text:hover{color:var(--paper)}
@@ -210,7 +218,7 @@ dialog details[open]{display:grid;gap:12px}
  nav{padding:20px 0 24px}
 }
 @media(max-width:640px){
- #ytbBtn{display:none}
+ :is(#duetBtn,#ytbBtn){display:none}
  #finder{left:0}
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
  #obi{height:auto;position:static;flex-direction:row;padding:14px 20px 20px;gap:20px;box-shadow:inset 0 -5px var(--shu),inset 0 -6px var(--sumi)}
@@ -239,4 +247,20 @@ dialog details[open]{display:grid;gap:12px}
  .recording #controls>:is(.meter,p:last-of-type){grid-column:1/-1}
 }
 @media(max-height:500px){.recording main{grid-template:minmax(0,1fr)/minmax(0,5fr) minmax(0,6fr);gap:28px}}
+/* The phone in a duet: the lyrics, and one strip below them */
+.phone{height:100dvh;overflow:hidden}
+.phone :is(nav,#screen,#time,#seek,#more,#deck .acts,#micBtn,#lyrBar,#finder,#finderTab){display:none}
+.phone #page{padding-block:0}
+.phone main{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:0}
+.phone #v-sing{height:auto;min-height:0;padding-top:20px}
+.phone #lines button{pointer-events:none} /* a thumb only scrolls */
+.phone #deck{display:block;order:1;overflow:visible;padding-bottom:28px}
+.phone #deck .meter{visibility:visible}
+.phone #controls{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.phone #deck [data-status]{font-size:20px;line-height:1.4}
+.phone #deck [data-status]:not(.warn){color:inherit}
+#deck [data-status]{min-height:1.6em}
+.phone #join{width:100%;min-height:72px;font-size:22px}
+.phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
+@media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

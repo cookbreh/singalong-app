@@ -1,9 +1,9 @@
 // The song field: a pasted link or, with a key in Settings, suggestions from YouTube while you type.
 // Uses YouTube's official search. Google gives every key 100 free searches a day,
 // so it waits until you pause typing and never asks the same thing twice.
-import { $, el, niceTitle, say, settings, state } from './base.js?v=9';
-import { guessSong, isSameSong, singer } from './lyrics.js?v=9';
-import { OWNER_BLOCKS } from './player.js?v=9';
+import { $, el, niceTitle, say, settings, state } from './base.js?v=10';
+import { guessSong, isSameSong, singer } from './lyrics.js?v=10';
+import { OWNER_BLOCKS } from './player.js?v=10';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
 const PAUSE = 500; // ms

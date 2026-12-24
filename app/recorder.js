@@ -1,10 +1,10 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=9';
-import { clock } from './player.js?v=9';
-import { audioContext } from './sound.js?v=9';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=10';
+import { clock } from './player.js?v=10';
+import { audioContext } from './sound.js?v=10';
 
 const MIC_ERRORS = {
-  NotAllowedError: 'The microphone is blocked. Click the icon left of the web address, allow the microphone, and try again.',
+  NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
   NotFoundError: 'No microphone found. Plug one in and try again.',
   NotReadableError: 'Another program is using the microphone. Close it and try again.',
 };
@@ -40,7 +40,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=9'));
+    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=10'));
     const tap = new AudioWorkletNode(ctx, 'voice-tap', { channelCount: 1, channelCountMode: 'explicit' });
     const input = ctx.createMediaStreamSource(stream);
     const mute = new GainNode(ctx, { gain: 0 }); // keeps the recorder running without playing you back
@@ -50,6 +50,7 @@ export async function openMic() {
       delay: stream.getAudioTracks()[0].getSettings().latency || 0,
       loudest: 0,
       onSound: null,
+      off: () => stream.getAudioTracks().every((t) => t.muted || t.readyState === 'ended'),
       close() {
         tap.port.onmessage = null;
         for (const node of [input, tap, mute]) node.disconnect();
@@ -71,15 +72,35 @@ export async function openMic() {
   }
 }
 
+/* ---------- A phone would switch its screen off while you sing ---------- */
+let awake = null;
+// iPhones allow this only right after a tap
+export const stayAwake = () => (awake = navigator.wakeLock?.request('screen').catch(() => {}) || Promise.resolve());
+export function maySleep() {
+  awake?.then((lock) => lock?.release());
+  awake = null;
+}
+// Back from another app or the locked screen: the browser has let go of the screen and perhaps of the sound
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !awake) return;
+  stayAwake();
+  audioContext();
+});
+
 /* ---------- Recording: every piece is tied to its place in the song ---------- */
 let mic, pieces, waiting;
 export const recordedSeconds = () => pieces.reduce((sum, p) => sum + p.n, 0) / mic.ctx.sampleRate;
 
+function setRecording(on) {
+  state.recording = on;
+  document.body.classList.toggle('recording', on);
+}
 export function beginRecording(openedMic) {
   mic = openedMic;
   pieces = [];
   waiting = [];
-  state.recording = true;
+  mic.loudest = 0;
+  setRecording(true);
   const rate = mic.ctx.sampleRate;
   mic.onSound = ({ t, pcm }) => {
     if (!clock.running) {
@@ -127,11 +148,13 @@ export function newestSound(seconds) {
 }
 
 // Returns { start, sr, pcm, loudest }, or null if the song never played
-export function endRecording() {
-  mic.close();
-  state.recording = false;
+export function endRecording(keepMic) {
+  mic.onSound = null;
+  if (!keepMic) mic.close();
+  setRecording(false);
   const sr = mic.ctx.sampleRate;
   const sung = pieces.map(placed).filter((p) => p.n > sr * 0.1);
+  pieces = []; // frees the memory
   if (!sung.length) return null;
 
   const start = Math.min(...sung.map((p) => p.start));

@@ -2,10 +2,10 @@
 // In: nothing (only download), or { sound (16 kHz, one channel), start, lines, guess }. Out: { part } from 0 to 1,
 // then { done, times }, or { error }.
 // While you sing, it listens along. In: { lines }, then again and again { sound, start, guess }. Out: { times } each time.
-import * as ort from './ort.js?v=9';
-import { BANDS, logMel } from './mel.js?v=9';
-import { loadModel } from './model.js?v=9';
-import { matchLines, readPieces } from './match.js?v=9';
+import * as ort from './ort.js?v=10';
+import { BANDS, logMel } from './mel.js?v=10';
+import { loadModel } from './model.js?v=10';
+import { matchLines, readPieces } from './match.js?v=10';
 
 const FRAMES = 8; // steps of 10 ms that the model turns into one row
 const PIECE = 300; // rows that it hears at once: 24 seconds

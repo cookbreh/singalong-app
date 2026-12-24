@@ -1,0 +1,189 @@
+// A direct connection between two pages, for small messages and for files. The phone calls and the PC answers.
+// The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
+import { introduce } from './introduce.js?v=10';
+
+const PIECE = 16 * 1024; // bytes of a file in one message
+const RING_AGAIN = 2000; // milliseconds
+const GIVE_UP = 12000;
+// It tells a device its own address on the internet. Only needed when the two aren't in the same network.
+const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+
+const bytesOf = (text) => new TextEncoder().encode(text);
+const packed = (bytes) => btoa(String.fromCharCode(...bytes));
+const unpacked = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const hash = async (text) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytesOf(text)));
+
+// It is in the QR code, after the # of the address, so no server ever sees it
+export const newSecret = () =>
+  packed(crypto.getRandomValues(new Uint8Array(16)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+
+// me: 'pc' or 'phone'. onState(linked, reached): `reached` is false if the other page never answered.
+// Once linked, both change to a new secret, so a photo of the code is worth nothing: onSecret(secret) tells it.
+export async function openLink(secret, me, { onState, onSecret, onMessage, onFile }) {
+  let key, notes;
+  let peer, talk, files;
+  let call; // goes up in smoke with every new attempt, so late notes of the last one are ignored
+  let offer; // the PC's side of the call
+  let ringing, giveUp;
+  let linked = false;
+  let coming = null; // the file that is arriving
+  const unsent = []; // files the other page doesn't have yet
+
+  /* Notes, as long as there is no direct connection */
+  async function say(note) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytesOf(JSON.stringify({ me, call, ...note })));
+    notes.say(packed([...iv, ...new Uint8Array(sealed)]));
+  }
+  async function meet() {
+    notes?.close();
+    key = await crypto.subtle.importKey('raw', await hash('key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const topic = [...(await hash('topic ' + secret))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    notes = introduce(topic, hear);
+  }
+  async function hear(sealed) {
+    let note;
+    try {
+      const bytes = unpacked(sealed);
+      const opened = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, key, bytes.slice(12));
+      note = JSON.parse(new TextDecoder().decode(opened));
+    } catch {
+      return; // not from the other page
+    }
+    if (note.me === me) return;
+    if (me === 'pc') answer(note);
+    else if (note.call === call && note.sdp && !peer.called) {
+      const mine = peer;
+      mine.called = true; // the same offer may come twice
+      clearInterval(ringing);
+      await mine.setRemoteDescription({ type: 'offer', sdp: note.sdp });
+      if (mine === peer) describe('createAnswer');
+    }
+  }
+  async function answer(note) {
+    if (note.sdp) {
+      if (note.call === call && peer.signalingState === 'have-local-offer') peer.setRemoteDescription({ type: 'answer', sdp: note.sdp });
+    } else if (note.call !== call) {
+      call = note.call;
+      offer = null;
+      start();
+      describe('createOffer');
+    } else if (offer) say({ sdp: offer }); // it still rings, so it didn't get this
+  }
+  // The own side of the connection. Waits until all addresses are in it, so that one note is enough.
+  async function describe(create) {
+    const mine = peer;
+    await mine.setLocalDescription(await mine[create]());
+    if (mine.iceGatheringState !== 'complete')
+      await new Promise((done) => {
+        mine.onicegatheringstatechange = () => mine.iceGatheringState === 'complete' && done();
+        setTimeout(done, 1500);
+      });
+    if (mine === peer) say({ sdp: (offer = mine.localDescription.sdp) });
+  }
+  // The phone rings until the PC answers. If no connection opens in time, it starts again.
+  function ring() {
+    clearInterval(ringing);
+    if (document.hidden) return; // `back` does it. Two open pages would take the connection from each other
+    call = newSecret();
+    start();
+    say();
+    ringing = setInterval(say, RING_AGAIN);
+    giveUp = setTimeout(async () => {
+      onState(false, false);
+      await meet(); // the lines to the relays may be dead without a sign
+      ring();
+    }, GIVE_UP);
+  }
+
+  /* The direct connection */
+  function start() {
+    clearTimeout(giveUp);
+    const old = peer;
+    const mine = (peer = new RTCPeerConnection({ iceServers: ICE }));
+    old?.close(); // after `peer` has changed, or its end would count as a lost connection
+    coming = null;
+    talk = mine.createDataChannel('talk', { negotiated: true, id: 0 });
+    files = mine.createDataChannel('files', { negotiated: true, id: 1 });
+    files.binaryType = 'arraybuffer';
+    files.bufferedAmountLowThreshold = 256 * 1024;
+    talk.onopen = () => {
+      clearTimeout(giveUp);
+      linked = true;
+      notes.close();
+      if (me === 'pc') talk.send(JSON.stringify({ secret: newSecret() }));
+      onState(true);
+    };
+    talk.onmessage = ({ data }) => {
+      const message = JSON.parse(data);
+      if (!linked) talk.onopen(); // the phone only slept, and the old connection still works
+      if (message.secret) {
+        if (me === 'phone') talk.send(data); // now the PC changes too
+        return onSecret((secret = message.secret));
+      }
+      if (!message.got) return onMessage(message);
+      if (unsent[0]?.id !== message.got) return;
+      unsent.shift().done();
+      sendFiles();
+    };
+    talk.onclose = () => mine === peer && lost();
+    files.onopen = sendFiles;
+    files.onmessage = ({ data }) => receive(data);
+    mine.onconnectionstatechange = () => {
+      if (mine !== peer) return;
+      clearTimeout(mine.wait);
+      if (mine.connectionState === 'failed') lost();
+      if (mine.connectionState === 'disconnected') mine.wait = setTimeout(() => mine === peer && lost(), 3000); // often it comes back
+    };
+  }
+  async function lost() {
+    if (!linked) return; // `giveUp` takes care of it
+    linked = false;
+    onState(false, true);
+    await meet();
+    if (me === 'phone') ring();
+  }
+
+  /* Files: a message that says what comes, then the bytes in pieces */
+  function receive(data) {
+    if (typeof data === 'string') return void (coming = { ...JSON.parse(data), parts: [], have: 0 });
+    coming.parts.push(data);
+    coming.have += data.byteLength;
+    if (coming.have < coming.size) return;
+    talk.send(JSON.stringify({ got: coming.id }));
+    onFile(new Blob(coming.parts), coming.about);
+    coming = null;
+  }
+  async function sendFiles() {
+    const [file] = unsent;
+    const line = files;
+    if (!file || line.readyState !== 'open') return; // it is sent when the connection is back
+    const { id, blob, about } = file;
+    line.send(JSON.stringify({ id, about, size: blob.size }));
+    for (let at = 0; at < blob.size; at += PIECE) {
+      if (line.bufferedAmount > 1024 * 1024) await new Promise((go) => (line.onbufferedamountlow = line.onclose = go));
+      const piece = await blob.slice(at, at + PIECE).arrayBuffer();
+      if (line.readyState !== 'open') return;
+      line.send(piece);
+    }
+  }
+
+  await meet();
+  const back = () => me === 'phone' && !document.hidden && !linked && ring();
+  document.addEventListener('visibilitychange', back);
+  addEventListener('online', back);
+  addEventListener('pagehide', () => peer?.close()); // tells the other page at once
+  if (me === 'phone') ring();
+  return {
+    say: (message) => talk?.readyState === 'open' && talk.send(JSON.stringify(message)),
+    // Ends when the other page has the whole file. After a break it is sent again.
+    sendFile: (blob, about) =>
+      new Promise((done) => {
+        unsent.push({ id: newSecret(), blob, about, done });
+        if (unsent.length === 1) sendFiles();
+      }),
+  };
+}

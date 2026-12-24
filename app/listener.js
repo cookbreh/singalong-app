@@ -1,9 +1,9 @@
 // Finds the line times of songs that have none: a small speech model listens to the song you sang, on this computer.
-import { $, now, setText, state, toast, until } from './base.js?v=9';
-import { newestSound, recordedSeconds } from './recorder.js?v=9';
-import { loadSound } from './storage.js?v=9';
-import { toBuffer } from './sound.js?v=9';
-import { MODEL, deleteModel, hasModel } from './model.js?v=9';
+import { $, now, setText, state, toast, until } from './base.js?v=10';
+import { newestSound, recordedSeconds } from './recorder.js?v=10';
+import { loadSound } from './storage.js?v=10';
+import { at16k, toBuffer } from './sound.js?v=10';
+import { MODEL, deleteModel, hasModel } from './model.js?v=10';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
@@ -18,7 +18,7 @@ const megabytes = Math.round(MODEL.size / 1e7) * 10;
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=9', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=10', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;
@@ -104,13 +104,6 @@ async function heardSound() {
   } else if (take) sound = toBuffer(pcm || (await loadSound(take.id)), take.sr);
   else return null;
   return { sound: await at16k(sound), start: song.kind === 'file' ? 0 : take.start };
-}
-async function at16k(sound) {
-  const ctx = new OfflineAudioContext(1, Math.ceil(sound.duration * 16000), 16000);
-  const source = new AudioBufferSourceNode(ctx, { buffer: sound });
-  source.connect(ctx.destination);
-  source.start();
-  return (await ctx.startRendering()).getChannelData(0);
 }
 async function listen() {
   const lyrics = wanted;

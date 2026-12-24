@@ -17,24 +17,31 @@ const bands = edges.slice(2).map((high, b) => {
   return { first, weights };
 });
 const hann = Float64Array.from({ length: LONG }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (LONG - 1)));
-const turns = Array.from({ length: SIZE / 2 }, (_, i) => (-2 * Math.PI * i) / SIZE);
-const cos = Float64Array.from(turns, Math.cos);
-const sin = Float64Array.from(turns, Math.sin);
-const flipped = Uint16Array.from({ length: SIZE }, (_, i) => parseInt(i.toString(2).padStart(9, '0').split('').reverse().join(''), 2));
+const { flipped, transform } = fourier(SIZE);
 
-// Fourier transform in place; the input was already put in `flipped` order
-function transform(re, im) {
-  for (let half = 1; half < SIZE; half *= 2)
-    for (let from = 0; from < SIZE; from += 2 * half)
-      for (let k = 0, a = from, t = 0; k < half; k++, a++, t += SIZE / 2 / half) {
-        const b = a + half;
-        const x = re[b] * cos[t] - im[b] * sin[t];
-        const y = re[b] * sin[t] + im[b] * cos[t];
-        re[b] = re[a] - x;
-        im[b] = im[a] - y;
-        re[a] += x;
-        im[a] += y;
-      }
+// Fourier transform in place, for `size` values (a power of 2). The input has to be put in `flipped` order.
+export function fourier(size) {
+  const turns = Array.from({ length: size / 2 }, (_, i) => (-2 * Math.PI * i) / size);
+  const cos = Float64Array.from(turns, Math.cos);
+  const sin = Float64Array.from(turns, Math.sin);
+  const digits = Math.log2(size);
+  const flipped = Uint32Array.from({ length: size }, (_, i) =>
+    parseInt(i.toString(2).padStart(digits, '0').split('').reverse().join(''), 2),
+  );
+  const transform = (re, im) => {
+    for (let half = 1; half < size; half *= 2)
+      for (let from = 0; from < size; from += 2 * half)
+        for (let k = 0, a = from, t = 0; k < half; k++, a++, t += size / 2 / half) {
+          const b = a + half;
+          const x = re[b] * cos[t] - im[b] * sin[t];
+          const y = re[b] * sin[t] + im[b] * cos[t];
+          re[b] = re[a] - x;
+          im[b] = im[a] - y;
+          re[a] += x;
+          im[a] += y;
+        }
+  };
+  return { flipped, transform };
 }
 
 // One row of 80 values per 10 ms

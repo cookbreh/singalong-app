@@ -17,16 +17,29 @@ Sing
      allow the microphone, and sing. Press "Stop" when you are done.
   3. Edit: opens by itself. Press "Listen" and change your voice.
 
-Sing with someone
+Sing with someone in the same room, with a phone
+  1. Press "Duet" at the top. Scan the code with the phone's camera, press
+     "Join" on the phone and allow the microphone. Both devices need the same
+     Wi-Fi. A guest Wi-Fi often doesn't work.
+  2. Share one pair of headphones, one ear each. Don't use loudspeakers, or
+     YouTube's sound gets recorded too. Choose a song and press "Record" on
+     the computer. The phone shows the same lyrics and records too.
+  3. After "Stop", the phone sends its voice to the computer. There you hear
+     both, and "Computer" and "Phone" each have their own volume and timing.
+  If the connection breaks for good, the voice stays on the phone. Open
+  cookbreh.github.io/singalong-app there: it is in the list of recordings.
+
+Sing one after the other
   In Edit, press "Add a second voice". You hear the first voice while the
   second one is sung. Then choose "Voice 1" or "Voice 2" to change it.
 
 A button on YouTube
-  "YouTube button" at the top shows how to get it. A song on YouTube then has
-  the button "Sing this", and one click opens the song in Singalong. The button
-  is the folder "extension". It opens the website, not the Singalong that you
-  started on your computer. YouTube may change its page. If the button is
-  missing one day, click the Singalong icon of your browser instead.
+  Press "YouTube button" at the top and pull "Sing this" into your bookmarks
+  bar. Then one click there opens the song from YouTube in Singalong.
+  The same window shows how to get a button on YouTube's page itself (the
+  folder "extension"). If it is missing one day because YouTube changed its
+  page, click the Singalong icon of your browser instead.
+  Both open the website, not the Singalong that you started on your computer.
 
 If your voice is a little late or early, move "Timing" in Edit.
 If the lyrics are late or early, type the moment when the singing starts into
@@ -47,7 +60,8 @@ Some songs have no line times. Their lyrics scroll steadily. You can
 Good to know
   With YouTube you can download only your voice, not the music.
   With your own song file you can also download the finished mix.
-  Recordings stay on this computer, in the browser you used.
+  Recordings stay on this computer, in the browser you used. Only in a duet,
+  the phone sends its recording to the computer, directly and encrypted.
   Lyrics come from lrclib.net. The song's name is sent there to find them.
   What you type in the song field is sent to YouTube to find songs.
   The free key allows 100 new searches a day. A pasted link always works.
@@ -61,3 +75,7 @@ The app itself is in the folder "app". Each file has one job:
   listener.js  finds missing line times   listener-worker.js  does it in the background
   model.js     keeps the speech model     mel.js      prepares the sound for it
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)
+  duet.js      singing with a phone       qr.js       draws the QR code
+  link.js      connects phone, computer   introduce.js  helps them find each other
+  together.js  lays both voices exactly on top of each other
+  schnorr.js   signs the first notes (by Paul Miller)

@@ -1,6 +1,6 @@
 // Recordings on this computer (IndexedDB). The sound is kept apart from the details,
 // so the list opens fast and changing a slider saves a few bytes, not the whole recording.
-import { toast } from './base.js?v=9';
+import { toast } from './base.js?v=10';
 
 let opening;
 const open = () =>
@@ -56,11 +56,13 @@ export const saveTake = (take, pcm) =>
     unsaved.set(take.id, pcm);
     throw e;
   });
-export const deleteTake = (id) =>
-  run(['takes', 'sound'], 'readwrite', (s) => {
+export function deleteTake(id) {
+  unsaved.delete(id);
+  return run(['takes', 'sound'], 'readwrite', (s) => {
     s('takes').delete(id);
     s('sound').delete(id);
   });
+}
 export const loadFile = (key) => run(['files'], 'readonly', (s) => s('files').get(key));
 export const saveFile = (key, file) => run(['files'], 'readwrite', (s) => s('files').put(file, key));
 export const deleteFile = (key) => run(['files'], 'readwrite', (s) => s('files').delete(key));

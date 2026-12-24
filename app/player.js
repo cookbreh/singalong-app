@@ -1,6 +1,7 @@
 // Plays the song: YouTube's own player or an audio file, both used the same way.
+// On the phone in a duet the song plays on the PC instead: `pc` is used like the others, but it can't start or stop anything.
 // Also keeps the song clock that lyrics, recording and playback follow.
-import { $, el, median, now, say, state, toast, until } from './base.js?v=9';
+import { $, el, median, now, say, state, toast, until } from './base.js?v=10';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 const YT_ERRORS = {
@@ -97,7 +98,40 @@ export const sources = {
     playing: () => !audio.paused && !audio.ended,
     volume: (v) => (audio.volume = v / 100),
   },
+  pc: {
+    pause() {},
+    seek() {},
+    time: () => (pc.running ? Math.min(pc.ahead + pcAhead() + now(), pc.length || Infinity) : pc.stands), // goes on if the connection breaks
+    duration: () => pc.length,
+    playing: () => pc.running,
+  },
 };
+
+/* ---------- Phone and PC: the same song at the same moment ---------- */
+let pc = { running: false, stands: 0, length: 0 }; // what the PC said last, see songNow
+// The PC's clock minus the phone's. No message arrives before it was sent, so every answer sets two limits: [at least, at most].
+// Messages take 5 to 80 ms, and the fastest ones decide. The two clocks run apart slowly, so only the last 30 seconds count.
+const limits = [];
+const atLeast = () => Math.max(...limits.map(([low]) => low));
+const atMost = () => Math.min(...limits.map(([, high]) => high));
+const pcAhead = () => (atLeast() + atMost()) / 2;
+
+// Phone: it asks four times a second, and this gets the answers
+export function hearPc({ asked, ...news }) {
+  if (asked) limits.push([news.at - now(), news.at - asked]);
+  if (limits.length > 120) limits.shift();
+  while (atLeast() > atMost()) limits.shift(); // a clock was stopped because its device slept, or the PC's page was loaded again
+  if (limits.length) pc = news;
+}
+// PC: answers with this, and also sends it without being asked when the song starts, stops or jumps
+export const songNow = (asked) => ({
+  asked,
+  at: now(),
+  running: clock.running,
+  ahead: median(clock.offsets), // song time minus the PC's clock
+  stands: clock.moves ? clock.from : clock.last, // while it isn't running
+  length: state.source?.duration() || 0,
+});
 
 // YouTube reports its time in steps, so this smooths it out.
 export const clock = {

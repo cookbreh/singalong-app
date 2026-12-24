@@ -6,11 +6,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files -->
-<meta name="singalong-version" content="9">
+<meta name="singalong-version" content="10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -23,6 +23,7 @@
     <button id="tab-song" type="button">Song</button>
     <button id="tab-sing" type="button" disabled>Sing</button>
     <button id="tab-edit" type="button" disabled>Edit</button>
+    <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>Duet</button>
     <button id="ytbBtn" type="button">YouTube button</button>
     <button id="setBtn" type="button">Settings</button>
   </nav>
@@ -40,7 +41,7 @@
       <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button></div>
       <p data-status role="status"></p>
       <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
-      <small>By using Singalong you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's Terms of Service</a> and to the <button id="privBtn" class="text" type="button">privacy notes</button>.</small>
+      <small>By using Singalong you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's Terms of Service</a> and to the <button class="text privacy" type="button">privacy notes</button>.</small>
     </section>
 
     <section id="deck" aria-label="Player">
@@ -56,6 +57,7 @@
         <label class="check edit"><input id="bypass" type="checkbox"> Hear original</label>
         <div class="meter" aria-hidden="true"><i></i></div>
         <p data-status role="status"></p>
+        <button id="join" class="solid" type="button" hidden>Join</button>
         <button id="micBtn" class="text sing" type="button">Microphone</button>
         <button id="addVoice" class="text edit" type="button">Add a second voice</button>
         <div id="voices" class="edit" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
@@ -98,21 +100,42 @@
   <button id="micTest" type="button">Test</button>
 </dialog>
 
+<dialog id="duetDlg" class="side" closedby="any" aria-labelledby="duetH">
+  <form method="dialog"><h2 id="duetH">Duet</h2><button class="text">Close</button></form>
+  <div class="part off">
+    <p>Sing with someone in the same room. Their phone shows the lyrics and records their voice.</p>
+    <div id="duetCode" role="img" aria-label="QR code for the phone"></div>
+    <p id="duetMsg" role="status">Scan this code with the phone's camera, then press Join there.</p>
+    <small>Both devices need the same Wi-Fi. If a browser asks about your local network, press Allow.</small>
+  </div>
+  <div class="part on">
+    <h3>The phone is connected</h3>
+    <p>Share one pair of headphones, one ear each. Don't use loudspeakers: YouTube's sound must not be recorded.</p>
+    <p>Then choose a song and press Record on this computer. The phone starts by itself.</p>
+    <p>Turn off Bluetooth on the phone, or its headphones become the microphone.</p>
+    <button id="duetGo" class="solid" type="button">Continue</button>
+    <button id="duetEnd" class="text" type="button">End duet</button>
+  </div>
+</dialog>
+
 <dialog id="ytbDlg" class="side" closedby="any" aria-labelledby="ytbH">
   <form method="dialog"><h2 id="ytbH">YouTube button</h2><button class="text">Close</button></form>
-  <p>It puts a new button under the songs on YouTube. Click it, and the song opens here.</p>
-  <div id="ytbPic" aria-hidden="true"><b>Evening Song</b><span><svg viewBox="0 0 32 32"><path fill="#e8e8e5" d="M0 0h32v32H0z"/><path fill="#e5533a" d="M0 0h10v32H0z"/><circle fill="#161615" cx="21" cy="16" r="6"/></svg>Sing this</span><i></i><i></i></div>
-  <ol>
-    <li><a href="singalong-button.zip" download>Download the button</a>, unzip it, and put the folder where it can stay.</li>
-    <li>Open a new tab, type <b>chrome://extensions</b> and press Enter.</li>
-    <li>Turn on <b>Developer mode</b>.</li>
-    <li>Press <b>Load unpacked</b> and choose the folder. Then reload YouTube.</li>
-  </ol>
-  <small>For Brave, Chrome and Edge on a computer. You do this only once. The button collects nothing.</small>
-  <details><summary>Without installing anything</summary>
-    <p>Press <b>Ctrl + Shift + B</b> to see your bookmarks bar, and drag this button into it. Then open a song on YouTube and click it there.</p>
-    <!-- No innerHTML and no script from outside in this link: YouTube's page refuses both -->
-    <a id="ytbMark" class="solid" href="javascript:(()=>{document.querySelector('video')?.pause();open('https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href),'singalong')})()">Sing this</a>
+  <p>With it, one click on YouTube opens the song in Singalong. Nothing to install.</p>
+  <p>Hold this button with the mouse and pull it up into the bookmarks bar, just under the address line:</p>
+  <!-- No innerHTML and no script from outside in this link: YouTube's page refuses both. If the new tab is blocked, it opens in this one -->
+  <a id="ytbMark" class="solid" href="javascript:(()=>{const u='https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href);document.querySelectorAll('video').forEach(v=>v.pause());open(u,'singalong')||(location=u)})()">Sing this</a>
+  <p>No bar there? Press <b id="ytbKeys">Ctrl + Shift + B</b> first.</p>
+  <p>Now open a song on YouTube and click "Sing this" in the bar.</p>
+  <details><summary>Or a button under every song on YouTube</summary>
+    <p>It takes four steps, because it isn't in a store yet.</p>
+    <div id="ytbPic" aria-hidden="true"><b>Evening Song</b><span><svg viewBox="0 0 32 32"><path fill="#e8e8e5" d="M0 0h32v32H0z"/><path fill="#e5533a" d="M0 0h10v32H0z"/><circle fill="#161615" cx="21" cy="16" r="6"/></svg>Sing this</span><i></i><i></i></div>
+    <ol>
+      <li><a href="singalong-button.zip" download>Download the button</a>, unzip it, and put the folder where it can stay.</li>
+      <li>Open a new tab, type <b>chrome://extensions</b> and press Enter.</li>
+      <li>Turn on <b>Developer mode</b>, and leave it on.</li>
+      <li>Press <b>Load unpacked</b> and choose the folder. Then reload YouTube.</li>
+    </ol>
+    <small>For Brave, Chrome and Edge on a computer. You do this only once. The button collects nothing.</small>
   </details>
 </dialog>
 
@@ -128,6 +151,7 @@
   <p>Some lyrics come without line times, so they can't follow the song. Singalong can listen while you sing, on this computer, and find out when each line is sung. That needs one download of 130 MB.</p>
   <button id="finderSet" type="button">Turn on</button>
   <p id="finderMsg" role="status"></p>
+  <button class="text privacy" type="button">Privacy notes</button>
 </dialog>
 
 <dialog id="keyDlg" aria-labelledby="keyH">
@@ -151,11 +175,12 @@
   <h3>What stays on your computer</h3>
   <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. To delete everything, clear the data of this page in your browser.</p>
   <h3>What others receive</h3>
-  <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
-  <p><b>lrclib.net</b> gets the name of the song and the singer, to find the lyrics.</p>
+  <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for, your key, and with the key also the singer's name after a song. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
+  <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics.</p>
   <p><b>Google Fonts</b> delivers the typeface of this page.</p>
   <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
-  <p>Your voice is never sent to anyone.</p>
+  <p><b>In a duet</b>, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, the song or the lyrics.</p>
+  <p>Your voice is never sent to anyone. Only in a duet, the phone sends its recording to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with.</p>
 </dialog>
 
 <dialog id="lyrDlg" aria-labelledby="lyrH">
@@ -171,6 +196,6 @@
 </dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
-<script type="module" src="main.js?v=9"></script>
+<script type="module" src="main.js?v=10"></script>
 </body>
 </html>

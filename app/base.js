@@ -53,6 +53,7 @@ export const state = {
   pcm: null, // the sound of that recording, loaded when Edit opens
   voices: [], // the recordings you hear with the song: in Edit the open one and the other voice of a duet, in Sing the one you sing with
   recording: false,
+  round: null, // in a duet with a phone: the id of the recording that both make now
 };
 
 // Small settings, kept in the browser
@@ -96,6 +97,7 @@ export function toast(text, undo) {
     undo.act();
   };
   lapse = undo?.lapse;
+  (document.querySelector('dialog[open]') || document.body).append($('toast')); // an open window would cover it
   $('toast').hidden = false;
   toastTimer = setTimeout(closeToast, 8000);
 }

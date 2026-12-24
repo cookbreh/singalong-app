@@ -1,13 +1,23 @@
 // The Edit step: plays your voice on top of the song, changes it and saves it as a file.
-import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=9';
-import { clock } from './player.js?v=9';
-import { loadFile, loadSound, saveDetails } from './storage.js?v=9';
-import { FX_DELAY, NO_FX, PRESETS, applyPreset, audioContext, changedVoice, effectChain, needsCalculating, toBuffer } from './sound.js?v=9';
+import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=10';
+import { clock } from './player.js?v=10';
+import { loadFile, loadSound, saveDetails } from './storage.js?v=10';
+import {
+  FX_DELAY,
+  NO_FX,
+  PRESETS,
+  applyPreset,
+  audioContext,
+  changedVoice,
+  effectChain,
+  needsCalculating,
+  toBuffer,
+} from './sound.js?v=10';
 
 let fx = { ...NO_FX, ...settings.get('fx', {}) };
 let music = settings.get('music', 70);
 export const musicVolume = () => music;
-export const newRecordingFx = () => applyPreset('Natural', fx);
+export const newRecordingFx = () => applyPreset('Natural', { ...NO_FX, ...settings.get('fx', {}) });
 // Sung in one room, both recordings hold both voices. An effect on only one of them would double that voice, so they share all effects.
 export const sameRoom = () => state.voices.some((t) => t.sameRoom);
 function fxOf(take) {
@@ -40,7 +50,11 @@ export async function openEdit() {
   const isDuet = voices.length > 1;
   $('voices').hidden = !isDuet;
   $('addVoice').hidden = isDuet;
-  voices.forEach((t, i) => $('voices').children[i].setAttribute('aria-pressed', t === take));
+  voices.forEach((t, i) => {
+    const button = $('voices').children[i];
+    button.textContent = !sameRoom() ? 'Voice ' + (i + 1) : t.sameRoom ? 'Phone' : 'Computer';
+    button.setAttribute('aria-pressed', t === take);
+  });
   $('dl').textContent = isDuet ? 'Download voices' : 'Download voice';
   $('del').textContent = isDuet ? 'Delete voice' : 'Delete';
 
@@ -154,7 +168,7 @@ const signed = (v, unit) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)} ${unit}` 
 const decibel = (v) => signed(v, 'dB');
 // name, label, lowest, highest, step, how to show the value
 const MAIN = [
-  ['vol', 'Your voice', 0, 200, 5, always],
+  ['vol', 'Voice', 0, 200, 5, always],
   ['music', 'Music', 0, 100, 5, always],
   ['shift', 'Timing', -500, 500, 10, (v) => (v ? `${Math.abs(v)} ms ${v < 0 ? 'earlier' : 'later'}` : 'as sung')],
   ['tune', 'Auto-tune', 0, 100, 5, percent],
@@ -184,7 +198,7 @@ function setFx(name, value) {
   if (CALCULATED.includes(name)) recalculateSoon();
 }
 function saveFx() {
-  settings.set('fx', fx);
+  if (!state.take.sameRoom) settings.set('fx', fx); // the phone's volume and timing aren't meant for the next recording here
   for (const take of state.voices) {
     take.fx = fxOf(take);
     saveDetails(take).catch(() => toast("This change couldn't be saved on this computer."));

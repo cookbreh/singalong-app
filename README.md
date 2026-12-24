@@ -17,8 +17,9 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Follows your singing when the lyrics have no line times, and finds the exact times after the recording, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Records only your voice, in step with the song.
 - Adds a second voice, so two people can sing one song.
+- Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
-- Offers a "Sing this" button for songs on YouTube, as a small browser extension.
+- Offers a "Sing this" button for songs on YouTube, as a bookmark or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.
 
 ![Changing the voice after recording](docs/edit.png)
@@ -34,7 +35,8 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 ## Good to know
 
 - Some videos may only be played on YouTube itself. Another upload of the song usually works.
-- With YouTube you can download only your voice, not the music. The sound of YouTube is never recorded or saved.
+- With YouTube you can download only your voice, not the music. Use headphones: with loudspeakers, the microphone would record YouTube's sound too, and YouTube doesn't allow that.
+- A duet with a phone works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.
 - Searching songs by name needs a free key from Google. The app shows how to get it. Pasting links works without a key.
 
 ## Privacy and rules
@@ -48,6 +50,8 @@ Singalong is not made or supported by YouTube, Google or LRCLIB.
 Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app), and the browser extension in [`extension`](extension) (`app/singalong-button.zip` holds the same files). READ-ME.txt lists what each file does.
 
 The line finder uses NVIDIA's multilingual FastConformer speech model, in the int8 ONNX version made by the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project. The model is not part of this repository: your browser downloads it from [Hugging Face](https://huggingface.co/cqwerity/nemo-fastconformer-ctc-int8), where it is offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It runs with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) ([MIT](app/ort-LICENSE.txt)).
+
+In a duet, phone and computer talk directly (WebRTC). Public [Nostr](https://nostr.com) relays only pass on the first, encrypted notes. They are signed with [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (MIT, licence in [`app/schnorr.js`](app/schnorr.js)).
 
 Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New).
 

@@ -1,7 +1,7 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=9';
-import { clock } from './player.js?v=9';
-import { wantTimes } from './listener.js?v=9';
+import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=10';
+import { clock } from './player.js?v=10';
+import { wantTimes } from './listener.js?v=10';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks and from the line finder.
@@ -76,6 +76,13 @@ export function show(found, message = '') {
   focusLyrics();
   showOffset();
   wantTimes(lyrics?.guessed ? lyrics : null, guessedTimes, useTimes);
+}
+// Duet: the phone shows the PC's lyrics, with the same times
+export const lyricsNow = () => lyrics;
+export function showLyricsOfPc(theirs) {
+  if (theirs?.text !== lyrics?.text || !theirs) show(theirs, 'No lyrics here yet. They appear when the computer has them.');
+  lyrics = theirs;
+  showOffset();
 }
 function clickLine(line) {
   if (lyrics.guessed) return markLine(lyrics.lines.indexOf(line));
