@@ -29,8 +29,7 @@ export const setText = (e, text) => {
 };
 
 // Moves something once, but not for people who asked their computer for less motion
-export const animate = (e, frames, duration, easing) =>
-  e.animate(frames, { duration: lessMotion() ? 0 : duration, easing });
+export const animate = (e, frames, duration, easing) => e.animate(frames, { duration: lessMotion() ? 0 : duration, easing });
 
 // What is left behind when something was cut from the end of a title: "Robinja - "
 export const withoutLooseEnd = (text) => text.replace(/[\s\-–—|,+/]+$/, '').trim();

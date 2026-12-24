@@ -22,6 +22,14 @@ test('every file that is loaded has the version number', () => {
       if (app.includes(file)) assert.ok(query, `${name} loads ${file} without "?v="`);
 });
 
+test('index.html asks early for every file that main.js needs', () => {
+  const read = (name) => readFileSync(join(folder('app'), name), 'utf8');
+  const needed = new Set(['main.js']);
+  for (const name of needed) for (const [, file] of read(name).matchAll(/ from '\.\/([\w-]+\.js)/g)) needed.add(file);
+  const early = [...read('index.html').matchAll(/modulepreload" href="([\w-]+\.js)/g)].map(([, file]) => file);
+  assert.deepEqual(early.sort(), [...needed].sort());
+});
+
 // { name: contents } of a ZIP. The list at its end says where each file is
 function unzip(zip) {
   const files = {};
