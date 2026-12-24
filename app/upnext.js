@@ -1,15 +1,15 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
-import { $, el, niceTitle, now, say, seen, setText, settings, state, toast } from './base.js?v=16';
-import { MOST, nextLine, nextSongs, playNext } from './next.js?v=16';
-import { isListening } from './listener.js?v=16';
-import { singer } from './lyrics.js?v=16';
-import { moreSongs } from './more.js?v=16';
-import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=16';
-import { linkedSongs } from './playlist.js?v=16';
-import { card, findVideos, hasKey, isLink } from './search.js?v=16';
-import { isBy, linkedList, linkedVideo } from './titles.js?v=16';
-import { readyText } from './duet.js?v=16';
+import { $, el, niceTitle, now, say, seen, setText, settings, state, toast } from './base.js?v=17';
+import { MOST, nextLine, nextSongs, playNext } from './next.js?v=17';
+import { isListening } from './listener.js?v=17';
+import { singer } from './lyrics.js?v=17';
+import { moreSongs } from './more.js?v=17';
+import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=17';
+import { linkedSongs } from './playlist.js?v=17';
+import { card, findVideos, hasKey, isLink } from './search.js?v=17';
+import { isBy, linkedList, linkedVideo } from './titles.js?v=17';
+import { readyText } from './duet.js?v=17';
 
 export const list = nextSongs(settings);
 // What the app offers while the list is empty. It is forgotten when the page closes
@@ -190,8 +190,8 @@ export function nextComes(reason = '') {
     }
   }, 250);
   // Record, Play, the time bar, Stop, another page, typing: every click and every typed letter keeps the next song from starting.
-  // Not a look at the list
-  const acted = (e) => (e.type === 'click' && e.target.closest('#next')) || endWait();
+  // Not a look at the list, and not another layout of the big screen
+  const acted = (e) => (e.type === 'click' && e.target.closest('#next,#layoutBtn')) || endWait();
   for (const type of ['click', 'input']) addEventListener(type, acted, true);
   endWait = () => {
     clearInterval(watch);

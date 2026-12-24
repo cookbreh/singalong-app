@@ -1,8 +1,8 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=16';
-import { clock } from './player.js?v=16';
-import { drawStrip, wantTimes } from './listener.js?v=16';
-import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=16';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=17';
+import { clock } from './player.js?v=17';
+import { drawStrip, wantTimes } from './listener.js?v=17';
+import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=17';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
@@ -53,6 +53,7 @@ function draw(found, message = '') {
   const note = el('p');
   setText(note, message);
   $('lines').classList.toggle('moving', !!firstLine());
+  document.body.classList.toggle('no-lyrics', !firstLine() && !!message && !message.endsWith('…')); // the big screen puts the video in the middle
   $('lines').replaceChildren(
     ...(firstLine()
       ? lyrics.lines.map((l) =>
@@ -192,7 +193,10 @@ export function drawLyrics(songTime) {
       row.classList.toggle('past', k < i);
       row.classList.toggle('cur', k === i);
     });
-    if (now() > freeScrollUntil) $('lines').scrollTop = rows[Math.max(0, i)].offsetTop - $('lines').clientHeight * 0.36;
+    const row = rows[Math.max(0, i)];
+    const room = $('lines').clientHeight;
+    // A long line in a small room stands higher, so that all of it is seen
+    if (now() > freeScrollUntil) $('lines').scrollTop = row.offsetTop - Math.min(room * 0.36, Math.max(0, room - row.offsetHeight - 20));
   }
   // Countdown squares before singing starts again after a long break
   const next = lines.find((l, k) => k > i && l.text);

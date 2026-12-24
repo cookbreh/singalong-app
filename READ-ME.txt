@@ -42,9 +42,10 @@ Sing one after the other
 
 On a TV
   Connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac:
-  Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". Sing
-  for fun there, and record with headphones, because the microphone would
-  record the TV's sound too.
+  Screen Mirroring, Windows: Win+K). Open a song and press "Big screen".
+  "Layout" there changes the size of the video and the lyrics. Sing for fun
+  there, and record with headphones, because the microphone would record the
+  TV's sound too.
 
 Film yourself
   In Sing, tick "With video" and allow the camera. The computer's camera
