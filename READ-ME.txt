@@ -69,6 +69,7 @@ Good to know
 The app itself is in the folder "app". Each file has one job:
   main.js      connects everything        search.js   YouTube search
   player.js    plays the song             lyrics.js   finds and shows lyrics
+  titles.js    reads the video's title and picks the lyrics that fit
   recorder.js  records your voice         edit.js     sliders, playback, downloads
   sound.js     voice effects              storage.js  saves your recordings
   voice-engine.js  pitch and auto-tune    base.js     small shared helpers
