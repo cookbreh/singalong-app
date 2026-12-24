@@ -214,3 +214,10 @@ test('playNext does nothing with an empty list', async () => {
   );
   assert.equal(calls, 0);
 });
+
+test('playNext ends even if the list cannot be changed', async () => {
+  const list = { all: () => [song(1), song(2)], remove() {} };
+  let tries = 0;
+  assert.equal(await playNext(list, () => !++tries), undefined);
+  assert.equal(tries, 2);
+});

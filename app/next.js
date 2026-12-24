@@ -32,14 +32,15 @@ export const nextLine = (song) => (song.by ? song.by + ', ' : '') + niceTitle(so
 
 // Opens the next song that can play. `skipped` hears of each one that can't.
 // `open` answers true if the song plays, false if this video can't play, and nothing if it couldn't be told: then the song stays.
-// Every round ends or takes one song off the list, so this can never loop.
+// Every song is tried once at most, so this can never loop.
 export async function playNext(list, open, skipped = () => {}) {
-  for (let song; (song = list.all()[0]); skipped(song)) {
+  for (const song of list.all()) {
     const plays = await Promise.resolve(song)
       .then(open)
       .catch(() => {});
     if (plays === undefined) return;
     list.remove(song.key);
     if (plays) return song;
+    skipped(song);
   }
 }

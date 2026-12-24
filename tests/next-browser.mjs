@@ -202,6 +202,15 @@ try {
   for (const [name, act, calm = READY] of [
     ['Play', (page) => page.click('#play')],
     ['Back to start', (page) => page.click('#toStart')],
+    [
+      'typing a link for the list',
+      (page) =>
+        page
+          .click('#next summary')
+          .then(() => page.fill('#nextLink', 'https://youtu.be/'))
+          .then(() => sleep(400)),
+    ],
+    ['an arrow key on the time bar', (page) => page.focus('#seek').then(() => page.keyboard.press('ArrowLeft'))],
     ['the Song page and back', (page) => page.click('#tab-song').then(() => page.click('#tab-sing'))],
     [
       'the space key',

@@ -141,12 +141,13 @@ function wait(reason = '') {
     if (!here() || state.source.playing() || list.all()[0]?.key !== next.key) endWait();
     else if (now() > end) singNext();
   }, 250);
-  // Record, Play, the time bar, Stop, another page: every click keeps the next song from starting. Not a look at the list
-  const click = (e) => e.target.closest('#next') || endWait();
-  addEventListener('click', click, true);
+  // Record, Play, the time bar, Stop, another page, typing: every click and every typed letter keeps the next song from starting.
+  // Not a look at the list
+  const acted = (e) => (e.type === 'click' && e.target.closest('#next')) || endWait();
+  for (const type of ['click', 'input']) addEventListener(type, acted, true);
   endWait = () => {
     clearInterval(watch);
-    removeEventListener('click', click, true);
+    for (const type of ['click', 'input']) removeEventListener(type, acted, true);
     endWait = () => {};
     if (here()) say(reason || readyText(), !!reason); // else the status already says something newer
   };
