@@ -15,6 +15,8 @@ const YT_ERRORS = {
 
 let songEnded = () => {};
 export const onSongEnd = (fn) => (songEnded = fn);
+let songFailed = () => {}; // YouTube says the open video can't play
+export const onSongError = (fn) => (songFailed = fn);
 
 let api, making, yt, ytError;
 const loadApi = () =>
@@ -41,6 +43,7 @@ const makePlayer = () =>
         onError: (e) => {
           ytError = YT_ERRORS[e.data] || `YouTube reported a problem (${e.data}).`;
           say(ytError, true);
+          songFailed();
         },
         onPlaybackRateChange: (e) => {
           if (e.data === 1) return;
