@@ -218,7 +218,7 @@ export function joinDuet(secret) {
     $('join').hidden = true;
     if (link) return showStatus(); // only the microphone had stopped
     say('Connecting to the computer…');
-    link = await openLink(secret, 'phone', { onState, onSecret, onMessage, onProgress });
+    link = await openLink(secret, 'phone', { onState, onSecret, onMessage, onProgress, waits: () => state.recording });
     setInterval(() => {
       link.say({ asked: now() });
       // A phone call can take the microphone away, for a while or for good
@@ -283,6 +283,7 @@ function onMessage(news) {
   state.round = news.round;
   if (news.round) {
     camNote = null;
+    if (sending) toast('The rest of your last recording is sent after this song.');
     showPage('sing');
     beginRecording(mic);
     startVideo(mic);
