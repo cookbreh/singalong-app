@@ -233,7 +233,8 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  #screen{max-height:calc(100dvh - 426px - var(--seek,104px))} /* leaves room for what is below it */
 }
 @media(min-width:1000px) and (min-height:640px) and (max-height:760px){
- #deck{gap:20px}#controls{gap:12px}
+ #deck{gap:18px}#controls{gap:12px}
+ #controls [data-status]:empty{position:absolute} /* takes no room in Edit */
  #screen{max-height:calc(100dvh - 398px - var(--seek,100px))}
 }
 @media(max-width:999px){
