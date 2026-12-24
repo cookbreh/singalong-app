@@ -94,6 +94,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- Recording: every piece is tied to its place in the song ---------- */
 let mic, pieces, waiting;
+export const micStopped = () => mic.off(); // unplugged, or taken by a phone call
 export const recordedSeconds = () => pieces.reduce((sum, p) => sum + p.n, 0) / mic.ctx.sampleRate;
 
 function setRecording(on) {
