@@ -25,6 +25,10 @@ export const setText = (e, text) => {
   e.classList.toggle('busy', text.endsWith('…'));
 };
 
+// Moves something once, but not for people who asked their computer for less motion
+export const animate = (e, frames, duration, easing) =>
+  e.animate(frames, { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration, easing });
+
 // What is left behind when something was cut from the end of a title: "Robinja - "
 export const withoutLooseEnd = (text) => text.replace(/[\s\-–—|,+/]+$/, '').trim();
 

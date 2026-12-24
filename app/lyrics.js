@@ -1,5 +1,5 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=11';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=11';
 import { clock } from './player.js?v=11';
 import { drawStrip, wantTimes } from './listener.js?v=11';
 import { bestFirst, guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=11';
@@ -67,6 +67,7 @@ function draw(found, message = '') {
       : [note]),
   );
   $('lines').scrollTop = 0;
+  if (firstLine()) animate($('lines'), { opacity: [0, 1], transform: ['translateY(16px)', 'none'] }, 500, 'ease-out');
   focusLyrics();
   showOffset();
 }
