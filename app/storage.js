@@ -1,6 +1,6 @@
 // Recordings on this computer (IndexedDB). The sound is kept apart from the details,
 // so the list opens fast and changing a slider saves a few bytes, not the whole recording.
-import { toast } from './base.js?v=17';
+import { toast } from './base.js?v=18';
 
 let opening;
 const open = () =>
