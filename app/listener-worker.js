@@ -2,10 +2,12 @@
 // In: nothing (only download), or { sound (16 kHz, one channel), start, lines, guess }. Out: { part } from 0 to 1,
 // then { done, times }, or { error }.
 // While you sing, it listens along. In: { lines }, then again and again { sound, start, guess }. Out: { times } each time.
-import * as ort from './ort.js?v=13';
-import { BANDS, logMel } from './mel.js?v=13';
-import { loadModel } from './model.js?v=13';
-import { matchLines, readPieces } from './match.js?v=13';
+// It listens to the song itself in the same way. Then { more } says that more sound waits already, so the lines are looked for
+// later, and { last, guess } without sound asks for the times that are good enough to keep. Out: { done, times }.
+import * as ort from './ort.js?v=14';
+import { BANDS, logMel } from './mel.js?v=14';
+import { loadModel } from './model.js?v=14';
+import { matchLines, readPieces } from './match.js?v=14';
 
 const FRAMES = 8; // steps of 10 ms that the model turns into one row
 const PIECE = 300; // rows that it hears at once: 24 seconds
@@ -57,20 +59,25 @@ async function listen({ sound, start, lines, guess }) {
 }
 
 let along; // while you sing: the model, the lines, and what was heard in each row of the song so far
-async function listenAlong({ sound, start, guess }) {
+async function listenAlong({ sound, start, guess, more, last }) {
   const { session, pieces, lines, song } = along;
-  const { data, dims } = await hear(session, logMel(sound));
-  const [, rows, tokens] = dims;
-  const first = Math.max(0, Math.round(start / ROW));
-  // The model hears the ends of a piece worse, but the newest rows help to keep up. The next piece replaces them.
-  for (let r = 0; r < rows; r++) if (r >= EDGE || !song[first + r]) song[first + r] = data.slice(r * tokens, (r + 1) * tokens);
+  if (sound) {
+    const { data, dims } = await hear(session, logMel(sound));
+    const [, rows] = dims;
+    const tokens = (along.tokens = dims[2]);
+    const first = Math.max(0, Math.round(start / ROW));
+    // The model hears the ends of a piece worse, but the newest rows help to keep up. The next piece replaces them.
+    for (let r = 0; r < rows; r++) if (r >= EDGE || !song[first + r]) song[first + r] = data.slice(r * tokens, (r + 1) * tokens);
+  }
+  const { tokens } = along;
+  if (more || !tokens) return {};
   const from = song.findIndex(Boolean);
   const heard = new Float32Array((song.length - from) * tokens).fill(-20);
   for (let r = from; r < song.length; r++) {
     if (song[r]) heard.set(song[r], (r - from) * tokens);
     else heard[(r - from + 1) * tokens - 1] = 0; // nothing was recorded here: silence
   }
-  return matchLines(heard, song.length - from, pieces, lines, guess, from * ROW + EARLY, ROW, 2);
+  return matchLines(heard, song.length - from, pieces, lines, guess, from * ROW + EARLY, ROW, last ? undefined : 2);
 }
 
 onmessage = async ({ data: work }) => {
@@ -78,7 +85,7 @@ onmessage = async ({ data: work }) => {
     if (!work) {
       await loadModel((part) => postMessage({ part }));
       postMessage({ done: true });
-    } else if (along) postMessage({ times: await listenAlong(work) });
+    } else if (along) postMessage({ times: await listenAlong(work), done: work.last });
     else if (work.sound) postMessage({ done: true, times: await listen(work) });
     else {
       along = { ...(await openModel()), lines: work.lines, song: [] };

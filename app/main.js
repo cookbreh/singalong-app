@@ -1,17 +1,17 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=13';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=13';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=13';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=13';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=13';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=13';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=13';
-import { findOtherUpload, onPick } from './search.js?v=13';
-import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=13';
-import { copyHere, onShare } from './share.js?v=13';
-import { linkedSongs } from './playlist.js?v=13';
-import { linkedVideo } from './titles.js?v=13';
-import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=13';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=14';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=14';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=14';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=14';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=14';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=14';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=14';
+import { findOtherUpload, onPick } from './search.js?v=14';
+import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=14';
+import { copyHere, onShare } from './share.js?v=14';
+import { linkedSongs } from './playlist.js?v=14';
+import { linkedVideo } from './titles.js?v=14';
+import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=14';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];

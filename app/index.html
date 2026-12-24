@@ -6,33 +6,35 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="13">
+<meta name="singalong-version" content="14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=13">
-<link rel="modulepreload" href="base.js?v=13">
-<link rel="modulepreload" href="storage.js?v=13">
-<link rel="modulepreload" href="player.js?v=13">
-<link rel="modulepreload" href="recorder.js?v=13">
-<link rel="modulepreload" href="sound.js?v=13">
-<link rel="modulepreload" href="lyrics.js?v=13">
-<link rel="modulepreload" href="listener.js?v=13">
-<link rel="modulepreload" href="model.js?v=13">
-<link rel="modulepreload" href="titles.js?v=13">
-<link rel="modulepreload" href="edit.js?v=13">
-<link rel="modulepreload" href="search.js?v=13">
-<link rel="modulepreload" href="upnext.js?v=13">
-<link rel="modulepreload" href="playlist.js?v=13">
-<link rel="modulepreload" href="more.js?v=13">
-<link rel="modulepreload" href="next.js?v=13">
-<link rel="modulepreload" href="share.js?v=13">
-<link rel="modulepreload" href="duet.js?v=13">
-<link rel="modulepreload" href="link.js?v=13">
-<link rel="modulepreload" href="introduce.js?v=13">
-<link rel="modulepreload" href="schnorr.js?v=13">
-<link rel="modulepreload" href="qr.js?v=13">
+<link rel="modulepreload" href="main.js?v=14">
+<link rel="modulepreload" href="base.js?v=14">
+<link rel="modulepreload" href="storage.js?v=14">
+<link rel="modulepreload" href="player.js?v=14">
+<link rel="modulepreload" href="recorder.js?v=14">
+<link rel="modulepreload" href="sound.js?v=14">
+<link rel="modulepreload" href="lyrics.js?v=14">
+<link rel="modulepreload" href="listener.js?v=14">
+<link rel="modulepreload" href="hear.js?v=14">
+<link rel="modulepreload" href="match.js?v=14">
+<link rel="modulepreload" href="model.js?v=14">
+<link rel="modulepreload" href="titles.js?v=14">
+<link rel="modulepreload" href="edit.js?v=14">
+<link rel="modulepreload" href="search.js?v=14">
+<link rel="modulepreload" href="upnext.js?v=14">
+<link rel="modulepreload" href="playlist.js?v=14">
+<link rel="modulepreload" href="more.js?v=14">
+<link rel="modulepreload" href="next.js?v=14">
+<link rel="modulepreload" href="share.js?v=14">
+<link rel="modulepreload" href="duet.js?v=14">
+<link rel="modulepreload" href="link.js?v=14">
+<link rel="modulepreload" href="introduce.js?v=14">
+<link rel="modulepreload" href="schnorr.js?v=14">
+<link rel="modulepreload" href="qr.js?v=14">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -198,7 +200,7 @@
   <p id="keyMsg" role="status"></p>
   <small>The key stays in this browser. It allows 100 new searches a day. To turn search off, empty the field and save.</small>
   <h3>Find the line times</h3>
-  <p>Some lyrics come without line times. You can tap a few lines while the song plays, or let Singalong find the times: it listens while you sing, on this computer. That needs one download of 130 MB.</p>
+  <p>Some lyrics come without line times. You can tap a few lines while the song plays, or let Singalong find the times. In Chrome and Edge on a computer, one click below the lyrics lets it listen to the song while it plays. Everywhere it can listen while you sing. All of this happens on this computer and needs one download of 130 MB.</p>
   <button id="finderSet" type="button">Turn on</button>
   <p id="finderMsg" role="status"></p>
   <h3>Recordings on your other device</h3>
@@ -234,6 +236,7 @@
   <p>Singalong runs in your browser. It has no server, no account and no tracking of its own. If you use it as a website, GitHub delivers the page.</p>
   <h3>What stays on your computer</h3>
   <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. The songs you want to sing next are deleted after 30 days. To delete everything, clear the data of this page in your browser.</p>
+  <p>If you let Singalong listen to a song, this page hears the sound of its own tab while the song plays, to find when each line is sung. The sound is held only for a short time, until the speech model has heard it, and then thrown away. It is not kept, not sent anywhere, and never put into a recording or a download. Singalong takes only the sound, not the picture. Your browser asks you before each song, and the listening stops by itself. This works in Chrome and Edge on a computer. Recordings still hold only your voice.</p>
   <h3>What others receive</h3>
   <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. After a song it is asked for similar ones. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
   <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. After a song it also gets the names of some similar ones.</p>
@@ -257,6 +260,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=13" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=14" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

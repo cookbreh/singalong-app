@@ -1,8 +1,8 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=13';
-import { clock } from './player.js?v=13';
-import { drawStrip, wantTimes } from './listener.js?v=13';
-import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=13';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=14';
+import { clock } from './player.js?v=14';
+import { drawStrip, wantTimes } from './listener.js?v=14';
+import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=14';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
@@ -117,7 +117,8 @@ function guessedTimes() {
   guessTimes(state.source.duration());
   return lyrics.lines.map((l) => l.t + lyrics.offset);
 }
-function useTimes(marks, whileSinging) {
+// part: the song was not heard to its end, so the times count like lines you clicked, and the line finder still has work
+function useTimes(marks, whileSinging, part) {
   if (whileSinging) {
     // Rough times, only for now: they aren't kept, and the lines you tapped yourself stay
     const { marks: yours, offset } = lyrics;
@@ -129,7 +130,7 @@ function useTimes(marks, whileSinging) {
     return times;
   }
   if (isRough()) lyrics.offset = 0;
-  lyrics.found = true;
+  lyrics.found = !part;
   useMarks(marks);
 }
 function useMarks(marks) {

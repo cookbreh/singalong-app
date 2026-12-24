@@ -1,7 +1,7 @@
 // Matches known lyrics to what the speech model heard: when does each line begin?
 // The model gives, for every 80 ms, how likely each of its word pieces is. A path through the recording visits the lines
 // in order. Lines may be left out, and between them anything may be heard. The best path tells the times.
-import { plainLetters } from './base.js?v=13';
+import { median, plainLetters } from './base.js?v=14';
 
 const WORST = 10; // a piece that doesn't fit at all costs no more than this, so one wrong word doesn't spoil a line
 const LEFT_OUT = 2; // cost of leaving out a line, for each letter
@@ -153,4 +153,19 @@ export function matchLines(heard, rows, pieces, texts, guess, start, step, least
   // Another song's lyrics seem to fit here and there, but hardly any of their lines fits really well
   const expected = lines.filter(({ i }) => guess[i] >= start && guess[i] <= start + rows * step).length;
   return clear < Math.max(least, expected / 5) ? {} : times;
+}
+
+// While a song is heard for the first time, its lines are only found after they were sung. So the next lines after the last
+// found one are expected at the pace of the lines found so far. texts: all lines, found: { line: time }. Returns { line: time }.
+export function comingLines(texts, found, count = 3) {
+  const known = Object.entries(found).map(([line, time]) => [+line, time]);
+  if (known.length < 3) return {};
+  const amount = (from, to) => texts.slice(from, to).reduce((sum, text) => sum + text.length + 12, 0);
+  const paces = []; // seconds for each letter, between the last found lines
+  for (let k = Math.max(1, known.length - 8); k < known.length; k++)
+    paces.push((known[k][1] - known[k - 1][1]) / amount(known[k - 1][0], known[k][0]));
+  const [last, time] = known.at(-1);
+  const coming = {};
+  for (let line = last + 1; line <= last + count && line < texts.length; line++) coming[line] = time + amount(last, line) * median(paces);
+  return coming;
 }

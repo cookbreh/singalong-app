@@ -1,11 +1,14 @@
 // Lyrics without line times: the strip that asks for a few taps. And if you turn it on in Settings, a small speech model
-// listens to the song you sang, on this computer, and finds the times.
-import { $, animate, now, setText, state, toast, until } from './base.js?v=13';
-import { newestSound, recordedSeconds } from './recorder.js?v=13';
-import { loadSound } from './storage.js?v=13';
-import { at16k, toBuffer } from './sound.js?v=13';
-import { MODEL, deleteModel, hasModel } from './model.js?v=13';
-import { tapsNeeded } from './titles.js?v=13';
+// listens to the song you sang, or to the song itself while it plays, on this computer, and finds the times.
+import { $, animate, now, setText, state, toast, until } from './base.js?v=14';
+import { newestSound, recordedSeconds } from './recorder.js?v=14';
+import { loadSound } from './storage.js?v=14';
+import { at16k, toBuffer } from './sound.js?v=14';
+import { MODEL, deleteModel, hasModel } from './model.js?v=14';
+import { tapsNeeded } from './titles.js?v=14';
+import { clock } from './player.js?v=14';
+import { canHear as canHearTab, hearSong } from './hear.js?v=14';
+import { comingLines } from './match.js?v=14';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
@@ -20,7 +23,7 @@ let turn = 0; // goes up when the lyrics change or listening starts anew: what i
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=13', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=14', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;
@@ -41,17 +44,19 @@ function start(work, onStep) {
 /* ---------- What you see: a strip that slides in below the lyrics, its tab at the side, and a part of Settings ---------- */
 const needsTimes = () => !!wanted && !tapsNeeded(wanted).done;
 const isFile = () => state.song?.kind === 'file';
-const canHear = () => isFile() || !!state.take; // YouTube doesn't let Singalong hear the video, only your recording
+const canHear = () => isFile() || !!state.take; // your file or your recording. For the song itself, see songListening
 const SIZE = Math.round(MODEL.size / 1e7) * 10;
 export function drawStrip() {
   const { parts, waiting, done } = wanted ? tapsNeeded(wanted) : { done: true };
   const count = done || progress ? '' : `${parts - waiting.length} of ${parts}`;
   const text = 'Tap each line with a red square when it begins.';
-  setText($('finderText'), progress || text + (ready && !canHear() ? ' Or just press Record and sing.' : ''));
   setText($('finderCount'), count);
   setText($('finderTab'), `Lyrics timing ${count || progress.match(/\d+%/) || ''}`.trim());
-  setText($('finderBtn'), progress ? 'Stop' : 'Or let Singalong find the times' + (ready ? '' : ` (${SIZE} MB download)`));
-  $('finderBtn').hidden = progress ? !job : !isFile() && !(ready && state.take);
+  const song = songListening() !== 'no'; // it can listen to the song itself
+  setText($('finderText'), progress || text + (ready && !song && !canHear() ? ' Or just press Record and sing.' : ''));
+  const offer = song ? 'Or let Singalong listen to the song' : 'Or let Singalong find the times';
+  setText($('finderBtn'), progress ? 'Stop' : offer + (ready ? '' : ` (${SIZE} MB download)`));
+  $('finderBtn').hidden = progress ? !job && !endHearing : !song && !isFile() && !(ready && state.take);
   $('finder').hidden = done || tucked;
   $('finderTab').hidden = done || !tucked;
 }
@@ -148,6 +153,149 @@ export async function listenAlong() {
   start({ lines: wanted.lines.map((l) => l.text) }, next).catch(() => {});
 }
 
+/* ---------- Listening to the song itself, where the browser can pass on the sound of this tab ---------- */
+const EVERY = 12; // seconds of new sound in each piece. Shorter pieces don't follow better, and fewer lines get a sure time (measured)
+const BEHIND = 5; // so many pieces may wait for a slow computer
+let endHearing = null; // ends the listening to the song with a reason, while it runs
+// Can a click start it? 'no': not in this browser, not for this song or not now. 'download': the model is missing. Or 'ready'.
+// Never while a recording plays along: its voice would be heard too.
+const songListening = () =>
+  !canHearTab || !needsTimes() || state.song?.kind !== 'yt' || state.recording || state.voices.length ? 'no' : ready ? 'ready' : 'download';
+const stopListening = () => endHearing?.('stopped');
+export const isListening = () => !!endHearing; // the next song waits until the times are kept (see upnext.js)
+
+// Call this right after a click: the browser asks whether this tab may be shared, then the song plays from its start, the model
+// hears it piece by piece and the lyrics begin to follow. Each piece of sound goes to the worker and is gone once the model heard it.
+// It ends when the song ends, and before that with stopListening(), on another page or song, when a recording begins,
+// when the browser ends the sharing, or when the computer is much too slow. What was heard until then gives the times that are kept.
+// tell({ state, found, lines }) is called at every change: 'waiting' (the song doesn't run), 'listening', 'silent' (no sound
+// arrives), 'finishing'. Returns { why, found, lines, whole, error }: so many lines got a time for sure, and `whole` says
+// that the song was heard to its end or to its last line, so the lyrics count as found. Otherwise the times count like lines
+// you clicked. why: ended, stopped, left, record, browser, slow, other (nothing is kept: other lyrics are shown now), error.
+async function listenToSong(tell) {
+  if (songListening() !== 'ready' || endHearing) return { why: 'error', error: "Singalong can't listen to the song now." };
+  const lyrics = wanted;
+  const lines = lyrics.lines.length;
+  const mine = ++turn;
+  const waiting = []; // pieces of sound that the model has not heard yet
+  let busy = true; // the worker is getting ready, or hears a piece
+  let why = '';
+  let error = '';
+  let times, hearing, worker;
+  const heard = new Set(); // the seconds of the song that were heard
+  let found = 0; // lines with a time so far
+  const feed = () => {
+    if (busy || !waiting.length) return;
+    busy = true;
+    worker.send({ ...waiting.shift(), guess: times, more: waiting.length > 0 });
+  };
+  const onSound = ({ start, sound, lead }) => {
+    const end = start + sound.length / 16000;
+    if (hearing.level() > 0.001) for (let t = Math.ceil(start + lead); t < end; t++) heard.add(t);
+    waiting.push({ start, sound });
+    feed();
+  };
+  endHearing = (reason) => (why ||= reason);
+  const over = (result) => {
+    hearing?.stop();
+    waiting.length = 0;
+    endHearing = null;
+    if (job && job === worker) job.stop();
+    return { why, found: 0, lines, whole: false, error, ...result };
+  };
+  const asked = hearSong(onSound, () => endHearing?.('browser'), { every: EVERY });
+  try {
+    await Promise.race([asked, until(() => why || mine !== turn, Infinity)]); // you can stop before the browser has an answer
+    if (why || mine !== turn) {
+      asked.then((late) => late.stop()).catch(() => {});
+      return over({ why: why || 'other' });
+    }
+    hearing = await asked;
+  } catch (e) {
+    return over({ why: 'error', error: e.message });
+  }
+  if (mine !== turn || songListening() !== 'ready') return over({ why: mine !== turn ? 'other' : 'left' });
+  try {
+    times = guess();
+    const texts = lyrics.lines.map((l) => l.text);
+    const search = start({ lines: texts }, ({ times: rough }) => {
+      if (mine === turn && Object.keys(rough).length) {
+        times = use({ ...rough, ...comingLines(texts, rough) }, true); // the song is further already than the last line that was found
+        found = Object.keys(rough).length;
+      }
+      busy = false;
+      feed();
+    }).catch((e) => void (error = e?.message || 'The line finder was stopped.'));
+    worker = job;
+    const { source } = state;
+    source.seek(0);
+    source.play();
+
+    let begun = false; // the song has run
+    let loud = now(); // the last moment with sound, or without the song running
+    let told = '';
+    const follow = () => {
+      begun ||= clock.running;
+      if (!clock.running || hearing.level() > 0.001) loud = now();
+      const reasons = {
+        other: mine !== turn,
+        error,
+        left: state.view !== 'sing' || state.voices.length || document.body.classList.contains('big'), // the big screen shows no Stop
+        record: state.recording,
+        slow: waiting.length > BEHIND,
+        ended: begun && !clock.running && source.time() > source.duration() - 1,
+      };
+      why ||= Object.keys(reasons).find((reason) => reasons[reason]) || '';
+      const news = { state: why ? 'finishing' : !clock.running ? 'waiting' : now() > loud + 5 ? 'silent' : 'listening', found, lines };
+      const text = JSON.stringify(news);
+      if (text !== told && why !== 'other') tell(news);
+      told = text;
+      return why;
+    };
+    await until(follow, Infinity);
+    if (why === 'ended') await until(() => mine !== turn, 300); // the last piece is on its way
+    // Nothing more is heard. What waits is still listened to, then all of it is matched once, as strictly as a whole recording.
+    hearing.stop();
+    await until(() => error || mine !== turn || (!busy && !waiting.length), Infinity);
+    if (mine !== turn) return over({ why: 'other' });
+    if (!error) worker.send({ last: true, guess: guess() });
+    const sure = await search;
+    if (mine !== turn) return over({ why: 'other' });
+    if (error) return over({ why: 'error' });
+    found = Object.keys(sure).length;
+    const whole = found > 0 && heard.size > 0.9 * (sure[lines - 1] ?? source.duration());
+    if (found) use(sure, false, !whole);
+    const result = over({ found, whole });
+    if (state.recording) listenAlong(); // the rest of the lyrics follows your voice
+    return result;
+  } catch (e) {
+    return over({ why: 'error', error: e.message });
+  }
+}
+
+// The click on the strip: says what happens while the song is heard, and what came of it
+const HEARING = {
+  waiting: () => 'Waiting for the song to play…',
+  listening: ({ found, lines }) => `Listening, ${found} of ${lines} lines found. The lyrics are rough until the end.`,
+  silent: () => 'Singalong hears nothing. Turn up the music in the video.',
+  finishing: () => 'Finding the line times…',
+};
+async function listenToSongNow() {
+  const listening = listenToSong((news) => show(HEARING[news.state](news)));
+  show('Your browser asks now. Press "Allow", and the song plays from the start.');
+  const { why, found, lines, whole, error } = await listening;
+  if (why === 'other') return;
+  show('');
+  if (why === 'error') toast(error);
+  else if (whole && found < (lines * 2) / 3)
+    toast(
+      `${found} of ${lines} lines were found. The others are estimated. When the song plays again, tap a line that comes at the wrong time.`,
+    );
+  else if (whole) toast('The line times were found. The lyrics follow the song now.');
+  else if (found) toast(`${found} of ${lines} lines have their time now.`);
+  else if (why === 'ended' || why === 'slow') toast("The line times couldn't be found. Tap the lines instead.");
+}
+
 // lyrics.js calls this when other lyrics appear, main.js when there is a new recording
 export function wantTimes(lyrics, guessTimes, useTimes) {
   turn++;
@@ -170,7 +318,11 @@ $('finderTab').onclick = () => {
   tucked = false;
   drawStrip();
 };
-$('finderBtn').onclick = () => (progress ? job?.stop() : ready ? listen() : turnOn());
+$('finderBtn').onclick = () => {
+  if (progress) return endHearing ? stopListening() : job?.stop();
+  if (!ready) return turnOn();
+  return songListening() === 'ready' ? listenToSongNow() : listen();
+};
 $('finderSet').onclick = async () => {
   if (job?.loading) return job.stop();
   if (!ready) return turnOn();
