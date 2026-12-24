@@ -7,29 +7,39 @@ const TITLES = 15; // asked at once
 const LYRICS = 3; // asked at once: once or twice, and up to four times if no song has any
 const PATIENCE = 3000; // ms. YouTube answers within 1.5 seconds, or not at all
 
-let mix = []; // the videos after the song it was made for, and that song itself first
-const known = new Map(); // what was asked about them already: a song, or nothing if it can't play here
+const known = new Map(); // what was asked about videos already: a song, or nothing if it can't play here
+let mix = []; // videos to choose from. It serves for all songs that come from it
+let from; // the list that it began with
 
-// The list in the song's link, or else YouTube's mix. It serves for all songs that come from it
-async function mixOf({ key, list }, place) {
-  for (const name of [list, 'RD' + key]) {
-    const ids = (name && (await videosIn(name, place, PATIENCE).catch(() => null))) || [];
-    const at = ids.indexOf(key) + 1;
-    if (ids.length > 1) return [key, ...ids.slice(at), ...ids.slice(0, at)];
-  }
-  return [];
-}
+const listOf = (name, place) => videosIn(name, place, PATIENCE).catch(() => []);
 const same = (a, b) => isSameSong(a.title, b) || isSameSong(b.title, a);
 
-// The best ones of the next videos: first the same singer, and songs with lyrics.
+// The next songs of the mix that can play here, each only once
+async function songsOf(ids, besides) {
+  const next = ids.filter((id) => known.get(id) !== null && !besides.some(({ key }) => key === id)).slice(0, TITLES);
+  await Promise.all(next.map(async (id) => known.has(id) || known.set(id, await songOf(id).catch(() => null))));
+  const songs = [];
+  for (const s of next.map((id) => known.get(id))) if (s?.author && ![...besides, ...songs].some((other) => same(s, other))) songs.push(s);
+  return songs;
+}
+
+// The best ones for after this song: first the same singer, and songs with lyrics.
+// They come from the list in the song's link, if it has one, or else from YouTube's mix for the song.
 // besides: songs that aren't wanted. place: where YouTube's player may be seen for a second
 export async function moreSongs(song, besides, count, place) {
   const name = singer();
-  if (!mix.includes(song.key)) mix = await mixOf(song, place);
-  const ids = mix.filter((id) => ![song, ...besides].some((s) => s.key === id)).slice(0, TITLES);
-  await Promise.all(ids.map(async (id) => known.has(id) || known.set(id, await songOf(id).catch(() => null))));
-  const songs = [];
-  for (const s of ids.map((id) => known.get(id))) if (s && ![song, ...besides, ...songs].some((other) => same(s, other))) songs.push(s);
+  const { key, list } = song;
+  if (!mix.includes(key) || (list && list !== from)) {
+    const ids = list ? await listOf(list, place) : [];
+    const at = ids.indexOf(key) + 1;
+    mix = [key, ...ids.slice(at), ...ids.slice(0, at)];
+    from = list;
+  }
+  let songs = await songsOf(mix, [song, ...besides]);
+  if (songs.length < count) {
+    mix = [...new Set([...mix, ...(await listOf('RD' + key, place))])];
+    songs = await songsOf(mix, [song, ...besides]);
+  }
   songs.sort((a, b) => isBy(b, name) - isBy(a, name));
   const good = () => songs.filter((s) => s.lyrics);
   for (let i = 0; good().length < count && i < (good().length ? 2 : 4) * LYRICS; i += LYRICS)

@@ -1,7 +1,18 @@
 // Run in this folder's parent: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessSong, linkedList, linkedVideo, isOfSong, isSameSong, parseLyrics, pickLyrics, searchesFor } from '../app/titles.js';
+import {
+  guessSong,
+  isBy,
+  linkedList,
+  linkedVideo,
+  listOfVideo,
+  isOfSong,
+  isSameSong,
+  parseLyrics,
+  pickLyrics,
+  searchesFor,
+} from '../app/titles.js';
 
 const video = (title, author = 'Croatia Records') => ({ title, author });
 // An answer of lrclib.net, as lyrics.js passes it on. difference: seconds longer than the video.
@@ -139,4 +150,22 @@ test('with another singer it shows only the text, and nothing if several songs h
   assert.equal(pickLyrics(ours(-15), video('Lijepa li si')).timed, true);
   assert.equal(pickLyrics(ours(-90), video('Lijepa li si')), null);
   assert.equal(pickLyrics(ours(0), video('Lijepa')), null);
+});
+
+test('songs to sing after a song: the same singer is found, and the list in the link', () => {
+  const channel = { title: 'Mrtvo more', author: 'Svetlana Ceca Raznatović' };
+  assert.ok(isBy(channel, 'Ceca'));
+  assert.ok(isBy(video('Baja Mali Knindza - Oras (LIVE)'), 'Baja Mali Knindža'));
+  assert.ok(!isBy(video('BRESKVICA - SREĆAN PUT', 'TOXIC MUSIC'), 'Voyage x Breskvica'));
+  assert.ok(!isBy(video('Tamo daleko'), '')); // nobody is named
+  assert.equal(listOfVideo('https://youtu.be/dQw4w9WgXcQ?list=PL123'), 'PL123');
+  assert.equal(listOfVideo('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1'), 'RDdQw4w9WgXcQ');
+  assert.equal(listOfVideo('https://youtu.be/dQw4w9WgXcQ'), undefined);
+});
+
+test('a singer who is named twice', () => {
+  const { artist, track } = guessSong(
+    video('The Beatles - The Beatles - Hey Jude (Official Music Video) [Remastered 2015]', 'TheBeatlesVEVO'),
+  );
+  assert.deepEqual([artist, track], ['The Beatles', 'Hey Jude']);
 });

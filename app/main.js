@@ -377,7 +377,7 @@ function recordingStatus() {
 setInterval(() => {
   const playing = !!state.song && state.source.playing();
   if (state.source !== sources.pc) keepAwake(askingForMic || state.recording || (playing && state.view === 'sing'));
-  if (playing) $('more').hidden = true; // or a small screen shows it instead of the player
+  document.body.classList.toggle('playing', playing);
   if (!state.song || state.view === 'song') return;
   const time = clock.time();
   const length = state.source.duration();
