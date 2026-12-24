@@ -8,7 +8,10 @@
 (() => {
   const ERRORS = { blocked: 150, removed: 100 };
   const lengthOf = (id) => (id.startsWith('long') ? 300 : 3);
-  const ENDED = 0, PLAYING = 1, PAUSED = 2, CUED = 5;
+  const ENDED = 0,
+    PLAYING = 1,
+    PAUSED = 2,
+    CUED = 5;
 
   class Player {
     constructor(box, { events = {} }) {
@@ -18,6 +21,7 @@
       this.from = 0; // the song's time when it last started or stopped
       this.since = 0; // the real time of that start
       this.volume = 100;
+      this.opened = []; // every id that was asked for, for tests
       // A box of the player's size, where YouTube's iframe would be
       this.box = Object.assign(document.createElement('div'), { id: 'standIn' });
       this.box.style.cssText = 'width:100%;height:100%;min-height:200px;display:grid;place-items:center;background:#333;color:#eee';
@@ -41,6 +45,7 @@
       this.state = -1; // the video before stops
       this.id = id;
       this.from = 0;
+      this.opened.push(id);
       const code = ERRORS[Object.keys(ERRORS).find((start) => id.startsWith(start))];
       if (code) return this.fail(code);
       setTimeout(() => this.id === id && this.set(CUED), 100);

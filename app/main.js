@@ -7,6 +7,7 @@ import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyric
 import { listenAlong, newRecording } from './listener.js?v=10';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=10';
 import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=10';
+import { onOpen, songOver } from './upnext.js?v=10';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=10';
 
 /* ---------- The three steps ---------- */
@@ -96,6 +97,7 @@ async function openLink(id) {
   openSong(song);
 }
 onPick({ song: openSong, link: openLink });
+onOpen(openSong);
 
 /* ---------- A song or a duet in the address ---------- */
 // "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" is in the QR code for the phone.
@@ -198,7 +200,7 @@ onPhoneVoice(async (result, { round, song }) => {
   listChanged();
   say('Both voices play together. Volume and timing change one voice, the rest changes both.');
 });
-onSongEnd(() => (state.recording ? stopRecording() : showMore()));
+onSongEnd(() => (state.recording ? stopRecording() : songOver()));
 
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first

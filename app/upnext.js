@@ -1,8 +1,10 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
-import { $, el, niceTitle, settings } from './base.js?v=10';
-import { nextLine, nextSongs } from './next.js?v=10';
-import { OWNER_BLOCKS } from './player.js?v=10';
-import { card, findVideos, hasKey, isLink, linkedVideo } from './search.js?v=10';
+// When a song is over and nobody records, the next one starts by itself.
+import { $, el, niceTitle, say, settings, state, toast } from './base.js?v=10';
+import { nextLine, nextSongs, playNext } from './next.js?v=10';
+import { onSongError, OWNER_BLOCKS } from './player.js?v=10';
+import { card, findVideos, hasKey, isLink, linkedVideo, showMore } from './search.js?v=10';
+import { readyText } from './duet.js?v=10';
 
 export const list = nextSongs(settings);
 const seen = (e) => e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // on a small screen it may be below the edge
@@ -93,3 +95,47 @@ $('nextLine').closest('details').ontoggle = (e) => {
 };
 addEventListener('storage', drawNext); // another tab changed the list
 drawNext();
+
+/* ---------- The next song starts by itself ---------- */
+const WAIT = window.nextWait ?? 8000; // ms in which "Stop" keeps the next song from starting. Tests make it shorter
+let open, timer, busy;
+export const onOpen = (fn) => (open = fn); // main.js opens the songs
+
+async function plays({ by, ...song }) {
+  drawNext();
+  await open(song);
+  if (state.song === song) state.source.play();
+  return state.song === song || state.view !== 'song'; // else it couldn't be opened, and the Song page says why
+}
+async function singNext() {
+  clearTimeout(timer);
+  if (busy || state.recording) return;
+  busy = true;
+  await playNext(list, plays, (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`));
+  busy = false;
+  drawNext();
+}
+$('nextNow').onclick = $('nextStart').onclick = singNext;
+
+// Says what comes next and starts it after a few seconds, if nobody does anything else meanwhile.
+// reason: why the open song can't play. Answers false if nothing comes next.
+function wait(reason = '') {
+  const { song } = state;
+  const [next] = list.all();
+  if (state.view !== 'sing' || state.recording || !next) return false;
+  clearTimeout(timer); // never two at once
+  const calm = () => say(reason || readyText(), !!reason);
+  const stop = () => {
+    clearTimeout(timer);
+    calm();
+    $('nextNow').focus(); // the button that had the focus is gone
+  };
+  say(`${reason} Next: ${nextLine(next)}. It starts in a few seconds.`.trim(), false, { textContent: 'Stop', onclick: stop });
+  timer = setTimeout(() => {
+    if (state.song !== song || state.view !== 'sing' || state.recording) return;
+    state.source.playing() ? calm() : singNext(); // if someone pressed Play again, nothing starts
+  }, WAIT);
+  return true;
+}
+export const songOver = () => wait() || showMore();
+onSongError((reason) => state.song && wait(reason));

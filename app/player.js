@@ -43,7 +43,7 @@ const makePlayer = () =>
         onError: (e) => {
           ytError = YT_ERRORS[e.data] || `YouTube reported a problem (${e.data}).`;
           say(ytError, true);
-          songFailed();
+          songFailed(ytError);
         },
         onPlaybackRateChange: (e) => {
           if (e.data === 1) return;
