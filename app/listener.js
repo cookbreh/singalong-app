@@ -276,7 +276,7 @@ async function listenToSong(tell) {
 // The click on the strip: says what happens while the song is heard, and what came of it
 const HEARING = {
   waiting: () => 'Waiting for the song to play…',
-  listening: ({ found, lines }) => `Listening to the song. ${found} of ${lines} lines found.`,
+  listening: ({ found, lines }) => `Listening to the song. ${found} of ${lines} lines found. The lyrics follow roughly until it ends.`,
   silent: () => 'Singalong hears nothing. Turn up the music in the video.',
   finishing: () => 'Finding the line times…',
 };
@@ -287,6 +287,8 @@ async function listenToSongNow() {
   if (why === 'other') return;
   show('');
   if (why === 'error') toast(error);
+  else if (whole && found < (lines * 2) / 3)
+    toast(`${found} of ${lines} lines were found. The others are estimated. When the song plays again, tap a line that comes at the wrong time.`);
   else if (whole) toast('The line times were found. The lyrics follow the song now.');
   else if (found) toast(`${found} of ${lines} lines have their time now.`);
   else if (why === 'ended' || why === 'slow') toast("The line times couldn't be found. Tap the lines instead.");
