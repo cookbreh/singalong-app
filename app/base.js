@@ -22,9 +22,12 @@ export const setText = (e, text) => {
   if (e.textContent !== text) e.textContent = text;
 };
 
+// What is left behind when something was cut from the end of a title: "Robinja - "
+export const withoutLooseEnd = (text) => text.replace(/[\s\-–—|,+/]+$/, '').trim();
+
 // "Queen – Bohemian Rhapsody (Official Video)" is shown as "Queen – Bohemian Rhapsody"
 export const niceTitle = (title) =>
-  title.replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|remaster(ed)?|hd|hq|4k|mv)\b[^)\]]*[)\]]/gi, '').trim() || title;
+  withoutLooseEnd(title.replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|remaster(ed)?|hd|hq|4k|mv)\b[^)\]]*[)\]]/gi, '')) || title;
 
 export const state = {
   view: 'song', // the open step: song, sing or edit

@@ -5,7 +5,7 @@ import { clock, onSongEnd, sources } from './player.js';
 import { beginRecording, endRecording, openMic, recordedSeconds } from './recorder.js';
 import { drawLyrics, focusLyrics, loadLyrics } from './lyrics.js';
 import { drawWave, musicVolume, newRecordingFx, openEdit, selectTake, stopVoice, syncVoice } from './edit.js';
-import { onPick } from './search.js';
+import { onPick, showMore } from './search.js';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -38,6 +38,7 @@ async function openSong(song, file) {
   if (state.song) state.source.pause();
   state.song = null;
   selectTake(null);
+  $('more').hidden = true;
   show('sing');
   updateButtons();
   say('Loading…');
@@ -135,6 +136,7 @@ async function stopRecording() {
   selectTake(take, pcm);
   updateButtons();
   show('edit');
+  if (clock.last > state.source.duration() * 0.85) showMore(); // sung to the end, or almost
   if (loudest < 0.01) say('Your microphone was almost silent. Choose another one, or check it under Microphone, and try again.', true);
   else say('');
   try {
@@ -144,7 +146,7 @@ async function stopRecording() {
     toast("This recording couldn't be saved on this computer. Download it before you close the page.");
   }
 }
-onSongEnd(stopRecording);
+onSongEnd(() => (state.recording ? stopRecording() : showMore()));
 
 /* ---------- The list of recordings ---------- */
 let takes = [];

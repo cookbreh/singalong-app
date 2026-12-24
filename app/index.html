@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
-<meta name="singalong-version" content="3">
+<meta name="singalong-version" content="4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -22,6 +22,7 @@
     <button id="tab-song" type="button">Song</button>
     <button id="tab-sing" type="button" disabled>Sing</button>
     <button id="tab-edit" type="button" disabled>Edit</button>
+    <button id="setBtn" type="button">Settings</button>
   </nav>
   <p id="fileNotice" hidden>This page was opened directly, so YouTube and the microphone won't work. Close it and double-click <b>start-windows.bat</b> or <b>start-mac.command</b> instead.</p>
 
@@ -29,11 +30,12 @@
     <section id="v-song">
       <form id="loadForm">
         <label for="link">What do you want to sing?</label>
-        <div id="ask"><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="Search a song on YouTube" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"><button class="solid">Search</button></div>
-        <ul id="suggest" role="listbox" aria-label="Songs on YouTube" hidden></ul>
+        <div id="ask"><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"><button id="go" class="solid">Continue</button></div>
+        <ul id="suggest" class="songs" role="listbox" aria-label="Songs on YouTube" hidden></ul>
       </form>
-      <p class="hint">Can't find it? Paste a YouTube link into the same field.</p>
-      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="resume" class="text" type="button" hidden></button></div>
+      <p class="hint with-key">Can't find it? Paste a YouTube link into the same field.</p>
+      <p class="hint no-key">Find your song on <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a>, copy its link and paste it here.</p>
+      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button></div>
       <p data-status role="status"></p>
       <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
     </section>
@@ -53,6 +55,7 @@
         <p data-status role="status"></p>
         <button id="micBtn" class="text sing" type="button">Microphone</button>
       </div>
+      <div id="more" hidden><h2 id="moreTitle"></h2><ul id="moreSongs" class="songs"></ul></div>
     </section>
 
     <section id="v-sing" aria-label="Lyrics">
@@ -83,18 +86,29 @@
   <button id="micTest" type="button">Test</button>
 </dialog>
 
-<dialog id="keyDlg" aria-labelledby="keyH">
-  <form method="dialog"><h2 id="keyH">Turn on YouTube search</h2><button class="text">Close</button></form>
-  <p>YouTube asks every app for a key. It is free, needs no payment card and takes about five minutes, once.</p>
-  <ol>
-    <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, sign in with Google, create a project if asked, and press <b>Enable</b>.</li>
-    <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, press <b>Create credentials</b> and choose <b>API key</b>.</li>
-    <li>So nobody else can use your key, open it and choose <b>Websites</b> with <b data-origin></b> and, under API restrictions, <b>YouTube Data API v3</b>.</li>
-    <li>Copy the key and paste it here.</li>
-  </ol>
-  <form id="keyForm"><label for="ytKey" class="sr">Your key</label><input id="ytKey" type="text" autocomplete="off" spellcheck="false" placeholder="Your key"><button class="solid">Save</button></form>
+<dialog id="setDlg" class="side" closedby="any" aria-labelledby="setH">
+  <form method="dialog"><h2 id="setH">Settings</h2><button class="text">Close</button></form>
+  <h3>Search songs by name</h3>
+  <p>With a free key from Google, songs with title and picture appear while you type, and after a song you see more from the same singer. Without it, you paste YouTube links.</p>
+  <button id="keyHelp" type="button">How to get the key</button>
+  <form id="keyForm"><label for="ytKey" class="sr">Your key</label><input id="ytKey" type="text" autocomplete="off" spellcheck="false" placeholder="Paste your key"><button class="solid">Save</button></form>
   <p id="keyMsg" role="status"></p>
-  <small>The key stays in this browser. It allows 100 new searches a day.</small>
+  <small>The key stays in this browser. It allows 100 new searches a day. To turn search off, empty the field and save.</small>
+</dialog>
+
+<dialog id="keyDlg" aria-labelledby="keyH">
+  <form method="dialog"><h2 id="keyH">Get your free key</h2><button class="text">Close</button></form>
+  <p>You need a Google account and about five minutes. It costs nothing and you do this only once.</p>
+  <ol>
+    <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">this Google page</a> and sign in. If Google asks for a project, create one. Any name is fine.</li>
+    <li>Press the blue <b>Enable</b> button.</li>
+    <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">the Credentials page</a>. Press <b>Create credentials</b>, then <b>API key</b>.</li>
+    <li>Copy the key, come back here and paste it in Settings.</li>
+  </ol>
+  <details><summary>Make the key safer (optional)</summary>
+    <p>Open the key on the Credentials page. Choose <b>Websites</b> and add <b id="website"></b>. Under API restrictions, choose <b>YouTube Data API v3</b>. Then the key is useless to anyone else.</p>
+  </details>
+  <form method="dialog"><button class="solid">I have my key</button></form>
 </dialog>
 
 <dialog id="lyrDlg" aria-labelledby="lyrH">
@@ -103,13 +117,13 @@
   <p id="lyrMsg" role="status"></p>
   <div id="lyrList"></div>
   <details><summary>Paste your own</summary>
-    <label for="lyrText">Lines with times like [01:23.40] move with the song.</label>
+    <label for="lyrText">Lines with times like [01:23.40] follow the song exactly. Without times they scroll steadily.</label>
     <textarea id="lyrText" rows="7"></textarea>
     <button id="lyrUse" type="button">Use these lyrics</button>
   </details>
 </dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

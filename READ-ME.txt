@@ -8,15 +8,17 @@ Start it
   Keep the small black window open while you sing.
 
 Sing
-  1. Song: type a song and pick one of the suggestions, or paste a
-     YouTube link. The first time, press "Turn on" and follow the steps:
-     YouTube wants a free key for its search.
+  1. Song: paste a YouTube link. To search songs by name instead, open
+     "Settings" and add a free key from Google. The steps are shown there.
+     With the key you also see more from the same singer after a song.
   2. Sing: put on headphones (with a cable is best), press "Record",
      allow the microphone, and sing. Press "Stop" when you are done.
   3. Edit: opens by itself. Press "Listen" and change your voice.
 
 If your voice is a little late or early, move "Timing" in Edit.
 If the lyrics are late or early, use - and + below them.
+Some songs have no line times. Their lyrics scroll steadily: click a line
+when it is sung, and the rest follows better. A few clicks are enough.
 
 Good to know
   With YouTube you can download only your voice, not the music.
