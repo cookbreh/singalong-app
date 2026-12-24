@@ -1,7 +1,7 @@
 // The Edit step: plays your voice, alone or on top of the song, changes it and saves it as a file.
-import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=12';
-import { clock, sources } from './player.js?v=12';
-import { loadSound, saveDetails } from './storage.js?v=12';
+import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=13';
+import { clock, sources } from './player.js?v=13';
+import { loadSound, saveDetails } from './storage.js?v=13';
 import {
   FX_DELAY,
   NO_FX,
@@ -12,7 +12,7 @@ import {
   effectChain,
   needsCalculating,
   toBuffer,
-} from './sound.js?v=12';
+} from './sound.js?v=13';
 
 let fx = { ...NO_FX, ...settings.get('fx', {}) };
 const MUSIC = 70; // how loud the song is where no slider changes it
