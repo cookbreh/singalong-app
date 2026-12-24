@@ -143,7 +143,7 @@ let worker,
   workerTake,
   lastJob = 0;
 const jobs = new Map();
-export async function changedVoice(take, pcm, fx) {
+export function changedVoice(take, pcm, fx) {
   if (!needsCalculating(fx)) return pcm;
   if (!worker) {
     worker = new Worker('voice-engine.js?v=10');

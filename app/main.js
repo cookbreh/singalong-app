@@ -1,6 +1,6 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=10';
-import { deleteFile, deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake } from './storage.js?v=10';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=10';
 import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=10';
 import { beginRecording, endRecording, maySleep, openMic, recordedSeconds, stayAwake } from './recorder.js?v=10';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=10';
@@ -35,6 +35,7 @@ function updateButtons() {
 
 /* ---------- Opening a song ---------- */
 let lastOpened = 0;
+let openFile; // the song, if it is an audio file. It is saved with the first recording
 async function openSong(song, file) {
   const turn = ++lastOpened;
   const outdated = () => turn !== lastOpened; // another song was chosen meanwhile
@@ -69,6 +70,7 @@ async function openSong(song, file) {
     return e.message === OWNER_BLOCKS ? findOtherUpload(song) : say(e.message, true);
   }
   state.song = song;
+  openFile = file;
   state.source.volume(musicVolume());
   selectTake(takes.find((t) => t.song.key === song.key) || null);
   if (song.kind === 'yt') settings.set('last', song);
@@ -123,14 +125,11 @@ function openAddress() {
 }
 addEventListener('hashchange', openAddress);
 
-$('songFile').onchange = async () => {
+$('songFile').onchange = () => {
   const [file] = $('songFile').files;
   if (!file) return;
   $('songFile').value = '';
-  const song = { kind: 'file', key: `file:${file.name}:${file.size}`, title: file.name.replace(/\.[^.]+$/, ''), author: '' };
-  await openSong(song, file);
-  if (state.song !== song) return;
-  saveFile(song.key, file).catch(() => toast("The song file couldn't be saved, so you'll need to choose it again next time."));
+  openSong({ kind: 'file', key: `file:${file.name}:${file.size}`, title: file.name.replace(/\.[^.]+$/, ''), author: '' }, file);
 };
 
 /* ---------- Recording ---------- */
@@ -157,7 +156,7 @@ async function record() {
   source.play();
   updateButtons();
 }
-async function stopRecording() {
+function stopRecording() {
   if (!state.recording) return;
   maySleep();
   state.source.pause();
@@ -170,6 +169,8 @@ async function stopRecording() {
   }
   const { pcm, loudest } = result;
   const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id });
+  if (openFile)
+    saveFile(take.song.key, openFile).catch(() => toast("The song file couldn't be saved, so you'll need to choose it again next time."));
   selectTake(take, pcm);
   updateButtons();
   show('edit');
@@ -221,7 +222,13 @@ function drawLibrary() {
             textContent: `${date(take.made)}, ${mmss(take.length)}${partnerOf(take) ? ', duet' : ''}${take.sameRoom ? ', phone' : ''}`,
           }),
         ),
-        el('button', { type: 'button', className: 'text', textContent: 'Delete', onclick: () => remove(take) }),
+        el('button', {
+          type: 'button',
+          className: 'text',
+          textContent: 'Delete',
+          ariaLabel: `Delete ${niceTitle(take.song.title)}, ${date(take.made)}`,
+          onclick: () => remove(take),
+        }),
       ),
     ),
   );
@@ -255,12 +262,8 @@ function remove(take) {
       if (state.song?.key === key && !state.take) selectTake(take);
       listChanged();
     },
-    lapse: () => throwAway(take),
+    lapse: () => deleteTake(take.id),
   });
-}
-function throwAway({ id, song: { key, kind } }) {
-  deleteTake(id);
-  if (kind === 'file' && state.song?.key !== key && !takes.some((t) => t.song.key === key)) deleteFile(key);
 }
 
 /* ---------- Buttons and keys ---------- */
@@ -358,7 +361,8 @@ loadTakes()
   .then((list) => {
     takes = list.filter((t) => !t.deleted).sort((a, b) => b.made - a.made);
     drawLibrary();
-    list.filter((t) => t.deleted).forEach(throwAway);
+    for (const { id } of list.filter((t) => t.deleted)) deleteTake(id);
+    sweepFiles(takes);
   })
   .catch(() => toast("This browser window doesn't keep recordings. Download them before you close it."))
   .then(() => location.hash && openAddress());

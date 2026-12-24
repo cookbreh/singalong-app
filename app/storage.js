@@ -46,7 +46,7 @@ async function run(stores, mode, work) {
 
 export const loadTakes = () => run(['takes'], 'readonly', (s) => s('takes').getAll());
 const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
-export const loadSound = async (id) => unsaved.get(id) ?? run(['sound'], 'readonly', (s) => s('sound').get(id));
+export const loadSound = (id) => unsaved.get(id) ?? run(['sound'], 'readonly', (s) => s('sound').get(id));
 export const saveDetails = (take) => run(['takes'], 'readwrite', (s) => s('takes').put(take));
 export const saveTake = (take, pcm) =>
   run(['takes', 'sound'], 'readwrite', (s) => {
@@ -65,4 +65,9 @@ export function deleteTake(id) {
 }
 export const loadFile = (key) => run(['files'], 'readonly', (s) => s('files').get(key));
 export const saveFile = (key, file) => run(['files'], 'readwrite', (s) => s('files').put(file, key));
-export const deleteFile = (key) => run(['files'], 'readwrite', (s) => s('files').delete(key));
+// A song file stays only as long as there is a recording of it
+export async function sweepFiles(takes) {
+  const saved = await run(['files'], 'readonly', (s) => s('files').getAllKeys());
+  const unused = saved.filter((key) => !takes.some((t) => t.song.key === key));
+  return run(['files'], 'readwrite', (s) => unused.forEach((key) => s('files').delete(key)));
+}
