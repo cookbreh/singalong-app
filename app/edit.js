@@ -170,22 +170,22 @@ const decibel = (v) => signed(v, 'dB');
 // name, label, lowest, highest, step, how to show the value
 const MAIN = [
   ['vol', 'Voice', 0, 200, 5, always],
-  ['music', 'Music', 0, 100, 5, always],
   ['shift', 'Timing', -1500, 1500, 10, (v) => (v ? `${Math.abs(v)} ms ${v < 0 ? 'earlier' : 'later'}` : 'as sung')],
-  ['tune', 'Auto-tune', 0, 100, 5, percent],
-  ['pitch', 'Pitch', -12, 12, 1, (v) => signed(v, Math.abs(v) === 1 ? 'step' : 'steps')],
+]; // always on the screen
+const MORE = [
+  ['music', 'Music', 0, 100, 5, always],
   ['reverb', 'Reverb', 0, 100, 5, percent],
-];
-const FINE = [
+  ['pitch', 'Pitch', -12, 12, 1, (v) => signed(v, Math.abs(v) === 1 ? 'step' : 'steps')],
+  ['size', 'Voice size', -8, 8, 1, (v) => (v ? `${v > 0 ? 'smaller' : 'bigger'} ${Math.abs(v)}` : 'normal')],
   ['bass', 'Bass', -12, 12, 1, decibel],
   ['treble', 'Treble', -12, 12, 1, decibel],
   ['echo', 'Echo', 0, 100, 5, percent],
   ['echoTime', 'Echo gap', 80, 800, 20, (v) => v + ' ms'],
-  ['size', 'Voice size', -8, 8, 1, (v) => (v ? `${v > 0 ? 'smaller' : 'bigger'} ${Math.abs(v)}` : 'normal')],
   ['steady', 'Even volume', 0, 100, 5, percent],
   ['double', 'Double voice', 0, 100, 5, percent],
   ['radio', 'Radio', 0, 100, 5, percent],
   ['robot', 'Robot', 0, 100, 5, percent],
+  ['tune', 'Auto-tune', 0, 100, 5, percent], // last, next to the choice of the key
 ];
 const CALCULATED = ['pitch', 'size', 'tune', 'robot', 'key', 'scale'];
 
@@ -227,7 +227,7 @@ const slider = ([name, label, min, max, step]) =>
     }),
   );
 function drawFx() {
-  for (const [name, , min, max, , text] of [...MAIN, ...FINE]) {
+  for (const [name, , min, max, , text] of [...MAIN, ...MORE]) {
     const v = name === 'music' ? music : fx[name];
     const input = $('fx-' + name);
     const place = (x) => ((x - min) / (max - min)) * 100;
@@ -321,6 +321,7 @@ function wavFile(buffer) {
 async function download(withMusic) {
   const { take, pcm, voices } = state;
   if (!pcm) return;
+  $('dl').disabled = $('dlMix').disabled = true;
   toast('Making your file…');
   try {
     const rate = 44100;
@@ -366,11 +367,13 @@ async function download(withMusic) {
     toast('Downloaded.');
   } catch (e) {
     toast("The file couldn't be made: " + e.message);
+  } finally {
+    $('dl').disabled = $('dlMix').disabled = false;
   }
 }
 
 $('main-fx').append(...MAIN.map(slider));
-$('fine-fx').append(...FINE.map(slider));
+$('more-fx').prepend(...MORE.map(slider));
 $('presets').append(
   ...Object.keys(PRESETS).map((name) =>
     el('button', {

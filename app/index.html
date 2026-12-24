@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
-<!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files -->
+<!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
 <meta name="singalong-version" content="10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-view="song">
@@ -24,7 +22,6 @@
     <button id="tab-sing" type="button" disabled>Sing</button>
     <button id="tab-edit" type="button" disabled>Edit</button>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>Duet</button>
-    <button id="ytbBtn" type="button">YouTube button</button>
     <button id="setBtn" type="button">Settings</button>
   </nav>
   <p id="fileNotice" hidden>This page was opened directly, so YouTube and the microphone won't work. Close it and double-click <b>start-windows.bat</b> or <b>start-mac.command</b> instead.</p>
@@ -46,15 +43,14 @@
 
     <section id="deck" aria-label="Player">
       <div id="screen">
-        <div id="ytBox" hidden><div id="yt"></div></div>
+        <div id="ytBox" hidden></div>
         <div id="fileBox" hidden><p id="fileName"></p><audio id="audio" preload="auto"></audio></div>
       </div>
       <div id="controls">
         <p id="time"><span id="now">0:00</span><span id="len"></span></p>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
         <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button></div>
-        <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button></div>
-        <label class="check edit"><input id="bypass" type="checkbox"> Hear original</label>
+        <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button><label class="check"><input id="bypass" type="checkbox"> Hear original</label></div>
         <div class="meter" aria-hidden="true"><i></i></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
@@ -82,9 +78,8 @@
       <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
       <div id="presets" role="group" aria-label="Voice"></div>
       <div id="main-fx" class="fx"></div>
-      <details id="fine"><summary>Fine-tune</summary>
-        <div id="fine-fx" class="fx"></div>
-        <div id="tuneRow"><label for="scale">Auto-tune to</label><select id="scale"><option value="chromatic">Nearest note</option><option value="major">Major key</option><option value="minor">Minor key</option></select><select id="key" aria-label="Key"></select></div>
+      <details id="fine"><summary>More</summary>
+        <div id="more-fx" class="fx"><div id="tuneRow"><label for="scale">Auto-tune to</label><select id="scale"><option value="chromatic">Nearest note</option><option value="major">Major key</option><option value="minor">Minor key</option></select><select id="key" aria-label="Key"></select></div></div>
       </details>
       <div id="editBar"><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
     </section>
@@ -151,6 +146,11 @@
   <p>Some lyrics come without line times, so they can't follow the song. Singalong can listen while you sing, on this computer, and find out when each line is sung. That needs one download of 130 MB.</p>
   <button id="finderSet" type="button">Turn on</button>
   <p id="finderMsg" role="status"></p>
+  <div id="ytbPart" class="part">
+    <h3>A button on YouTube</h3>
+    <p>With it, one click on YouTube opens the song in Singalong.</p>
+    <button id="ytbBtn" type="button">How to get the button</button>
+  </div>
   <button class="text privacy" type="button">Privacy notes</button>
 </dialog>
 
@@ -177,7 +177,6 @@
   <h3>What others receive</h3>
   <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for, your key, and with the key also the singer's name after a song. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
   <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics.</p>
-  <p><b>Google Fonts</b> delivers the typeface of this page.</p>
   <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
   <p><b>In a duet</b>, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, the song or the lyrics.</p>
   <p>Your voice is never sent to anyone. Only in a duet, the phone sends its recording to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with.</p>

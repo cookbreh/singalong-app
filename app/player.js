@@ -17,8 +17,11 @@ let songEnded = () => {};
 export const onSongEnd = (fn) => (songEnded = fn);
 
 let api, making, yt, ytError;
+const giveUp = (no) =>
+  setTimeout(no, 20000, Error("YouTube's player didn't start. Check your connection or ad blocker, then reload this page."));
 const loadApi = () =>
   (api ||= new Promise((ok, no) => {
+    giveUp(no);
     window.onYouTubeIframeAPIReady = ok;
     const script = el('script', { src: 'https://www.youtube.com/iframe_api' });
     script.onerror = () => {
@@ -49,7 +52,7 @@ const makePlayer = () =>
         },
       },
     });
-    setTimeout(() => no(Error("YouTube's player didn't start. Check your connection or ad blocker.")), 20000);
+    giveUp(no);
   });
 
 const audio = $('audio');

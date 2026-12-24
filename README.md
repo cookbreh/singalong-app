@@ -48,13 +48,13 @@ Singalong is not made or supported by YouTube, Google or LRCLIB.
 
 ## For developers
 
-Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app), and the browser extension in [`extension`](extension) (`app/singalong-button.zip` holds the same files). READ-ME.txt lists what each file does.
+Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app), and the browser extension in [`extension`](extension) (`app/singalong-button.zip` holds the same files). READ-ME.txt lists what each file does. `node --test` in the main folder runs the tests, and also checks that the version number is the same in all files.
 
 The line finder uses NVIDIA's multilingual FastConformer speech model, in the int8 ONNX version made by the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project. The model is not part of this repository: your browser downloads it from [Hugging Face](https://huggingface.co/cqwerity/nemo-fastconformer-ctc-int8), where it is offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It runs with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) ([MIT](app/ort-LICENSE.txt)).
 
 In a duet, phone and computer talk directly (WebRTC). Public [Nostr](https://nostr.com) relays only pass on the first, encrypted notes. They are signed with [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (MIT, licence in [`app/schnorr.js`](app/schnorr.js)).
 
-Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New).
+Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) ([SIL Open Font License](app/zen-kaku-LICENSE.txt)), cut down to Latin and Cyrillic letters. Letters that it lacks, such as č š đ, were built from its own parts.
 
 ## Licence
 

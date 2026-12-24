@@ -114,11 +114,13 @@ async function search(text) {
   }
 }
 
-$('link').oninput = () => {
+$('link').oninput = ({ inputType }) => {
   const text = $('link').value.trim();
   clearTimeout(timer);
-  if (!hasKey() || text.length < 2 || isLink(text)) return close();
-  timer = setTimeout(search, PAUSE, text);
+  if (hasKey() && text.length > 1 && !isLink(text)) return void (timer = setTimeout(search, PAUSE, text));
+  close();
+  // A pasted link to one video starts by itself
+  if (/Paste|Drop/.test(inputType) && isLink(text) && linkedVideo(text)) $('loadForm').requestSubmit();
 };
 $('link').onkeydown = (e) => {
   if (e.key === 'Escape') close();
