@@ -1,5 +1,6 @@
 /* The typeface in small files: Latin and Cyrillic letters, and only the title in the heaviest one.
-   Letters that it doesn't have (č, ć, š, ž, đ, Japanese) come from the computer's own fonts. */
+   It has no č ć š ž đ and the like, so these were built from its own letters and accents.
+   Other letters (Serbian ђ ј љ њ ћ џ, Japanese, Korean) come from the computer's own fonts. */
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:400;font-display:swap;src:url(zen-kaku-400.woff2)}
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:500;font-display:swap;src:url(zen-kaku-500.woff2)}
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url(zen-kaku-700.woff2)}

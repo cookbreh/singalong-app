@@ -53,7 +53,7 @@ The line finder uses NVIDIA's multilingual FastConformer speech model, in the in
 
 In a duet, phone and computer talk directly (WebRTC). Public [Nostr](https://nostr.com) relays only pass on the first, encrypted notes. They are signed with [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (MIT, licence in [`app/schnorr.js`](app/schnorr.js)).
 
-Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) ([SIL Open Font License](app/zen-kaku-LICENSE.txt)), cut down to Latin and Cyrillic letters.
+Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) ([SIL Open Font License](app/zen-kaku-LICENSE.txt)), cut down to Latin and Cyrillic letters. Letters that it lacks, such as č š đ, were built from its own parts.
 
 ## Licence
 
