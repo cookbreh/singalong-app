@@ -1,7 +1,7 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=11';
 import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=11';
-import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=11';
 import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
 import { listenAlong, newRecording } from './listener.js?v=11';
@@ -65,14 +65,8 @@ async function openSong(song, file) {
     await state.source.load(song, file);
     if (outdated()) return;
   } catch (e) {
-    if (outdated()) return;
-    state.source = null;
-    setText($('songTitle'), '');
-    show('song');
-    if (e.message === OWNER_BLOCKS) return findOtherUpload(song);
-    // The address keeps the song, so a reload opens it again. Without internet the page must stay
-    const again = () => (navigator.onLine ? location.reload() : openSong(song));
-    return say(e.message, true, e.again && { textContent: 'Try again', onclick: again });
+    if (!outdated()) songFailed(song, e);
+    return;
   }
   state.song = song;
   openFile = file;
@@ -84,6 +78,25 @@ async function openSong(song, file) {
   say(readyText());
   loadLyrics(song);
 }
+
+function songFailed(song, e) {
+  show('song');
+  state.song = state.source = null;
+  setText($('songTitle'), '');
+  updateButtons();
+  if (e.message === OWNER_BLOCKS) return findOtherUpload(song);
+  // The address keeps the song, so a reload opens it again. Without internet the page must stay
+  const again = () => (navigator.onLine ? location.reload() : openSong(song));
+  say(e.message, true, e.again && { textContent: 'Try again', onclick: again });
+}
+// YouTube refuses some videos only when they should play
+onSongFail((e) => {
+  const { song } = state;
+  if (!song) return; // it still loads: openSong tells it
+  stopRecording();
+  if (state.view === 'sing') songFailed(song, e);
+  else say(e.message, true); // what you sang stays open
+});
 
 async function openLink(id) {
   const turn = ++lastOpened;
