@@ -1,6 +1,6 @@
 // Recordings on this computer (IndexedDB). The sound is kept apart from the details,
 // so the list opens fast and changing a slider saves a few bytes, not the whole recording.
-import { toast } from './base.js?v=14';
+import { toast } from './base.js?v=17';
 
 let opening;
 const open = () =>
@@ -45,12 +45,15 @@ async function run(stores, mode, work) {
 }
 
 export const loadTakes = () => run(['takes'], 'readonly', (s) => s('takes').getAll());
-export const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
+export const unsaved = new Map(); // sound and video that couldn't be saved stay here while the page is open
 export async function loadSound(id) {
   const sound = unsaved.get(id) ?? (await run(['sound'], 'readonly', (s) => s('sound').get(id)));
   return sound instanceof Blob ? new Float32Array(await sound.arrayBuffer()) : sound;
 }
-export const saveDetails = (take) => run(['takes'], 'readwrite', (s) => s('takes').put(take));
+export const saveDetails = (take) => {
+  const details = unsaved.has('video:' + take.id) ? { ...take, video: undefined } : take; // no video to find next time
+  return run(['takes'], 'readwrite', (s) => s('takes').put(details));
+};
 export const saveTake = (take, pcm) =>
   run(['takes', 'sound'], 'readwrite', (s) => {
     s('takes').put(take);
@@ -62,9 +65,11 @@ export const saveTake = (take, pcm) =>
   });
 export function deleteTake(id) {
   unsaved.delete(id);
-  return run(['takes', 'sound'], 'readwrite', (s) => {
+  unsaved.delete('video:' + id); // see video.js
+  return run(['takes', 'sound', 'files'], 'readwrite', (s) => {
     s('takes').delete(id);
     s('sound').delete(id);
+    s('files').delete('video:' + id);
   });
 }
 export const loadFile = (key) => run(['files'], 'readonly', (s) => s('files').get(key));
@@ -74,6 +79,6 @@ export const saveFile = (key, file) => run(['files'], 'readwrite', (s) => s('fil
 export async function sweepFiles() {
   const saved = await run(['files'], 'readonly', (s) => s('files').getAllKeys());
   const takes = await loadTakes();
-  const unused = saved.filter((key) => !takes.some((t) => t.song.key === key));
+  const unused = saved.filter((key) => !takes.some((t) => t.song.key === key || 'video:' + t.id === key)); // a video stays with its recording
   return run(['files'], 'readwrite', (s) => unused.forEach((key) => s('files').delete(key)));
 }

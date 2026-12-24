@@ -1,14 +1,14 @@
 // Lyrics without line times: the strip that asks for a few taps. And if you turn it on in Settings, a small speech model
 // listens to the song you sang, or to the song itself while it plays, on this computer, and finds the times.
-import { $, animate, now, setText, state, toast, until } from './base.js?v=14';
-import { newestSound, recordedSeconds } from './recorder.js?v=14';
-import { loadSound } from './storage.js?v=14';
-import { at16k, toBuffer } from './sound.js?v=14';
-import { MODEL, deleteModel, hasModel } from './model.js?v=14';
-import { tapsNeeded } from './titles.js?v=14';
-import { clock } from './player.js?v=14';
-import { canHear as canHearTab, hearSong } from './hear.js?v=14';
-import { comingLines } from './match.js?v=14';
+import { $, animate, now, setText, state, toast, until } from './base.js?v=17';
+import { newestSound, recordedSeconds } from './recorder.js?v=17';
+import { loadSound } from './storage.js?v=17';
+import { at16k, toBuffer } from './sound.js?v=17';
+import { MODEL, deleteModel, hasModel } from './model.js?v=17';
+import { tapsNeeded } from './titles.js?v=17';
+import { clock } from './player.js?v=17';
+import { canHear as canHearTab, hearSong } from './hear.js?v=17';
+import { comingLines } from './match.js?v=17';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
@@ -23,7 +23,7 @@ let turn = 0; // goes up when the lyrics change or listening starts anew: what i
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=14', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=17', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;
@@ -196,10 +196,12 @@ async function listenToSong(tell) {
     feed();
   };
   endHearing = (reason) => (why ||= reason);
+  document.body.classList.add('hearing'); // the camera stays off meanwhile (see video.js)
   const over = (result) => {
     hearing?.stop();
     waiting.length = 0;
     endHearing = null;
+    document.body.classList.remove('hearing');
     if (job && job === worker) job.stop();
     return { why, found: 0, lines, whole: false, error, ...result };
   };

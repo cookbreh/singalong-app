@@ -1,6 +1,6 @@
 # Singalong
 
-Sing along to songs on YouTube, record your voice, and change how it sounds. It is free and runs in your browser.
+Sing along to songs on YouTube, record your voice, and hear it with the song. It is free and runs in your browser.
 
 **[Open Singalong](https://cookbreh.github.io/singalong-app/)** in Chrome or Edge, or [run it on your own computer](#run-it-on-your-own-computer).
 
@@ -21,14 +21,15 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Shows more songs by the same singer and similar ones, also while a song plays. A plus puts one on the list of next songs.
 - Offers three more songs after each song. The first one starts by itself if you don't press anything.
 - Records only your voice, in step with the song.
+- Films you with the computer's camera while you sing, if you turn on "With video".
 - Adds a second voice, so two people can sing one song.
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
-- Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
+- Afterwards you set how loud your voice and the music are, and move your voice if it is early or late.
 - Brings a song from YouTube into Singalong with one click: with the button "Sing this" in your bookmarks bar, or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.
 - Copies your recordings to your other device: scan a QR code, and phone and computer send each other what is missing.
 
-![Changing the voice after recording](docs/edit.png)
+![Listening to the recording, with its volume and timing](docs/edit.png)
 
 ## Run it on your own computer
 
@@ -42,8 +43,9 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 
 - Some videos may only be played on YouTube itself. Another upload of the song usually works.
 - With YouTube you can download only your voice, not the music. Use headphones: with loudspeakers, the microphone would record YouTube's sound too, and YouTube doesn't allow that.
-- On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
+- On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". "Layout" there changes the size of the video and the lyrics. Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
 - When Singalong listens to a song to find its line times, it only hears it. The sound is not kept, not sent anywhere, and never put into a recording or a download.
+- A video holds your picture and your voice, not the music: with headphones, the microphone hears only you. It stays in your browser like the recordings.
 - A duet with a phone works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.
 - Searching songs by name needs a free key from Google. The app shows how to get it. Pasting links works without a key.
 

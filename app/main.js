@@ -1,18 +1,19 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=14';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=14';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=14';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=14';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=14';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=14';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=14';
-import { findOtherUpload, onPick } from './search.js?v=14';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=14';
-import { sungSongs } from './sung.js?v=14';
-import { copyHere, onShare } from './share.js?v=14';
-import { linkedSongs } from './playlist.js?v=14';
-import { isBy, linkedVideo } from './titles.js?v=14';
-import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=14';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=17';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=17';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=17';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=17';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=17';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=17';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=17';
+import { findOtherUpload, onPick } from './search.js?v=17';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=17';
+import { sungSongs } from './sung.js?v=17';
+import { copyHere, onShare } from './share.js?v=17';
+import { linkedSongs } from './playlist.js?v=17';
+import { isBy, linkedVideo } from './titles.js?v=17';
+import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=17';
+import { endVideo, keepVideo, setup as setupVideo, startVideo } from './video.js?v=17';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -184,6 +185,7 @@ async function record() {
     const mic = await openMic();
     if (state.song !== song || state.view !== 'sing' || big) return mic.close();
     beginRecording(mic);
+    startVideo(mic);
     if (!state.voices.length) state.round = crypto.randomUUID(); // a phone in the duet records too
     listenAlong();
   } catch (e) {
@@ -198,6 +200,7 @@ async function record() {
 function stopRecording() {
   if (!state.recording) return;
   state.source.pause();
+  const film = endVideo(); // before the microphone closes
   const result = endRecording();
   const id = state.round || crypto.randomUUID();
   state.round = null;
@@ -208,6 +211,7 @@ function stopRecording() {
   const { pcm, loudest } = result;
   const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
   selectTake(take, pcm);
+  keepVideo(take, result.pieces, film);
   updateButtons();
   show('edit');
   newRecording();
@@ -237,7 +241,7 @@ onPhoneVoice(async (result, { round, song }) => {
   if (takes.includes(take)) saveDetails(take);
   if (state.take !== mine || state.view !== 'edit') return toast("The phone's voice is here. Find it under Recordings.");
   listChanged();
-  say('Both voices play together. Volume and timing change one voice, the rest changes both.');
+  say('Both voices play together. Volume and timing change one voice.');
 });
 onSongEnd(async () => {
   if (state.recording) return stopRecording();
@@ -264,6 +268,21 @@ document.addEventListener('fullscreenchange', () => {
   if (big && !document.fullscreenElement && document.hasFocus()) bigScreen(false);
   focusLyrics(); // the lines have another size now
 });
+// How the video and the lyrics share the big screen, see style.css. It is only restyled, so the video plays on
+const LAYOUTS = { lyrics: 'large lyrics', video: 'large video', below: 'lyrics below' };
+const layouts = Object.keys(LAYOUTS);
+function useLayout(name) {
+  const layout = layouts.includes(name) ? name : layouts[0];
+  document.body.dataset.layout = layout;
+  setText($('layoutBtn'), 'Layout: ' + LAYOUTS[layout]);
+}
+useLayout(settings.get('layout'));
+new ResizeObserver(() => big && focusLyrics()).observe($('lines')); // another layout, or a message took some room: the line of now stays in sight
+$('layoutBtn').onclick = (e) => {
+  useLayout(layouts[(layouts.indexOf(document.body.dataset.layout) + 1) % layouts.length]);
+  settings.set('layout', document.body.dataset.layout);
+  if (e.detail) $('lines').focus(); // a click with the mouse: the space key is for the song again
+};
 
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first
@@ -323,6 +342,7 @@ onShare({
   all: () => takes,
   keep(take, pcm) {
     if (takes.some((t) => t.id === take.id)) return;
+    delete take.video; // only the voice is copied
     takes.push(take);
     takes.sort((a, b) => b.made - a.made);
     drawLibrary();
@@ -408,7 +428,7 @@ addEventListener('keydown', (e) => {
     e.metaKey ||
     e.altKey ||
     document.querySelector('dialog[open]') ||
-    e.target.closest('input,textarea,select,button:not(#lines button),summary')
+    e.target.closest(e.key === 'Escape' ? 'input' : 'input,textarea,select,button:not(#lines button),summary')
   )
     return;
   if (e.key === 'Escape' && big) return bigScreen(false);
@@ -464,6 +484,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
+setupVideo(clock, readyText);
 show('song');
 updateButtons();
 loadTakes()

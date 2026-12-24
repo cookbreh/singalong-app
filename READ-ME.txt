@@ -21,8 +21,8 @@ Sing
      After a song you see three more. If you didn't record and press nothing,
      the first one starts after 15 seconds.
   3. Edit: opens by itself. "Listen" plays only your voice. Turn on "With the
-     song" to hear both. Then change your voice: "More" has the volume of the
-     music and all the effects.
+     song" to hear both. "Voice" and "Music" set how loud they are, "Timing"
+     moves your voice if it is early or late.
 
 Sing with someone in the same room, with a phone
   1. Press "Duet" at the top. Scan the code with the phone's camera, press
@@ -44,9 +44,15 @@ Sing one after the other
 
 On a TV
   Connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac:
-  Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". Sing
-  for fun there, and record with headphones, because the microphone would
-  record the TV's sound too.
+  Screen Mirroring, Windows: Win+K). Open a song and press "Big screen".
+  "Layout" there changes the size of the video and the lyrics. Sing for fun
+  there, and record with headphones, because the microphone would record the
+  TV's sound too.
+
+Film yourself
+  In Sing, tick "With video" and allow the camera. The computer's camera
+  films you while you record. Edit shows the video with the song, and
+  "Download video" saves it: your picture and your voice, without the music.
 
 From YouTube to Singalong with one click
   Press "From YouTube with one click" at the top. Pull the red button "Sing
@@ -90,6 +96,8 @@ Good to know
   Recordings still hold only your voice.
   Recordings stay on this computer, in the browser you used. Only in a duet,
   the phone sends its recording to the computer, directly and encrypted.
+  A video stays on this computer too and is never sent anywhere. Deleting a
+  recording deletes its video.
   Lyrics come from lrclib.net. The song's name is sent there to find them,
   and after a song also the names of some similar ones.
   What you type in the song field is sent to YouTube to find songs.
@@ -99,8 +107,8 @@ The app itself is in the folder "app". Each file has one job:
   main.js      connects everything        search.js   YouTube search
   player.js    plays the song             lyrics.js   finds and shows lyrics
   recorder.js  records your voice         edit.js     sliders, playback, downloads
-  sound.js     voice effects              storage.js  saves your recordings
-  voice-engine.js  pitch and auto-tune    base.js     small shared helpers
+  sound.js     the sound of the voice     storage.js  saves your recordings
+  base.js      small shared helpers
   recorder-worklet.js  passes on the sound of the microphone
   titles.js    picks the right lyrics     listener.js  finds missing line times
   playlist.js  finds the songs behind a pasted link
@@ -112,5 +120,6 @@ The app itself is in the folder "app". Each file has one job:
   duet.js      singing with a phone       qr.js       draws the QR code
   link.js      connects phone, computer   introduce.js  helps them find each other
   together.js  lays both voices exactly on top of each other
+  video.js     films you while you sing
   schnorr.js   signs the first notes (by Paul Miller)
   zen-kaku-*.woff2  the typeface (by the Zen Kaku Gothic Project)
