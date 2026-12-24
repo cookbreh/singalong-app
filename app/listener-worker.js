@@ -4,10 +4,10 @@
 // While you sing, it listens along. In: { lines }, then again and again { sound, start, guess }. Out: { times } each time.
 // It listens to the song itself in the same way. Then { more } says that more sound waits already, so the lines are looked for
 // later, and { last, guess } without sound asks for the times that are good enough to keep. Out: { done, times }.
-import * as ort from './ort.js?v=18';
-import { BANDS, logMel } from './mel.js?v=18';
-import { loadModel } from './model.js?v=18';
-import { matchLines, readPieces } from './match.js?v=18';
+import * as ort from './ort.js?v=19';
+import { BANDS, logMel } from './mel.js?v=19';
+import { loadModel } from './model.js?v=19';
+import { matchLines, readPieces } from './match.js?v=19';
 
 const FRAMES = 8; // steps of 10 ms that the model turns into one row
 const PIECE = 300; // rows that it hears at once: 24 seconds
