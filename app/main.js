@@ -8,6 +8,7 @@ import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
 import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
 import { nextComes, onOpen } from './upnext.js?v=11';
+import { copyHere, onShare } from './share.js?v=11';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
 
 /* ---------- The three steps ---------- */
@@ -123,6 +124,7 @@ function openAddress() {
     show('sing');
     return joinDuet(address.get('duet'));
   }
+  if (address.has('copy')) return copyHere(address.get('copy'));
   const text = address.get('song');
   if (!text) return;
   const id = linkedVideo(text) || linkedVideo('?v=' + text);
@@ -270,6 +272,17 @@ function drawLibrary() {
     ),
   );
 }
+// Recordings that another device of the same person sends (share.js)
+onShare({
+  all: () => takes,
+  keep(take, pcm) {
+    if (takes.some((t) => t.id === take.id)) return;
+    takes.push(take);
+    takes.sort((a, b) => b.made - a.made);
+    drawLibrary();
+    return saveTake(take, pcm).catch(() => toast("A recording couldn't be saved on this device."));
+  },
+});
 function listChanged() {
   if (state.view === 'edit') show(state.take ? 'edit' : 'sing');
   drawLibrary();

@@ -10,7 +10,7 @@ import { at16k, toBuffer } from './sound.js?v=11';
 import { newSecret, openLink } from './link.js?v=11';
 import { qrCode } from './qr.js?v=11';
 
-const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
+export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 const version = document.querySelector('[name=singalong-version]').content;
 let link = null;
 
