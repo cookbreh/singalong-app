@@ -363,8 +363,15 @@ for (const [name, act] of [
   };
 
 // The players are in sight in every single picture: when the list opens, while it scrolls, and when it closes
-for (const [width, height] of [
+for (const [width, height, mostly] of [
   [1366, 768],
+  [1366, 768, true],
+  [1000, 640, true],
+  [820, 1180, true],
+  [390, 844, true],
+  [360, 640, true],
+  [844, 390, true],
+  [667, 375, true],
   [1366, 620],
   [1366, 440],
   [1920, 1080],
@@ -377,9 +384,10 @@ for (const [width, height] of [
   [844, 390],
   [600, 340],
 ])
-  cases[`${width}x${height}`] = async () => {
+  cases[`${width}x${height}${mostly ? ', mostly lyrics' : ''}`] = async () => {
     const page = await begin({ viewport: { width, height } });
-    const name = `${width}x${height}`;
+    const name = `${width}x${height}${mostly ? ', mostly lyrics' : ''}`;
+    if (mostly) await page.click('#mostly');
     await play(page);
     await moves(page);
     await tap(page.locator('#more > summary'));
