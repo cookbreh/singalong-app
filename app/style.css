@@ -41,6 +41,8 @@ a{color:inherit;text-underline-offset:4px}
 .busy:not(#songTitle,#fileName){position:relative;width:fit-content;min-width:min(100%,160px);clip-path:inset(0 0 -8px)}
 .busy:not(#songTitle,#fileName)::after{content:"";position:absolute;inset:auto 0 -8px;height:2px;background:currentColor;animation:run 1.8s .4s cubic-bezier(.6,0,.4,1) infinite both}
 .warn[role=status]::before{content:"";position:absolute;inset:4px auto 4px 0;width:4px;background:var(--shu);transform-origin:top;animation:draw .4s}
+#deck .done{background:var(--shu);color:var(--sumi);font-weight:700;padding:0 12px;transform-origin:left;animation:stamp .25s ease-in}
+@keyframes stamp{from{opacity:0;transform:scale(1.4)}}
 @keyframes draw{from{transform:scaleY(0)}}
 @keyframes run{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 #fileNotice{background:var(--shu);color:var(--sumi);padding:16px 20px;margin-bottom:24px}

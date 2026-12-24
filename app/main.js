@@ -184,7 +184,10 @@ function keep({ start, sr, pcm }, details) {
   takes.unshift(take);
   drawLibrary();
   saveTake(take, pcm)
-    .then(() => navigator.storage?.persist?.())
+    .then(() => {
+      if (state.take === take && !$('deck').querySelector('[data-status]').textContent) say('Saved in this browser', 'done');
+      return navigator.storage?.persist?.();
+    })
     .catch(() => toast("This recording couldn't be saved on this computer. Download it before you close the page."));
   return take;
 }

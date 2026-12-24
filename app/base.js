@@ -83,11 +83,13 @@ export const settings = {
   },
 };
 
-export function say(text, warn = false, button) {
+// mark: true for a problem, 'done' for the stamp
+export function say(text, mark = false, button) {
   for (const e of document.querySelectorAll('[data-status]')) {
     setText(e, text);
     if (button) e.append(' ', el('button', { type: 'button', className: 'text', ...button }));
-    e.classList.toggle('warn', warn);
+    e.classList.toggle('warn', mark === true);
+    e.classList.toggle('done', mark === 'done');
   }
 }
 
