@@ -46,12 +46,16 @@ async function run(stores, mode, work) {
 
 export const loadTakes = () => run(['takes'], 'readonly', (s) => s('takes').getAll());
 const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
-export const loadSound = (id) => unsaved.get(id) ?? run(['sound'], 'readonly', (s) => s('sound').get(id));
+export async function loadSound(id) {
+  const sound = unsaved.get(id) ?? (await run(['sound'], 'readonly', (s) => s('sound').get(id)));
+  return sound instanceof Blob ? new Float32Array(await sound.arrayBuffer()) : sound;
+}
 export const saveDetails = (take) => run(['takes'], 'readwrite', (s) => s('takes').put(take));
 export const saveTake = (take, pcm) =>
   run(['takes', 'sound'], 'readwrite', (s) => {
     s('takes').put(take);
-    s('sound').put(pcm, take.id);
+    // Chrome takes at most 133 MB in one piece, that is 11 minutes. As a file it may be longer
+    s('sound').put(pcm.length > 3e7 ? new Blob([pcm]) : pcm, take.id);
   }).catch((e) => {
     unsaved.set(take.id, pcm);
     throw e;
