@@ -114,6 +114,18 @@ const slide = (page, name, value) =>
     },
     ['fx-' + name, value],
   );
+// What an earlier version kept for a recording made with its voices
+const ROBOT = { pitch: -4, size: -3, tune: 90, robot: 100, bass: 4, treble: 4, steady: 50, echo: 12, echoTime: 380, reverb: 55, double: 25, radio: 20, key: 3, scale: 'major' }; // prettier-ignore
+const sliders = (page) =>
+  page.evaluate(() => ['vol', 'shift'].map((name) => document.getElementById('out-' + name).textContent).join(' | '));
+// The details of all recordings, oldest first
+const details = (page) =>
+  page.evaluate(async () => {
+    const db = await new Promise((ok) => (indexedDB.open('singalong').onsuccess = (e) => ok(e.target.result)));
+    const takes = await new Promise((ok) => (db.transaction('takes').objectStore('takes').getAll().onsuccess = (e) => ok(e.target.result)));
+    db.close();
+    return takes.sort((a, b) => a.made - b.made || a.id.localeCompare(b.id));
+  });
 // Recordings of a 440 Hz tone, put where app/storage.js keeps them
 const keep = (page, takes) =>
   page.evaluate(async (takes) => {
@@ -158,8 +170,8 @@ async function download(page, button) {
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const errors = [];
 const opens = (page) => comes(page, () => document.body.dataset.view === 'sing' && !document.getElementById('rec').disabled);
-// A new page with these recordings, and the video `id` open (none: the Song page)
-async function start({ id, takes = [] } = {}) {
+// A new page with these recordings, and the video `id` open (none: the Song page). kept: settings from an earlier visit
+async function start({ id, takes = [], kept = {} } = {}) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   await standIns(context);
   await context.addInitScript(noteSounds);
@@ -167,6 +179,10 @@ async function start({ id, takes = [] } = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(APP);
   await keep(page, takes);
+  await page.evaluate(
+    (kept) => Object.entries(kept).forEach(([name, value]) => localStorage.setItem('sing.' + name, JSON.stringify(value))),
+    kept,
+  );
   if (id) await page.goto(APP + '#song=' + id);
   await page.reload(); // a new address after # alone doesn't load the page again
   if (id && !(await opens(page))) check('a song opens', false);
@@ -356,6 +372,7 @@ try {
     await page.setInputFiles('#songFile', { name: 'tune.wav', mimeType: 'audio/wav', buffer: file });
     check('an own audio file opens', await opens(page));
     await page.click('#tab-edit');
+    check('with an own file "Music" is always there', await page.locator('#fx-music').isVisible());
     await page.click('#listen');
     check('Listen plays the voice', (await listens(page)) && (await sounds(page, '2')));
     let seen = await look(page);
@@ -390,11 +407,71 @@ try {
     await page.context().close();
   }
 
+  /* ---------- Recordings from before, made with the voices that are gone ---------- */
+  {
+    // The same two voices twice: once as an earlier version kept them, with Robot and the rest, once plain
+    const pair = (name, old) => [
+      { id: name, start: 10, length: 3, made: 1, song: song('long' + name), fx: { ...old, vol: 60, shift: 120 } },
+      {
+        id: name + '2',
+        start: 10.2,
+        length: 2,
+        made: 2,
+        song: song('long' + name),
+        sungWith: name,
+        sameRoom: true,
+        fx: { ...old, vol: 140, shift: -50 },
+      },
+    ];
+    const page = await start({ id: 'longOldAAAA', takes: [...pair('OldAAAA', ROBOT), ...pair('NewAAAA', {})] });
+    await page.click('#tab-edit');
+    await sleep(300);
+    const status = await page.locator('#controls [data-status]').textContent();
+    check('a recording made with Robot opens without a complaint', status === '', status);
+    check('the voices and "More" are gone', (await page.locator('#presets, #fine, #fx-robot, #fx-reverb, #key').count()) === 0);
+    check("the phone's voice keeps its own volume and timing", (await sliders(page)) === '140% | 50 ms earlier', await sliders(page));
+    await page.click('#voices button:nth-child(1)');
+    check("and so does the computer's", (await sliders(page)) === '60% | 120 ms later', await sliders(page));
+    await page.click('#listen');
+    check(
+      'Listen plays both, as long as they were sung',
+      (await listens(page)) && (await sounds(page, '3,2')),
+      (await look(page)).sounding,
+    );
+    await page.click('#listen');
+    const old = await download(page, '#dl');
+    await slide(page, 'vol', 60); // saves both again
+    const kept = (await details(page)).filter((t) => t.id.startsWith('Old')).map((t) => JSON.stringify(t.fx));
+    check('a change keeps only volume and timing', kept.join() === '{"vol":60,"shift":120},{"vol":140,"shift":-50}', kept);
+
+    /* "Music" is there when the song is heard */
+    const places = () =>
+      page.evaluate(() =>
+        ['fx-vol', 'fx-shift', 'editBar', 'wave'].map((id) => JSON.stringify(document.getElementById(id).getBoundingClientRect())).join(),
+      );
+    const before = await places();
+    check('without the song there is no "Music"', !(await page.locator('#fx-music').isVisible()));
+    await page.check('#withSong');
+    check('"With the song" brings it', await page.locator('#fx-music').isVisible());
+    check('and nothing else moves', (await places()) === before);
+    await page.uncheck('#withSong');
+
+    await page.goto(APP + '#song=longNewAAAA');
+    await opens(page);
+    await page.click('#tab-edit');
+    const plain = await download(page, '#dl');
+    check('the download is the same as that of voices sung plain', old.length > 44 && old.equals(plain), [old.length, plain.length]);
+    await page.context().close();
+  }
+
   /* ---------- A new recording ---------- */
   {
-    const page = await start({ id: 'songOneAAAA' });
+    const page = await start({ id: 'songOneAAAA', kept: { fx: { ...ROBOT, vol: 80, shift: -30 } } });
     await page.click('#rec');
     check('Record: at the end of the song Edit opens', await comes(page, () => document.body.dataset.view === 'edit', null, 12000));
+    check('it keeps the volume and timing of the last one', (await sliders(page)) === '80% | 30 ms earlier', await sliders(page));
+    const [made] = await details(page);
+    check('and nothing of a voice that is gone', JSON.stringify(made.fx) === '{"vol":80,"shift":-30}', made.fx);
     const before = await look(page);
     await page.click('#listen');
     check('Listen plays the new recording', (await listens(page)) && (await comes(page, () => window.sounding().length === 1)));

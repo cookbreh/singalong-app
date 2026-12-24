@@ -19,8 +19,8 @@ Sing
      After a song you see three more. If you didn't record and press nothing,
      the first one starts after 15 seconds.
   3. Edit: opens by itself. "Listen" plays only your voice. Turn on "With the
-     song" to hear both. Then change your voice: "More" has the volume of the
-     music and all the effects.
+     song" to hear both. "Voice" and "Music" set how loud they are, "Timing"
+     moves your voice if it is early or late.
 
 Sing with someone in the same room, with a phone
   1. Press "Duet" at the top. Scan the code with the phone's camera, press
@@ -108,8 +108,8 @@ The app itself is in the folder "app". Each file has one job:
   main.js      connects everything        search.js   YouTube search
   player.js    plays the song             lyrics.js   finds and shows lyrics
   recorder.js  records your voice         edit.js     sliders, playback, downloads
-  sound.js     voice effects              storage.js  saves your recordings
-  voice-engine.js  pitch and auto-tune    base.js     small shared helpers
+  sound.js     the sound of the voice     storage.js  saves your recordings
+  base.js      small shared helpers
   recorder-worklet.js  passes on the sound of the microphone
   titles.js    picks the right lyrics     listener.js  finds missing line times
   playlist.js  finds the songs behind a pasted link

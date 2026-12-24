@@ -113,11 +113,7 @@
     <section id="v-edit" aria-label="Edit your recording">
       <video id="film" playsinline hidden aria-label="Video of this recording"></video>
       <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
-      <div id="presets" role="group" aria-label="Voice"></div>
       <div id="main-fx" class="fx"></div>
-      <details id="fine"><summary>More</summary>
-        <div id="more-fx" class="fx"><div id="tuneRow"><label for="scale">Auto-tune to</label><select id="scale"><option value="chromatic">Nearest note</option><option value="major">Major key</option><option value="minor">Minor key</option></select><select id="key" aria-label="Key"></select></div></div>
-      </details>
       <div id="editBar"><button id="dlVideo" type="button" class="solid" hidden>Download video</button><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
     </section>
   </main>

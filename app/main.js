@@ -229,7 +229,7 @@ function keep({ start, sr, pcm }, details, file) {
     .catch(() => say("This recording couldn't be saved here. Download it before you close the page.", true));
   return take;
 }
-const BOTH = 'Both voices play together. Volume and timing change one voice, the rest changes both.';
+const BOTH = 'Both voices play together. Volume and timing change one voice.';
 // The voice of someone who sang along on a phone, in the same room. `round` is the recording made here meanwhile.
 onPhoneVoice(async (result, { round, song }) => {
   const mine = takes.find((t) => t.id === round);
