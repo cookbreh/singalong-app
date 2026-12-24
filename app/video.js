@@ -69,7 +69,7 @@ async function openCam() {
       if (film?.recorder.state === 'recording') film.recorder.stop(); // unplugged: what was filmed so far is kept
       switchOff(WORDS.stopped);
     };
-    if (complained) say('');
+    if (complained) say(readyText());
     complained = false;
     Object.assign($('camView'), { autoplay: true, srcObject: cam, hidden: false });
     if (voice) startVideo(voice); // Record was pressed while the browser asked for the camera
@@ -233,9 +233,9 @@ async function download() {
 }
 
 /* ---------- The page ---------- */
-let clock; // from player.js, handed over by main.js
-export function setup(songClock) {
-  clock = songClock;
+let clock, readyText; // from player.js and duet.js, handed over by main.js
+export function setup(...parts) {
+  [clock, readyText] = parts;
   watchSwitch();
   $('dlVideo').onclick = download;
   setInterval(followSong, 40);

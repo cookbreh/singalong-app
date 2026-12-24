@@ -50,7 +50,10 @@ export async function loadSound(id) {
   const sound = unsaved.get(id) ?? (await run(['sound'], 'readonly', (s) => s('sound').get(id)));
   return sound instanceof Blob ? new Float32Array(await sound.arrayBuffer()) : sound;
 }
-export const saveDetails = (take) => run(['takes'], 'readwrite', (s) => s('takes').put(take));
+export const saveDetails = (take) => {
+  const details = unsaved.has('video:' + take.id) ? { ...take, video: undefined } : take; // no video to find next time
+  return run(['takes'], 'readwrite', (s) => s('takes').put(details));
+};
 export const saveTake = (take, pcm) =>
   run(['takes', 'sound'], 'readwrite', (s) => {
     s('takes').put(take);
