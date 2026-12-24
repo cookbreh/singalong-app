@@ -6,8 +6,9 @@
 // How far the voice lies beside the picture is measured in the downloaded file. The phone's camera films a clock (black and white blocks),
 // and the computer's microphone hears clicks at known moments of the same clock.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -255,6 +256,7 @@ async function measure(page, bytes) {
     }
     const { duration, videoWidth: wide, videoHeight: high } = video;
     const pictures = []; // the clock minus the place in the file
+    const readings = []; // [the place asked for, the place shown, the clock in the picture]
     for (let i = 0; i < 8; i++) {
       video.currentTime = duration * (0.06 + i * 0.12);
       const mediaTime = await new Promise((ok) => {
@@ -262,6 +264,7 @@ async function measure(page, bytes) {
         setTimeout(ok, 3000); // now and then Chromium shows a picture without telling
       });
       const at = mediaTime >= 0 && readWall(video, wide, high);
+      readings.push([video.currentTime, mediaTime, at]);
       if (at) pictures.push(at - mediaTime * 1000);
     }
     const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await blob.arrayBuffer()).catch(() => null);
@@ -273,7 +276,7 @@ async function measure(page, bytes) {
         clicks.push((i / 48000) * 1000);
         i += 48000 * 0.3;
       }
-    return { duration, wide, high, pictures, clicks, loudest, length: sound?.duration };
+    return { duration, wide, high, readings, pictures, clicks, loudest, length: sound?.duration };
   }, path);
   await ruler.context().close();
   const { pictures, clicks, ...about } = seen;
@@ -368,8 +371,24 @@ async function inStep(name, pc) {
   check(`${name}: the file has pictures and voice`, seen.pictures > 5 && seen.lates.length > 1, seen);
   // Many tests at once can make the sound of the whole machine stumble. Then the test's own clicks come late, and nothing can be measured
   if (seen.stumbles > 25) console.log(`     ${name}: not measured, this machine's sound stumbled by ${ms(seen.stumbles)} (${late})`);
-  else check(`${name}: ${late}`, Math.abs(seen.late) <= LIMIT + seen.stumbles && seen.spread < LIMIT, seen);
+  else {
+    const good = Math.abs(seen.late) <= LIMIT + seen.stumbles && seen.spread < LIMIT;
+    check(`${name}: ${late}`, good, seen);
+    if (!good) await keepEvidence(pc, bytes);
+  }
   return seen;
+}
+// Once in more than 70 runs, half of the pictures of the second song lay 4.6 s beside the others, and nobody knows why yet.
+// So a file that fails is kept, with the phone's own film, and read a second time: is it the file, or the reading?
+async function keepEvidence(pc, bytes) {
+  const film = await pc.evaluate(async () => {
+    const blob = await (await fetch(document.getElementById('film').src)).blob();
+    return new Promise((ok) => Object.assign(new FileReader(), { onload: (e) => ok(e.target.result) }).readAsDataURL(blob));
+  });
+  const folder = await mkdtemp(join(tmpdir(), 'phone-as-camera-'));
+  await writeFile(join(folder, 'download.mp4'), bytes);
+  await writeFile(join(folder, 'film.mp4'), Buffer.from(film.split(',')[1], 'base64'));
+  console.log(`     both files are in ${folder}. Read again: ${JSON.stringify(await measure(pc, bytes))}`);
 }
 
 // From the switch to two finished songs
