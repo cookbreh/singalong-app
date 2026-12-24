@@ -220,7 +220,8 @@ const more = $('more');
 const opened = []; // not offered again
 let touched = 0; // when somebody last clicked or typed anything
 let alone = 0; // offered songs that started by themselves since then
-for (const type of ['click', 'input', 'keydown']) addEventListener(type, () => ((touched = now()), (alone = 0)), true);
+for (const type of ['click', 'input', 'keydown'])
+  addEventListener(type, (e) => e.target.closest?.('#layoutBtn') || ((touched = now()), (alone = 0)), true); // another layout stops nothing
 let found = []; // the songs in "More songs". Every opened song gets a new list
 let looking; // while YouTube is asked
 let byItself = false; // nobody pressed "More songs", it opened after a song
