@@ -8,6 +8,7 @@
 (() => {
   const ERRORS = { blocked: 150, removed: 100 };
   const lengthOf = (id) => (id.startsWith('long') ? 300 : 3);
+  const SLOW = 100; // ms until a video is ready
   const ENDED = 0,
     PLAYING = 1,
     PAUSED = 2,
@@ -48,7 +49,7 @@
       this.opened.push(id);
       const code = ERRORS[Object.keys(ERRORS).find((start) => id.startsWith(start))];
       if (code) return this.fail(code);
-      setTimeout(() => this.id === id && this.set(CUED), 100);
+      setTimeout(() => this.id === id && this.set(CUED), SLOW);
     }
     playVideo() {
       if (!this.id || this.state === -1 || this.state === PLAYING) return;
