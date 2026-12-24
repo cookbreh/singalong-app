@@ -208,7 +208,7 @@ function stopRecording() {
   const { pcm, loudest } = result;
   const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
   selectTake(take, pcm);
-  keepVideo(take, pcm, film, () => takes.includes(take));
+  keepVideo(take, result.pieces, film);
   updateButtons();
   show('edit');
   newRecording();
@@ -445,7 +445,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
-setupVideo({ clock, lateness });
+setupVideo(clock);
 show('song');
 updateButtons();
 loadTakes()

@@ -85,8 +85,8 @@ Good to know
   With your own song file you can also download the finished mix.
   Recordings stay on this computer, in the browser you used. Only in a duet,
   the phone sends its recording to the computer, directly and encrypted.
-  A video stays on this computer too and is never sent anywhere. Nothing of
-  YouTube is in it. Deleting a recording deletes its video.
+  A video stays on this computer too and is never sent anywhere. Deleting a
+  recording deletes its video.
   Lyrics come from lrclib.net. The song's name is sent there to find them,
   and after a song also the names of some similar ones.
   What you type in the song field is sent to YouTube to find songs.

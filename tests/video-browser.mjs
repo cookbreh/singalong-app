@@ -84,7 +84,8 @@ const film = (page) =>
     const { state } = await import('./base.js?v=13');
     const f = document.getElementById('film');
     const take = state.take;
-    const due = take?.video ? clock.time() - take.video.start - (take.fx?.shift || 0) / 1000 : null;
+    const { pictureAt } = await import('./video.js?v=13');
+    const due = take?.video ? pictureAt(take.video.parts, clock.time() - (take.fx?.shift || 0) / 1000).at : null;
     const shown = getComputedStyle(f).display !== 'none';
     return {
       hidden: f.hidden,
@@ -110,12 +111,13 @@ const watch = (page, seconds) =>
   page.evaluate(async (seconds) => {
     const { clock } = await import('./player.js?v=13');
     const { state } = await import('./base.js?v=13');
+    const { pictureAt } = await import('./video.js?v=13');
     const f = document.getElementById('film');
     const off = [];
     let on = true;
     const step = (_, picture) => {
-      const { video, fx } = state.take;
-      if (clock.running) off.push(picture.mediaTime + video.start + (fx?.shift || 0) / 1000 - clock.at(picture.expectedDisplayTime / 1000));
+      const due = clock.at(picture.expectedDisplayTime / 1000) - (state.take.fx?.shift || 0) / 1000;
+      if (clock.running) off.push(picture.mediaTime - pictureAt(state.take.video.parts, due).at);
       if (on) f.requestVideoFrameCallback(step);
     };
     f.requestVideoFrameCallback(step);
@@ -123,7 +125,8 @@ const watch = (page, seconds) =>
     on = false;
     return off;
   }, seconds);
-// How many seconds the video's own sound lies beside the voice recording, with the start the details give (0 = exactly on it)
+// How many seconds the video's own sound lies beside the voice recording, with the place the details give. The browser leaves
+// out how much later the sound begins in the file than the picture (up to 0.04 seconds), so it is never quite 0
 const soundBeside = (page) =>
   page.evaluate(async () => {
     const { loadVideo } = await import('./video.js?v=13');
@@ -133,7 +136,7 @@ const soundBeside = (page) =>
     const voice = await loadSound(take.id);
     const sr = take.sr;
     const sound = (await new OfflineAudioContext(1, 1, sr).decodeAudioData(await (await loadVideo(take)).arrayBuffer())).getChannelData(0);
-    const between = Math.round((take.video.start - take.start) * sr); // sound[i] belongs to voice[i + between]
+    const between = Math.round((take.video.parts[0].ahead - take.start) * sr); // sound[i] belongs to voice[i + between]
     let best = 0;
     let top = 0;
     for (let late = -0.2 * sr; late <= 0.2 * sr; late += 8) {
@@ -163,7 +166,8 @@ try {
   check('a song opens', await comes(page, () => document.body.dataset.view === 'sing' && !document.getElementById('rec').disabled));
   // The app's clock and what is open, for the checks below
   await page.evaluate(async () => {
-    window.app = { clock: (await import('./player.js?v=13')).clock, state: (await import('./base.js?v=13')).state };
+    const { pictureAt } = await import('./video.js?v=13');
+    window.app = { pictureAt, clock: (await import('./player.js?v=13')).clock, state: (await import('./base.js?v=13')).state };
   });
 
   /* ---------- Recording with the camera ---------- */
@@ -174,7 +178,7 @@ try {
   check('after Stop, Edit opens', (await view(page, 'edit')) === true);
   const kept = await comes(page, () => window.app.state.take?.video?.size > 0);
   check('the recording has a video', kept);
-  await sleep(1500); // the exact start is found meanwhile
+  await sleep(500); // it is saved meanwhile
   let { takes, files } = await stored(page);
   const [take] = takes;
   const file = files.find((f) => f.key === 'video:' + take?.id);
@@ -184,9 +188,12 @@ try {
     /^video\/(mp4|webm)/.test(take.video.type) && take.video.size === file.size && file.size > 0,
     take.video,
   );
-  check('and where it begins in the song', Math.abs(take.video.start - take.start) < 1.5, [take.video.start, take.start]);
+  check('and where it begins in the song', take.video.parts.length === 1 && Math.abs(take.video.parts[0].ahead - take.start) < 1.5, [
+    take.video.parts,
+    take.start,
+  ]);
   const beside = await soundBeside(page);
-  check(`the video's own sound lies on the voice recording (${Math.round(beside * 1000)} ms beside it)`, Math.abs(beside) <= 0.02);
+  check(`the video's own sound lies on the voice recording (${Math.round(beside * 1000)} ms beside it)`, Math.abs(beside) <= 0.06);
 
   /* ---------- Edit shows it, in step with the song ---------- */
   check(
@@ -215,10 +222,10 @@ try {
   check('Pause stops the picture', await comes(page, () => document.getElementById('film').paused));
   await page.locator('#wavePos').fill('0.5');
   const there = await comes(page, () => {
-    const { clock, state } = window.app;
+    const { clock, state, pictureAt } = window.app;
     const f = document.getElementById('film');
-    const due = clock.time() - state.take.video.start - (state.take.fx?.shift || 0) / 1000;
-    const middle = state.take.start + state.take.length / 2 - state.take.video.start;
+    const due = pictureAt(state.take.video.parts, clock.time() - (state.take.fx?.shift || 0) / 1000).at;
+    const middle = state.take.start + state.take.length / 2 - state.take.video.parts[0].ahead;
     return Math.abs(due - middle) < 0.05 && !f.seeking && Math.abs(f.currentTime - due) <= 0.04;
   });
   check('pulling the position shows the picture of that moment', there, await film(page));
@@ -249,6 +256,28 @@ try {
   check('and offers no "Download video"', await page.locator('#dlVideo').isHidden());
   await page.click('#del'); // this one goes, and the one with the video opens again
   check('the recording with the video shows it again', await comes(page, () => document.getElementById('film').videoWidth > 0));
+
+  /* ---------- The song stands still, as for an ad, and jumps: the film goes on meanwhile ---------- */
+  await page.click('#tab-sing');
+  await page.check('#cam');
+  await comes(page, () => document.getElementById('camView').videoWidth > 0);
+  await page.evaluate(() => window.standIn.seekTo(0));
+  await page.click('#rec');
+  await comes(page, () => window.app.clock.time() > 3);
+  await page.evaluate(() => window.standIn.pauseVideo());
+  await sleep(2000);
+  await page.evaluate(() => window.standIn.playVideo());
+  await comes(page, () => window.app.clock.time() > 6);
+  await page.evaluate(() => window.standIn.seekTo(20));
+  await comes(page, () => window.app.clock.time() > 23);
+  await page.click('#rec');
+  await comes(page, () => document.getElementById('film').duration < Infinity);
+  const parts = await page.evaluate(() => window.app.state.take.video.parts);
+  const [first, second, third] = parts;
+  check('the video has a part for each stretch that was sung', parts.length === 3, parts);
+  check('the ad is only in the film', Math.abs(first.ahead - second.ahead - 2) < 0.3, parts);
+  check('the jump is only in the song', third.ahead - second.ahead > 13 && Math.abs(third.from - 20) < 0.3, parts);
+  await page.click('#del');
 
   /* ---------- A new start clears unused song files away, not videos ---------- */
   await sleep(8500); // "Undo" for the first one is over

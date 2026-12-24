@@ -131,6 +131,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #camView{justify-self:end;height:52px;max-width:40%;background:var(--sumi);transform:scaleX(-1)}
 .sing>.check{flex:1 0 100%} /* the switch "With video": a line of its own below Record */
 .sing>.check small{line-height:1.3}
+:is(.big,.phone) :is(#camView,.sing>.check){display:none}
 #time{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums;line-height:1}
 #now{font-size:52px;font-weight:500;letter-spacing:-.02em}
 #len{color:var(--dim)}
@@ -302,7 +303,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 @media(min-width:1000px) and (min-height:640px) and (max-height:760px){
  #deck{gap:18px}#controls{gap:12px}
  #controls [data-status]:empty{position:absolute} /* takes no room in Edit */
- #screen{max-height:calc(100dvh - 398px - var(--seek,156px))}
+ #screen{max-height:calc(100dvh - 449px - var(--seek,105px))}
 }
 @media(max-width:860px){#ytbBtn span{display:none}}
 @media(max-width:999px){
@@ -381,7 +382,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 @media(max-height:500px){.phone #controls .acts{width:auto;order:1}.phone #deck{padding-bottom:20px}}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden}
-.big :is(nav,#time,#camView,#seek,.meter,#rec,.sing>.check,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
+.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
 .big #page{max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-bottom:0}

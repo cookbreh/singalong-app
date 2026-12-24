@@ -1,7 +1,7 @@
 // A video of the singers: the camera films the room while the voice is recorded, and Edit shows it in step with the song.
 // Nothing of YouTube is in it. The file knows the page only inside `setup`, so the rest can be tested alone (tests/video.test.js).
-import { $, clamp, el, median, niceTitle, now, say, state, toast } from './base.js?v=13';
-import { loadFile, saveDetails, saveFile } from './storage.js?v=13';
+import { $, clamp, el, niceTitle, say, state, toast } from './base.js?v=13';
+import { loadFile, loadTakes, saveDetails, saveFile, unsaved } from './storage.js?v=13';
 
 /* ---------- Words ---------- */
 export const WORDS = {
@@ -13,7 +13,7 @@ export const WORDS = {
   stopped: 'The camera stopped, so only your voice is recorded now.',
   full: "The video didn't fit on this computer. Download it before you close the page.",
   unsaved: "The video couldn't be saved on this computer. Download it before you close the page.",
-  broke: 'The video failed, but your voice was recorded.',
+  broke: 'The video failed. Your voice is not affected.',
   missing: 'The video of this recording is missing on this computer.',
 };
 
@@ -39,11 +39,12 @@ const PICTURE = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { id
 const QUALITY = { videoBitsPerSecond: 700_000, audioBitsPerSecond: 96_000 };
 
 /* ---------- The camera ---------- */
-// Open only while the switch is on and the Sing step shows
+// Open only while the switch is on and the Sing step shows. On the big screen nothing is recorded
 const CAM_ERRORS = { NotAllowedError: WORDS.blocked, NotFoundError: WORDS.none, NotReadableError: WORDS.busy };
 export const whyNot = (e) => CAM_ERRORS[e?.name] || WORDS.other + (e?.message || e);
 let cam = null; // the camera's stream
 let opening = false;
+let complained = false; // the reason why it didn't open is on the screen
 
 function closeCam() {
   cam?.getTracks().forEach((t) => t.stop());
@@ -54,9 +55,9 @@ function closeCam() {
 function switchOff(why) {
   $('cam').checked = false;
   closeCam();
-  // While recording, the status line counts the seconds
-  if (state.recording) toast(why);
-  else say(why, true);
+  if (state.recording) return toast(why); // the status line counts the seconds
+  say(why, true);
+  complained = true;
 }
 async function openCam() {
   if (cam || opening) return;
@@ -68,6 +69,8 @@ async function openCam() {
       if (film?.recorder.state === 'recording') film.recorder.stop(); // unplugged: what was filmed so far is kept
       switchOff(WORDS.stopped);
     };
+    if (complained) say('');
+    complained = false;
     Object.assign($('camView'), { autoplay: true, srcObject: cam, hidden: false });
     if (voice) startVideo(voice); // Record was pressed while the browser asked for the camera
   } catch (e) {
@@ -78,11 +81,10 @@ async function openCam() {
 }
 function followSwitch() {
   $('cam').disabled = state.recording; // the video begins and ends with the voice
-  if ($('cam').checked && document.body.dataset.view === 'sing') openCam();
+  if ($('cam').checked && document.body.dataset.view === 'sing' && !document.body.classList.contains('big')) openCam();
   else if (!opening) closeCam();
 }
 function watchSwitch() {
-  if (!$('cam') || !$('camView')) return;
   $('cam').checked = false;
   $('cam').onchange = followSwitch;
   new MutationObserver(followSwitch).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'class'] });
@@ -95,99 +97,67 @@ let voice = null; // the microphone of the running recording
 let film = null; // the running video: { recorder, done }
 export function startVideo(mic) {
   voice = mic;
+  if (!cam) return;
   try {
     const type = videoType();
-    if (!cam || !type) return;
     const recorder = new MediaRecorder(new MediaStream([...cam.getVideoTracks(), ...mic.stream.getAudioTracks()]), {
       mimeType: type,
       ...QUALITY,
     });
     const parts = [];
     recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    recorder.onerror = () => toast(WORDS.broke); // it stops by itself, and what was filmed so far is kept
     recorder.start(1000); // a piece every second, so little is lost if the camera breaks
-    // The real time at which the file's first sound was sung. The file begins now: the "start" event comes 0.05 to 0.09 s later
-    const began = now() - mic.delay;
-    const done = new Promise((ok) => (recorder.onstop = () => ok(parts.length ? { blob: new Blob(parts, { type }), began } : null)));
+    const began = mic.ctx.currentTime; // now, not at the "start" event: that comes 0.05 to 0.09 s later
+    const done = new Promise((ok) => (recorder.onstop = () => ok({ blob: new Blob(parts, { type }), began })));
     film = { recorder, done };
-  } catch {
-    film = null;
-  }
-}
-// Ends the video. Gives a promise of { blob, guess } or null: guess is the second of the song at which the video roughly begins.
-export function endVideo() {
-  const { recorder, done } = film || {};
-  voice = film = null;
-  if (!recorder) return Promise.resolve(null);
-  // Song time minus real time, read now: main.js has just paused the song, and the clock has not noticed yet
-  const ahead = median(clock?.offsets || []);
-  try {
-    if (recorder.state !== 'inactive') recorder.stop();
-  } catch {
-    /* it stopped by itself */
-  }
-  setTimeout(() => recorder.onstop(), 3000); // never wait for ever
-  return done.then((made) => made && { blob: made.blob, guess: ahead + made.began });
-}
-
-/* ---------- Keeping ---------- */
-// After the voice is saved: finds where the video begins in the song, saves it next to the recording and notes it in the details
-// as take.video = { type, start, size }. If anything fails here, the voice stays as it is.
-// alive: says whether the recording is still in the list. A deleted one gets no details written.
-const held = new Map(); // videos that couldn't be saved stay here while the page is open
-export const loadVideo = async (take) => held.get(take.id) ?? loadFile('video:' + take.id);
-export async function keepVideo(take, pcm, film, alive = () => true) {
-  try {
-    const { blob, guess } = (await film) || {};
-    if (!blob) return;
-    take.video = { type: blob.type, start: guess, size: blob.size };
-    held.set(take.id, blob);
-    await saveFile('video:' + take.id, blob)
-      .then(() => held.delete(take.id))
-      .catch((e) => toast(e?.name === 'QuotaExceededError' ? WORDS.full : WORDS.unsaved));
-    if (alive()) await saveDetails(take).catch(() => {});
-    take.video.start = await exactStart(take, pcm, blob); // see "In step with the song"
-    if (alive()) await saveDetails(take).catch(() => {});
   } catch {
     toast(WORDS.broke);
   }
 }
+// Ends the video. Gives a promise of { blob, began }, or null if nothing was filmed.
+export function endVideo() {
+  const { recorder, done } = film || {};
+  voice = film = null;
+  if (!recorder) return null;
+  if (recorder.state !== 'inactive') recorder.stop();
+  setTimeout(() => recorder.onstop(), 3000); // never wait for ever
+  return done;
+}
 
-/* ---------- In step with the song ---------- */
-// Where the video begins in the song, to the hundredth of a second: the file's own sound is laid on the voice recording.
-// Both come from the same microphone, so they fit exactly. If they can't be compared, the guess from the clock stays.
-async function exactStart(take, pcm, blob) {
-  const guess = take.video.start;
+/* ---------- Keeping ---------- */
+// Saves the video next to the recording, and notes it in the details as take.video = { type, size, parts }.
+// The voice is cut into pieces where the song stopped or jumped (recorder.js), but the video goes on. So each part says:
+// from this second of the song to that one, the second of the video is `ahead` less. If anything fails, the voice stays as it is.
+export const placeVideo = (pieces, began) => pieces.map(({ from, to, heard }) => ({ from, to, ahead: from - (heard - began) }));
+export const loadVideo = async ({ id }) => unsaved.get('video:' + id) ?? loadFile('video:' + id);
+export async function keepVideo(take, pieces, film) {
+  if (!film) return;
+  const key = 'video:' + take.id;
   try {
-    // One channel with 16000 values a second is enough, and small: 15 MB for a song of four minutes
-    const sound = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer())).getChannelData(0);
-    const voice = { start: take.start, sr: take.sr, pcm };
-    const own = { start: guess, sr: 16000, pcm: sound };
-    const late = (await lateness(voice, own)) || roughlyLate(voice, own);
-    return Number.isFinite(late) ? guess - late : guess;
-  } catch {
-    return guess;
+    const { blob, began } = await film;
+    if (!blob.size) return void (take.length > 2 && toast(WORDS.broke));
+    take.video = { type: blob.type, size: blob.size, parts: placeVideo(pieces, began) };
+    unsaved.set(key, blob);
+    await saveFile(key, blob);
+    unsaved.delete(key);
+    // Only if the voice was saved too, and nobody has deleted it meanwhile
+    const saved = (await loadTakes()).find((t) => t.id === take.id);
+    if (saved && !saved.deleted) await saveDetails(take);
+  } catch (e) {
+    toast(e?.name === 'QuotaExceededError' ? WORDS.full : WORDS.unsaved);
   }
 }
-// `lateness` is only sure from about 12 seconds of sound. For less, the loudness of both, a thousand values a second, is compared
-// at every shift up to 0.4 seconds. Returns how many seconds b is later than a, to a millisecond, or 0 if they don't fit.
-export function roughlyLate(a, b) {
-  const from = Math.max(a.start, b.start);
-  const [x, y] = [a, b].map(({ start, sr, pcm }) => {
-    const part = pcm.subarray(Math.round((from - start) * sr)).subarray(0, 20 * sr);
-    const loud = new Float32Array(Math.floor((part.length / sr) * 1000));
-    part.forEach((v, i) => (loud[Math.floor((i / sr) * 1000)] += Math.abs(v)));
-    const usual = loud.reduce((sum, v) => sum + v, 0) / (loud.length || 1);
-    return loud.map((v) => v - usual);
-  });
-  const size = (list) => list.reduce((sum, v) => sum + v * v, 0);
-  let best = 0;
-  let top = Math.sqrt(size(x) * size(y)) / 2; // less than half alike: not the same sound
-  for (let late = -400; late <= 400; late++) {
-    let sum = 0;
-    for (let i = Math.max(0, late); i < y.length; i++) sum += y[i] * (x[i - late] || 0);
-    if (sum > top) [top, best] = [sum, late];
-  }
-  return best / 1000;
+
+/* ---------- In step with the song ---------- */
+// Which second of the video belongs to this second of the song. What was sung twice counts as in the voice: the later one wins.
+// Where nothing was sung, before the start, after the end or in a jump, there is no part: then the nearest picture stands still.
+export function pictureAt(parts, time) {
+  const part = parts.findLast(({ from, to }) => time >= from && time <= to);
+  if (part) return { at: time - part.ahead, moves: true };
+  const [first, ...rest] = [...parts].sort((a, b) => a.from - b.from);
+  const near = rest.reduce((best, p) => (p.to < time && p.to > best.to ? p : best), first);
+  return { at: clamp(time, near.from, near.to) - near.ahead, moves: false };
 }
 
 // On Edit the picture follows the song's clock, as the voice does (syncVoice in edit.js). It is silent: the voice comes from there.
@@ -220,11 +190,10 @@ function followSong() {
   if (!take || !film.readyState || film.seeking) return;
   // A file from the recorder doesn't know its length until the browser has looked for its end once
   if (film.duration === Infinity) return void (film.currentTime = 1e9);
-  const due = clock.time() - take.video.start - (take.fx?.shift || 0) / 1000;
+  const { at: due, moves } = pictureAt(take.video.parts, clock.time() - (take.fx?.shift || 0) / 1000);
   const end = film.duration - 0.1;
-  if (!clock.running || due < -0.05 || due > end) {
-    // Standing still, the picture of that moment shows. Before the video begins it is its first picture, and after its end
-    // the last one: so the room on the page never goes dark, and nothing moves
+  if (!clock.running || !moves || due < -0.05 || due > end) {
+    // Standing still, the picture of that moment shows: so the room on the page never goes dark
     const at = clamp(due, 0, end);
     if (!film.paused) film.pause();
     if (Math.abs(film.currentTime - at) > 0.02) film.currentTime = at;
@@ -264,11 +233,10 @@ async function download() {
 }
 
 /* ---------- The page ---------- */
-let clock, lateness; // from player.js and duet.js, handed over by main.js
-export function setup(parts) {
-  ({ clock, lateness } = parts);
+let clock; // from player.js, handed over by main.js
+export function setup(songClock) {
+  clock = songClock;
   watchSwitch();
-  if (!$('film') || !$('dlVideo')) return;
   $('dlVideo').onclick = download;
   setInterval(followSong, 40);
 }

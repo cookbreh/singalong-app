@@ -45,7 +45,7 @@ async function run(stores, mode, work) {
 }
 
 export const loadTakes = () => run(['takes'], 'readonly', (s) => s('takes').getAll());
-export const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
+export const unsaved = new Map(); // sound and video that couldn't be saved stay here while the page is open
 export async function loadSound(id) {
   const sound = unsaved.get(id) ?? (await run(['sound'], 'readonly', (s) => s('sound').get(id)));
   return sound instanceof Blob ? new Float32Array(await sound.arrayBuffer()) : sound;
@@ -62,10 +62,11 @@ export const saveTake = (take, pcm) =>
   });
 export function deleteTake(id) {
   unsaved.delete(id);
+  unsaved.delete('video:' + id); // see video.js
   return run(['takes', 'sound', 'files'], 'readwrite', (s) => {
     s('takes').delete(id);
     s('sound').delete(id);
-    s('files').delete('video:' + id); // see video.js
+    s('files').delete('video:' + id);
   });
 }
 export const loadFile = (key) => run(['files'], 'readonly', (s) => s('files').get(key));

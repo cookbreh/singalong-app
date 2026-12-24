@@ -1,7 +1,7 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ending, endVideo, keepVideo, startVideo, TYPES, videoType, whyNot, WORDS } from '../app/video.js';
+import { ending, endVideo, keepVideo, pictureAt, placeVideo, startVideo, TYPES, videoType, whyNot, WORDS } from '../app/video.js';
 
 const MP4 = 'video/mp4;codecs="avc1.42E01E,mp4a.40.2"';
 const only =
@@ -66,10 +66,38 @@ test('no sentence is empty or has a long dash', () => {
 
 test('without a camera nothing is filmed, and nothing is thrown', async () => {
   assert.equal(startVideo({ stream: null, delay: 0 }), undefined);
-  assert.equal(startVideo(), undefined);
-  assert.equal(await endVideo(), null);
+  assert.equal(endVideo(), null);
   const take = { id: 'a' };
-  await keepVideo(take, new Float32Array(1), Promise.resolve(null));
-  await keepVideo(take, new Float32Array(1), null);
+  await keepVideo(take, [], null);
   assert.deepEqual(take, { id: 'a' });
+});
+
+// Sung from 0 to 10, then an ad of 6 seconds, from 10 to 15, a jump to 30, to 40, and back: 5 to 8 once more. The film began at 100
+const parts = placeVideo(
+  [
+    { from: 0, to: 10, heard: 101 },
+    { from: 10, to: 15, heard: 117 },
+    { from: 30, to: 40, heard: 122 },
+    { from: 5, to: 8, heard: 132 },
+  ],
+  100,
+);
+const near = ({ at, moves }, second, still) => {
+  assert.ok(Math.abs(at - second) < 1e-9, `${at} is not ${second}`);
+  assert.equal(moves, !still);
+};
+
+test('the picture fits before and after an ad and a jump', () => {
+  near(pictureAt(parts, 2), 3);
+  near(pictureAt(parts, 9), 10);
+  near(pictureAt(parts, 12), 19);
+  near(pictureAt(parts, 31), 23);
+});
+
+test('of what was sung twice, the later one shows', () => near(pictureAt(parts, 6), 33));
+
+test('where nothing was sung, the nearest picture stands still', () => {
+  near(pictureAt(parts, -3), 1, true);
+  near(pictureAt(parts, 20), 22, true);
+  near(pictureAt(parts, 99), 32, true);
 });

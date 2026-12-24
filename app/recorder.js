@@ -122,6 +122,7 @@ export function beginRecording(openedMic) {
     const sungAt = (time) => clock.at(now() + time - mic.ctx.currentTime) - mic.delay;
     let piece = pieces.at(-1);
     const add = (time, part) => {
+      piece.heard ??= time; // on the sound card's clock
       piece.starts.push(sungAt(time) - piece.n / rate);
       piece.parts.push(part);
       piece.n += part.length;
@@ -140,9 +141,9 @@ export function beginRecording(openedMic) {
 }
 
 // Where a piece begins in the song, and how much of it counts: sound from after the song stood still (an ad, a pause) is cut off
-function placed({ starts, parts, n, end }) {
+function placed({ starts, parts, n, end, heard }) {
   const start = median(starts);
-  return { start, parts, n: Math.min(n, Math.round((end - start) * mic.ctx.sampleRate)) };
+  return { start, parts, heard, n: Math.min(n, Math.round((end - start) * mic.ctx.sampleRate)) };
 }
 // The last seconds that were sung without a break, for listening along
 export function newestSound(seconds) {
@@ -158,7 +159,7 @@ export function newestSound(seconds) {
   return { start: start + from / sr, sr, pcm };
 }
 
-// Returns { start, sr, pcm, loudest }, or null if the song never played
+// Returns { start, sr, pcm, loudest, pieces }, or null if the song never played. The pieces are for the video (video.js)
 export function endRecording(keepMic) {
   mic.onSound = null;
   if (!keepMic) mic.close();
@@ -183,7 +184,8 @@ export function endRecording(keepMic) {
       }
     }
   }
-  return { start, sr, pcm, loudest: mic.loudest };
+  const placedAt = sung.map((p) => ({ from: p.start, to: p.start + p.n / sr, heard: p.heard }));
+  return { start, sr, pcm, loudest: mic.loudest, pieces: placedAt };
 }
 
 /* ---------- Microphone window ---------- */
