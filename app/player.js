@@ -1,13 +1,13 @@
 // Plays the song: YouTube's own player or an audio file, both used the same way.
 // On the phone in a duet the song plays on the PC instead: `pc` is used like the others, but it can't start or stop anything.
 // Also keeps the song clock that lyrics, recording and playback follow.
-import { $, el, median, now, say, state, toast, until } from './base.js?v=11';
+import { $, el, median, now, state, toast, until } from './base.js?v=11';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 export const YT_ERRORS = {
   2: "That link doesn't look right.",
-  5: "YouTube couldn't play this video here.",
-  100: 'This video was removed or is private.',
+  5: "YouTube couldn't play this video here. Try another one.",
+  100: 'This video was removed or is private. Try another one.',
   101: OWNER_BLOCKS,
   150: OWNER_BLOCKS,
   153: 'YouTube refused this page. Start the app with the start file, not by opening index.html.',
@@ -15,12 +15,12 @@ export const YT_ERRORS = {
 
 let songEnded = () => {};
 export const onSongEnd = (fn) => (songEnded = fn);
-let songFailed = () => {}; // YouTube says the open video can't play
-export const onSongError = (fn) => (songFailed = fn);
+let songFailed = () => {};
+export const onSongFail = (fn) => (songFailed = fn);
 
 let api, making, yt, ytError;
-const giveUp = (no) =>
-  setTimeout(no, 20000, Error("YouTube's player didn't start. Check your connection or ad blocker, then reload this page."));
+const mayWorkSoon = (text) => Object.assign(Error(text), { again: true }); // then main.js offers "Try again"
+const giveUp = (no) => setTimeout(no, 20000, mayWorkSoon("YouTube's player didn't start. Check your connection or ad blocker."));
 const loadApi = () =>
   (api ||= new Promise((ok, no) => {
     giveUp(no);
@@ -28,7 +28,7 @@ const loadApi = () =>
     const script = el('script', { src: 'https://www.youtube.com/iframe_api' });
     script.onerror = () => {
       api = null;
-      no(Error("Couldn't reach YouTube. Check your internet connection."));
+      no(mayWorkSoon("Couldn't reach YouTube. Check your internet connection."));
     };
     document.head.append(script);
   }));
@@ -45,8 +45,7 @@ const makePlayer = () =>
         onStateChange: (e) => e.data === 0 && songEnded(),
         onError: (e) => {
           ytError = YT_ERRORS[e.data] || `YouTube reported a problem (${e.data}).`;
-          say(ytError, true);
-          songFailed(ytError);
+          songFailed(Error(ytError));
         },
         onPlaybackRateChange: (e) => {
           if (e.data === 1) return;

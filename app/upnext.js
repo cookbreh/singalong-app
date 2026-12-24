@@ -2,7 +2,7 @@
 // When a song is over and nobody records, the next one starts by itself.
 import { $, el, niceTitle, now, say, seen, settings, state, toast } from './base.js?v=11';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=11';
-import { onSongError, OWNER_BLOCKS, YT_ERRORS } from './player.js?v=11';
+import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=11';
 import { card, findVideos, hasKey, isLink, linkedVideo } from './search.js?v=11';
 import { readyText } from './duet.js?v=11';
 
@@ -161,4 +161,3 @@ export function nextComes(reason = '') {
   say(`${reason} The next song starts in a few seconds.`.trim(), false, stop);
   return true;
 }
-onSongError((reason) => state.song && nextComes(reason));

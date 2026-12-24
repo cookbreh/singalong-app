@@ -1,7 +1,7 @@
 // The song field: a pasted link or, with a key in Settings, suggestions from YouTube while you type.
 // Uses YouTube's official search. Google gives every key 100 free searches a day,
 // so it waits until you pause typing and never asks the same thing twice.
-import { $, el, niceTitle, say, seen, settings, state } from './base.js?v=11';
+import { $, el, niceTitle, say, seen, setText, settings, state } from './base.js?v=11';
 import { singer } from './lyrics.js?v=11';
 import { OWNER_BLOCKS } from './player.js?v=11';
 import { guessSong, isSameSong } from './titles.js?v=11';
@@ -190,7 +190,7 @@ function drawSearch() {
   $('link').placeholder = on ? 'Search a song on YouTube' : 'Paste a YouTube link';
   $('go').textContent = on ? 'Search' : 'Continue';
   $('ytKey').value = settings.get('ytKey', '');
-  $('keyMsg').textContent = on ? 'Search is on.' : 'Search is off. You can always paste links.';
+  setText($('keyMsg'), on ? 'Search is on.' : 'Search is off. You can always paste links.');
 }
 // song: the blocked video that the key is needed for
 function openSettings(song) {
@@ -201,7 +201,7 @@ function openSettings(song) {
 $('keyForm').onsubmit = async (e) => {
   e.preventDefault();
   const key = $('ytKey').value.trim();
-  $('keyMsg').textContent = 'Checking…';
+  setText($('keyMsg'), 'Checking…');
   try {
     if (key) await ask('videos', { part: 'id', id: 'M7lc1UVf-VE' }, key); // doesn't use up a search
     settings.set('ytKey', key);
@@ -210,7 +210,7 @@ $('keyForm').onsubmit = async (e) => {
     $('setDlg').close();
     findOtherUpload(blocked);
   } catch (err) {
-    $('keyMsg').textContent = err.message;
+    setText($('keyMsg'), err.message);
   }
 };
 $('setDlg').onclose = () => $('link').focus();

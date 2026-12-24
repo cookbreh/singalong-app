@@ -1,8 +1,8 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=11';
 import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=11';
-import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
-import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=11';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
@@ -56,7 +56,7 @@ async function openSong(song, file, failed) {
   show('sing');
   updateButtons();
   say('Loading…');
-  setText($('songTitle'), niceTitle(song.title));
+  $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it is written again
   try {
     if (song.kind === 'file') {
       file ||= await loadFile(song.key);
@@ -71,12 +71,8 @@ async function openSong(song, file, failed) {
     await state.source.load(song, file);
     if (outdated()) return;
   } catch (e) {
-    if (outdated()) return;
-    state.source = null;
-    setText($('songTitle'), '');
-    show('song');
-    if (failed) return failed(e);
-    return e.message === OWNER_BLOCKS ? findOtherUpload(song) : say(e.message, true);
+    if (!outdated()) songFailed(song, e, failed);
+    return;
   }
   state.song = song;
   openFile = file;
@@ -89,6 +85,27 @@ async function openSong(song, file, failed) {
   loadLyrics(song);
   return true;
 }
+
+function songFailed(song, e, failed) {
+  show('song');
+  state.song = state.source = null;
+  setText($('songTitle'), '');
+  updateButtons();
+  if (failed) return failed(e);
+  if (e.message === OWNER_BLOCKS) return findOtherUpload(song);
+  // The address keeps the song, so a reload opens it again. Without internet the page must stay
+  const again = () => (navigator.onLine ? location.reload() : openSong(song));
+  say(e.message, true, e.again && { textContent: 'Try again', onclick: again });
+}
+// YouTube refuses some videos only when they should play
+onSongFail((e) => {
+  const { song } = state;
+  if (!song) return; // it still loads: openSong tells it
+  stopRecording();
+  if (nextComes(e.message)) return;
+  if (state.view === 'sing') songFailed(song, e);
+  else say(e.message, true); // what you sang stays open
+});
 
 async function openLink(id) {
   const turn = ++lastOpened;
@@ -187,7 +204,7 @@ function stopRecording() {
   show('edit');
   newRecording();
   if (clock.last > state.source.duration() * 0.85) showMore(); // sung to the end, or almost
-  if (loudest < 0.01) say('Your microphone was almost silent. Choose another one, or check it under Microphone, and try again.', true);
+  if (loudest < 0.01) say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
   else aboutPhone();
 }
 function keep({ start, sr, pcm }, details, file) {
@@ -198,8 +215,9 @@ function keep({ start, sr, pcm }, details, file) {
     .then(() => {
       navigator.storage?.persist?.();
       if (file) saveSongFile(take.song, file); // only now: if there is little room, the recording gets it
+      if (state.take === take && !$('deck').querySelector('[data-status]').textContent) say('Saved in this browser', 'done');
     })
-    .catch(() => toast("This recording couldn't be saved on this computer. Download it before you close the page."));
+    .catch(() => say("This recording couldn't be saved here. Download it before you close the page.", true));
   return take;
 }
 // The voice of someone who sang along on a phone, in the same room. `round` is the recording made here meanwhile.
@@ -407,7 +425,9 @@ setInterval(() => {
   setText($('listen'), playing ? 'Pause' : 'Listen');
   if (state.view === 'sing') drawLyrics(time);
   else drawWave(time);
-  if (state.recording) say(recordingStatus());
+  if (!state.recording) return;
+  if (micStopped()) say('The microphone stopped. What you sang until now is kept: press Stop.', true);
+  else say(recordingStatus());
 }, 80);
 
 /* ---------- Start ---------- */

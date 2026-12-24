@@ -19,12 +19,18 @@ export async function until(test, ms) {
   for (const end = now() + ms / 1000; !test() && now() < end;) await new Promise((r) => setTimeout(r, 50));
 }
 const withoutNumbers = (text) => text.replace(/\d/g, '');
+// A text that ends with "…" says that something is still going on: a line runs below it (see .busy)
 export const setText = (e, text) => {
   if (e.textContent === text) return;
   // A screen reader says new messages, but not every second of a clock and every percent of a download
   e.ariaLive = withoutNumbers(e.textContent) === withoutNumbers(text) ? 'off' : null;
   e.textContent = text;
+  e.classList.toggle('busy', text.endsWith('…'));
 };
+
+// Moves something once, but not for people who asked their computer for less motion
+export const animate = (e, frames, duration, easing) =>
+  e.animate(frames, { duration: lessMotion() ? 0 : duration, easing });
 
 // What is left behind when something was cut from the end of a title: "Robinja - "
 export const withoutLooseEnd = (text) => text.replace(/[\s\-–—|,+/]+$/, '').trim();
@@ -80,11 +86,13 @@ export const settings = {
   },
 };
 
-export function say(text, warn = false, button) {
+// mark: true for a problem, 'done' for the stamp
+export function say(text, mark = false, button) {
   for (const e of document.querySelectorAll('[data-status]')) {
     setText(e, text);
     if (button) e.append(' ', el('button', { type: 'button', className: 'text', ...button }));
-    e.classList.toggle('warn', warn);
+    e.classList.toggle('warn', mark === true);
+    e.classList.toggle('done', mark === 'done');
   }
 }
 
@@ -94,7 +102,7 @@ export function toast(text, undo) {
   if (lapse && !undo) return void setTimeout(toast, 8000, text); // "Undo" stays until its time is over
   closeToast();
   const [message, button] = $('toast').children;
-  message.textContent = text;
+  setText(message, text);
   button.hidden = !undo;
   button.textContent = undo?.label || '';
   button.onclick = () => {
@@ -105,7 +113,7 @@ export function toast(text, undo) {
   lapse = undo?.lapse;
   (document.querySelector('dialog[open]') || document.body).append($('toast')); // an open window would cover it
   $('toast').hidden = false;
-  toastTimer = setTimeout(closeToast, 8000);
+  if (!message.classList.contains('busy')) toastTimer = setTimeout(closeToast, 8000); // or else the next message ends it
 }
 function closeToast() {
   clearTimeout(toastTimer);

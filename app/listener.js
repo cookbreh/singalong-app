@@ -1,6 +1,6 @@
 // Lyrics without line times: the strip that asks for a few taps. And if you turn it on in Settings, a small speech model
 // listens to the song you sang, on this computer, and finds the times.
-import { $, lessMotion, now, setText, state, toast, until } from './base.js?v=11';
+import { $, animate, now, setText, state, toast, until } from './base.js?v=11';
 import { newestSound, recordedSeconds } from './recorder.js?v=11';
 import { loadSound } from './storage.js?v=11';
 import { at16k, toBuffer } from './sound.js?v=11';
@@ -161,8 +161,7 @@ export function wantTimes(lyrics, guessTimes, useTimes) {
 export const newRecording = () => !isFile() && refresh();
 
 $('finderHide').onclick = async () => {
-  const duration = lessMotion() ? 0 : 250;
-  await $('finder').animate({ transform: 'translateX(100vw)' }, { duration, easing: 'ease-in' }).finished;
+  await animate($('finder'), { transform: 'translateX(100vw)' }, 250, 'ease-in').finished;
   tucked = true;
   drawStrip();
   $('finderTab').focus();

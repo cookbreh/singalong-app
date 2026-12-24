@@ -1,5 +1,5 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, mmss, now, settings, state, toast, until } from './base.js?v=11';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=11';
 import { clock } from './player.js?v=11';
 import { drawStrip, wantTimes } from './listener.js?v=11';
 import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=11';
@@ -50,6 +50,8 @@ function draw(found, message = '') {
     message = 'This song is instrumental.';
   }
   const title = lyrics?.guessed ? 'Tap when this line begins' : 'Go to this line';
+  const note = el('p');
+  setText(note, message);
   $('lines').classList.toggle('moving', !!firstLine());
   $('lines').replaceChildren(
     ...(firstLine()
@@ -62,9 +64,10 @@ function draw(found, message = '') {
             onclick: () => tapLine(l),
           }),
         )
-      : [el('p', { textContent: message })]),
+      : [note]),
   );
   $('lines').scrollTop = 0;
+  if (firstLine()) animate($('lines'), { opacity: [0, 1], transform: ['translateY(16px)', 'none'] }, 500, 'ease-out');
   focusLyrics();
   showOffset();
 }
@@ -232,6 +235,12 @@ export function singer() {
   return (fromChannel && lyrics?.artist) || artist;
 }
 
+// No lyrics: a message, and a button for the next step
+function offer(message, textContent, onclick) {
+  show(null, message);
+  $('lines').append(el('button', { type: 'button', className: 'cur text', textContent, onclick }));
+}
+
 const OWN = 'your own lyrics';
 export async function loadLyrics(song) {
   let saved = settings.get('lyrics', {})[song.key];
@@ -257,7 +266,7 @@ export async function loadLyrics(song) {
       best = pickLyrics(found, song);
     }
     if (outdated()) return;
-    if (!best) return saved || show(null, 'No lyrics found. Use "Change lyrics" to search or paste them.');
+    if (!best) return saved || offer('No lyrics found for this song.', 'Search or paste them', () => $('lyrBtn').click());
     if (saved && (!best.timed || !isRough())) return; // you may have tapped lines meanwhile
     choose(best);
     const { difference } = best;
@@ -266,7 +275,8 @@ export async function loadLyrics(song) {
         `These lyrics are for a version ${Math.abs(difference)} s ${difference > 0 ? 'longer' : 'shorter'}. Use − and + below them if they don't match.`,
       );
   } catch (e) {
-    if (!outdated() && !saved) show(null, e.message + ' Try "Change lyrics" in a minute.');
+    if (outdated() || saved) return;
+    offer(e.message, 'Try again', () => loadLyrics(song));
   }
 }
 
@@ -286,7 +296,7 @@ $('lyrStart').onchange = ({ target }) => {
 for (const event of ['wheel', 'touchmove']) $('lines').addEventListener(event, () => (freeScrollUntil = now() + 4), { passive: true });
 $('lyrBtn').onclick = () => {
   $('lyrText').value = lyrics?.text || '';
-  $('lyrMsg').textContent = '';
+  setText($('lyrMsg'), '');
   $('lyrList').replaceChildren();
   $('lyrDlg').showModal();
 };
@@ -295,14 +305,17 @@ $('lyrForm').onsubmit = async (e) => {
   const q = $('lyrQ').value.trim();
   if (!q) return;
   e.submitter.disabled = true; // one search after the other
-  $('lyrMsg').textContent = 'Searching…';
+  setText($('lyrMsg'), 'Searching…');
   $('lyrList').replaceChildren();
   try {
     const found = (await searchLyrics({ q })).slice(0, 20);
     const length = state.source.duration();
-    $('lyrMsg').textContent = found.length
-      ? `Choose the version closest to the length of your song${length ? ` (${mmss(length)})` : ''}.`
-      : 'Nothing found. Try fewer words, or paste the lyrics below.';
+    setText(
+      $('lyrMsg'),
+      found.length
+        ? `Choose the version closest to the length of your song${length ? ` (${mmss(length)})` : ''}.`
+        : 'Nothing found. Try fewer words, or paste the lyrics below.',
+    );
     $('lyrList').append(
       ...found.map((x) =>
         el(
@@ -314,7 +327,7 @@ $('lyrForm').onsubmit = async (e) => {
       ),
     );
   } catch (err) {
-    $('lyrMsg').textContent = err.message + ' Try again in a minute.';
+    setText($('lyrMsg'), err.message + ' Try again in a minute.');
   }
   e.submitter.disabled = false;
 };
