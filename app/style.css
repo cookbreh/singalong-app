@@ -16,7 +16,7 @@ h3{font-size:17px}
 .can-search .no-key,body:not(.can-search) .with-key{display:none}
 button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
 button{min-height:52px;padding:0 24px;border:1px solid var(--ink);background:none;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
-button:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+@media(hover:hover){button:hover:not(:disabled){background:var(--ink);color:var(--paper)}} /* after a tap it would stay */
 button:disabled{opacity:.35;cursor:default}
 .solid{background:var(--ink);color:var(--paper);font-weight:700}
 .solid:hover:not(:disabled){background:light-dark(#3a3936,#fff)}
@@ -222,7 +222,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 #ytbMark{justify-self:start;padding:12px 24px;text-decoration:none;cursor:grab}
 #toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--paper);padding:8px 24px;min-height:60px;display:flex;gap:24px;align-items:center;max-width:min(480px,calc(100vw - 48px));z-index:9}
 @media(min-width:1000px){#toast{right:auto;left:calc(112px + min(5vw,80px))}}
-#toast .text{outline-color:var(--paper)}
+#toast .text{flex:none;outline-color:var(--paper)}
 #toast .text:hover{color:var(--paper);text-decoration-color:currentColor}
 
 @media(min-width:1000px) and (min-height:640px){
@@ -278,21 +278,37 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  .recording #controls>:is(.meter,p:last-of-type){grid-column:1/-1}
 }
 @media(max-height:500px){.recording main{grid-template:minmax(0,1fr)/minmax(0,5fr) minmax(0,6fr);gap:28px}}
-/* The phone in a duet: the lyrics, and one strip below them */
+/* The phone in a duet: the lyrics or the songs, and one strip below them */
 .phone{height:100dvh;overflow:hidden}
-.phone :is(nav,#screen,#time,#seek,#more,#next,#deck .acts,#extras,#lyrBar){display:none}
+.phone :is(#screen,#time,#seek,#more,#toStart,#extras,#lyrBar){display:none}
 .phone #page{padding-block:0}
+.phone #page nav{display:flex;visibility:visible;padding:12px 0 0}
 .phone main{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:0}
 .phone #v-sing{height:auto;min-height:0;padding-top:20px}
 .phone #lines button{pointer-events:none} /* a thumb only scrolls */
+.phone #next{display:block;height:0;min-height:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:20px}
+.phone #nextForm{position:sticky;top:0;z-index:1;margin:0;padding:16px 0 12px;background:var(--paper)}
+.phone #nextSongs{max-height:none;margin-top:8px}
+.phone #nextSongs li{min-height:52px;padding-block:8px}.phone #nextSongs li:last-child{border:0}
+.phone #nextSongs span{white-space:normal;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.phone.recording #nextSongs button{display:none}
 .phone #deck{display:block;order:1;overflow:visible;padding-bottom:28px}
-.phone #deck .meter{visibility:visible}
-.phone #controls{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-.phone #deck [data-status]{font-size:20px;line-height:1.4}
+.phone #deck .meter{visibility:visible;order:-1}
+.phone #controls{display:flex;flex-wrap:wrap;gap:20px}
+.phone #controls .acts{width:100%}
+.phone #controls .acts button{flex:1 0 auto}
+.phone #controls:has(#join:not([hidden])) .acts{display:none} /* one thing at a time */
+.phone #deck [data-status]{flex:1;font-size:20px;line-height:1.4}
+.phone #next:not([hidden])~#deck [data-status]{font-size:16px}
 .phone #deck [data-status]:not(.warn){color:inherit}
 #deck [data-status]{min-height:1.6em}
 .phone #join{width:100%;min-height:72px;font-size:22px}
 .phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
+.phone.recording #rec{border-color:currentColor}
+.phone.recording #controls .acts{width:auto;order:1}
+.phone #toast{top:64px;bottom:auto} /* away from "Stop", or a quick second tap would press "Stop now" */
+@media(max-width:640px){.phone #nextLink{flex:1 0 100%}}
+@media(max-height:500px){.phone #controls .acts{width:auto;order:1}.phone #deck{padding-bottom:20px}}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden}
 .big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more,#finder,#finderTab,[data-status]:not(.warn)){display:none}

@@ -18,7 +18,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Or finds the line times itself by listening to your singing, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Records only your voice, in step with the song.
 - Adds a second voice, so two people can sing one song.
-- Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice.
+- Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
 - Offers a "Sing this" button for songs on YouTube, as a bookmark or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.

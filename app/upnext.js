@@ -42,54 +42,66 @@ function remove(song) {
   tell('');
   $('nextLine').parentNode.focus(); // the button that had the focus is gone
 }
-function add(song) {
-  if (!list.add({ ...song, by: $('nextBy').value.trim() })) {
-    const songs = list.all();
-    if (songs.some((s) => s.key === song.key)) return tell('This song is already on the list.');
-    return tell(songs.length < MOST ? "This song couldn't be added." : 'The list is full.');
+function add(song, by) {
+  if (list.add({ ...song, by })) {
+    drawNext();
+    return { said: `Added: ${niceTitle(song.title)}.`, added: true };
   }
-  $('nextLink').value = $('nextBy').value = ''; // the song after this one is someone else's
-  $('nextFound').hidden = true;
-  drawNext();
-  tell(`Added: ${niceTitle(song.title)}.`);
+  const songs = list.all();
+  if (songs.some((s) => s.key === song.key)) return { said: 'This song is already on the list.' };
+  return { said: songs.length < MOST ? "This song couldn't be added." : 'The list is full.' };
+}
+
+// What somebody typed into the field, here or on the phone of a duet: the song of a link is added, other words are searched.
+// Answers { said, added, found }, see showAnswer. outdated: tells if something else was asked meanwhile
+export async function askFor(text, by, outdated) {
+  if (!isLink(text)) {
+    if (!hasKey()) return { said: 'Paste the link of a YouTube video.' };
+    const found = await findVideos(text).catch((e) => e);
+    if (found instanceof Error) return { said: found.message };
+    return { said: found.length ? '' : 'YouTube found nothing. Try other words.', found: found.slice(0, 5) };
+  }
+  const id = linkedVideo(text);
+  if (!id) return { said: 'That is not a link to one YouTube video. Open the video on YouTube and copy its link.' };
+  const song = { kind: 'yt', key: id, title: 'YouTube video', author: '' };
+  // The same question as for a song that is opened. Without an answer the song is added too, only without its title
+  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
+  const signal = AbortSignal.timeout(8000);
+  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
+  if ([401, 403].includes(reply?.status)) return { said: OWNER_BLOCKS + ' Try another upload.' };
+  if ([400, 404].includes(reply?.status)) return { said: "YouTube doesn't know this video. Check the link." };
+  if (reply?.ok) {
+    const { title, author_name } = await reply.json();
+    Object.assign(song, { title: title || song.title, author: author_name || '' });
+  }
+  return outdated() ? {} : add(song, by);
+}
+// said: a message, added: a song is on the list now, found: songs to choose from, pick: what a click on one does
+export function showAnswer({ said, added, found = [] }, pick) {
+  if (added) $('nextLink').value = '';
+  const row = (song) => el('li', {}, el('button', { type: 'button', onclick: () => pick(song) }, ...card(song)));
+  $('nextFound').replaceChildren(...found.map(row));
+  $('nextFound').hidden = !found.length;
+  tell(said);
+  if (found.length) seen($('nextFound'));
 }
 
 let asked = 0;
 $('nextForm').onsubmit = async (e) => {
   e.preventDefault();
   const turn = ++asked;
+  const outdated = () => turn !== asked;
   const text = $('nextLink').value.trim();
+  const by = () => $('nextBy').value.trim();
+  const show = (answer) => {
+    if (answer.added) $('nextBy').value = ''; // the song after this one is someone else's
+    showAnswer(answer, (song) => show(add(song, by())));
+  };
   $('nextFound').hidden = true;
   if (!text) return $('nextLink').focus();
-  if (!isLink(text)) {
-    if (!hasKey()) return tell('Paste the link of a YouTube video.');
-    tell('Searching…');
-    const songs = await findVideos(text).catch((e) => (tell(e.message), null));
-    if (turn !== asked || !songs) return;
-    tell(songs.length ? '' : 'YouTube found nothing. Try other words.');
-    const row = ({ image, ...song }) =>
-      el('li', {}, el('button', { type: 'button', onclick: () => add(song) }, ...card({ image, ...song })));
-    $('nextFound').replaceChildren(...songs.slice(0, 5).map(row));
-    $('nextFound').hidden = !songs.length;
-    seen($('nextFound'));
-    return;
-  }
-  const id = linkedVideo(text);
-  if (!id) return tell('That is not a link to one YouTube video. Open the video on YouTube and copy its link.');
-  tell('Loading…');
-  const song = { kind: 'yt', key: id, title: 'YouTube video', author: '' };
-  // The same question as for a song that is opened. Without an answer the song is added too, only without its title
-  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
-  const signal = AbortSignal.timeout(8000);
-  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
-  if (turn !== asked) return;
-  if ([401, 403].includes(reply?.status)) return tell(OWNER_BLOCKS + ' Try another upload.');
-  if ([400, 404].includes(reply?.status)) return tell("YouTube doesn't know this video. Check the link.");
-  if (reply?.ok) {
-    const { title, author_name } = await reply.json();
-    Object.assign(song, { title: title || song.title, author: author_name || '' });
-  }
-  add(song);
+  tell(isLink(text) ? 'Loading…' : 'Searching…');
+  const answer = await askFor(text, by(), outdated);
+  if (!outdated()) show(answer);
 };
 $('nextLine').closest('details').ontoggle = (e) => {
   drawNext(); // the key for the search may be new
