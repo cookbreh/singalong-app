@@ -5,12 +5,17 @@ import { linkedList, linkedVideo } from './titles.js?v=11';
 
 const UNKNOWN = "YouTube doesn't know this video. Check the link.";
 const REFUSED = { 400: UNKNOWN, 401: OWNER_BLOCKS, 403: OWNER_BLOCKS, 404: UNKNOWN };
+const PRIVATE = 'This playlist is private. On YouTube, set it to Unlisted and paste the link again.';
+const BLOCKED = "This playlist can't be opened here. Its songs only play on YouTube itself.";
 const AT_ONCE = 50; // titles
 
+// YouTube's short answer about a page: the title and the channel, or why it can't be shown elsewhere
+const about = (page) => {
+  const url = encodeURIComponent('https://www.youtube.com/' + page);
+  return fetch('https://www.youtube.com/oembed?format=json&url=' + url, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+};
 async function songOf(id) {
-  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
-  const signal = AbortSignal.timeout(8000);
-  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
+  const reply = await about('watch?v=' + id);
   if (REFUSED[reply?.status]) throw Error(REFUSED[reply.status]);
   // Without an answer it is a song too, only without its title
   const { title, author_name } = (reply?.ok && (await reply.json().catch(() => null))) || {};
@@ -25,9 +30,9 @@ async function videosIn(list, place) {
   const box = el('div', { className: 'lister' });
   place.append(box);
   box.scrollIntoView({ block: 'center' });
-  let answers = 0;
+  let silent = 0;
   try {
-    for (const [tries, index] of [0, 1, 2, 4, 8, 16].entries()) {
+    for (const index of [0, 1, 2, 4, 8, 16]) {
       let refused = false;
       box.replaceChildren(el('div'));
       const player = new window.YT.Player(box.firstChild, {
@@ -41,13 +46,13 @@ async function videosIn(list, place) {
       const ids = new Set(videos());
       player.destroy();
       if (ids.size) return [...ids];
-      answers += refused;
-      if (tries && !answers) throw Error(NO_PLAYER);
+      silent += !refused;
+      if (silent > 1) throw Error(NO_PLAYER);
     }
   } finally {
     box.remove();
   }
-  throw Error('This playlist is private. On YouTube, set it to Unlisted and paste the link again.');
+  throw Error((await about('playlist?list=' + list))?.ok ? BLOCKED : PRIVATE);
 }
 
 // refused: how many videos of a playlist were left out because they can't play here
@@ -58,6 +63,6 @@ export async function linkedSongs(text, place) {
   const songs = [];
   for (let i = 0; i < ids.length; i += AT_ONCE)
     songs.push(...(await Promise.all(ids.slice(i, i + AT_ONCE).map((id) => songOf(id).catch(() => null)))).filter(Boolean));
-  if (!songs.length) throw Error('These songs only play on YouTube itself.');
+  if (!songs.length) throw Error(BLOCKED);
   return { songs, refused: ids.length - songs.length };
 }
