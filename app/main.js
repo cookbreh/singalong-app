@@ -1,13 +1,13 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=10';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=10';
-import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=10';
-import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=10';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=10';
-import { listenAlong, newRecording } from './listener.js?v=10';
-import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=10';
-import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=10';
-import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=10';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=11';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=11';
+import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
+import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
+import { listenAlong, newRecording } from './listener.js?v=11';
+import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
+import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
+import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];

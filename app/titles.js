@@ -1,5 +1,5 @@
 // Titles, texts and times of songs. Nothing here needs the page, so it can be tested alone (see the folder "tests").
-import { inLatin, median, plainLetters, withoutLooseEnd } from './base.js?v=10';
+import { inLatin, median, plainLetters, withoutLooseEnd } from './base.js?v=11';
 
 export function parseLyrics(text) {
   const lines = [];

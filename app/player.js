@@ -1,7 +1,7 @@
 // Plays the song: YouTube's own player or an audio file, both used the same way.
 // On the phone in a duet the song plays on the PC instead: `pc` is used like the others, but it can't start or stop anything.
 // Also keeps the song clock that lyrics, recording and playback follow.
-import { $, el, median, now, say, state, toast, until } from './base.js?v=10';
+import { $, el, median, now, say, state, toast, until } from './base.js?v=11';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 const YT_ERRORS = {
