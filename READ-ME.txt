@@ -18,8 +18,9 @@ Sing
      allow the microphone, and sing. Press "Stop" when you are done.
      After a song you see three more. If you didn't record and press nothing,
      the first one starts after 15 seconds.
-  3. Edit: opens by itself. Press "Listen" and change your voice. "More" has
-     the volume of the music and all the effects.
+  3. Edit: opens by itself. "Listen" plays only your voice. Turn on "With the
+     song" to hear both. Then change your voice: "More" has the volume of the
+     music and all the effects.
 
 Sing with someone in the same room, with a phone
   1. Press "Duet" at the top. Scan the code with the phone's camera, press
