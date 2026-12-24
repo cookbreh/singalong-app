@@ -1,7 +1,7 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextLine, nextSongs, playNext } from '../app/next.js';
+import { MOST, nextLine, nextSongs, playNext } from '../app/next.js';
 
 const fakeStore = (start) => {
   const map = new Map(start === undefined ? [] : [['next', start]]);
@@ -24,7 +24,7 @@ const keys = (list) => list.all().map((s) => s.key);
 test('songs come back in the order they were added', () => {
   const list = nextSongs(fakeStore());
   assert.deepEqual(list.all(), []);
-  for (const n of [1, 2, 3]) assert.equal(list.add(song(n)), true);
+  for (const n of [1, 2, 3]) assert.equal(list.add(song(n)), 1);
   assert.deepEqual(keys(list), [song(1).key, song(2).key, song(3).key]);
   assert.deepEqual(list.all()[0], song(1));
   list.remove(song(1).key);
@@ -34,19 +34,26 @@ test('songs come back in the order they were added', () => {
 
 test('the same song is not added twice', () => {
   const list = nextSongs(fakeStore());
-  assert.equal(list.add(song(1)), true);
-  assert.equal(list.add(song(1, { by: 'Ana' })), false);
+  assert.equal(list.add(song(1)), 1);
+  assert.equal(list.add(song(1, { by: 'Ana' })), 0);
   assert.equal(list.all().length, 1);
   assert.equal(list.all()[0].by, '');
 });
 
-test('the list holds 30 songs at most', () => {
-  const list = nextSongs(fakeStore());
-  for (let n = 0; n < 30; n++) assert.equal(list.add(song(n)), true);
-  assert.equal(list.add(song(30)), false);
-  assert.equal(list.all().length, 30);
+test('the list has a limit, and many songs are added with one write', () => {
+  const store = fakeStore();
+  const set = store.set;
+  let writes = 0;
+  store.set = (...all) => (writes++, set(...all));
+  const list = nextSongs(store);
+  const many = Array.from({ length: MOST + 5 }, (_, n) => song(n));
+  assert.equal(list.add(...many, song(1)), MOST);
+  assert.equal(writes, 1);
+  assert.equal(list.add(song(MOST + 1)), 0);
+  assert.equal(writes, 1);
   list.remove(song(0).key);
-  assert.equal(list.add(song(30)), true);
+  assert.equal(list.add(song(0), song(MOST + 1), song(MOST + 2)), 1);
+  assert.equal(list.all().length, MOST);
 });
 
 test('only five fields are kept, trimmed and not too long', () => {
@@ -75,9 +82,9 @@ test('what is not a YouTube song is refused', () => {
     song(1, { title: '' }),
     song(1, { title: '  ' }),
   ];
-  for (const b of bad) assert.equal(list.add(b), false);
+  for (const b of bad) assert.equal(list.add(b), 0);
   assert.deepEqual(list.all(), []);
-  assert.equal(list.add(song(1, { key: 'a-b_c1D2e3F' })), true);
+  assert.equal(list.add(song(1, { key: 'a-b_c1D2e3F' })), 1);
 });
 
 test('broken storage never breaks the list', () => {
@@ -85,7 +92,7 @@ test('broken storage never breaks the list', () => {
     const list = nextSongs(fakeStore(junk));
     assert.deepEqual(list.all(), []);
     list.remove('nothing');
-    assert.equal(list.add(song(1)), true);
+    assert.equal(list.add(song(1)), 1);
     assert.deepEqual(keys(list), [song(1).key]);
   }
   const list = nextSongs(

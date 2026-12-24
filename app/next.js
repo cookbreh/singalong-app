@@ -2,7 +2,7 @@
 // Knows nothing about the page, so it can be tested alone (tests/next.test.js).
 import { niceTitle } from './base.js?v=10';
 
-export const MOST = 30;
+export const MOST = 200; // as many as a playlist gives
 const text = (value, length) => (typeof value === 'string' ? value.trim().slice(0, length) : '');
 // Only what a song needs. Anything else is no song: broken storage can never break the app.
 const clean = (song) =>
@@ -16,12 +16,13 @@ export function nextSongs(store) {
   const set = (songs) => store.set('next', songs);
   return {
     all, // the first one is next
-    add(song) {
+    // Answers how many were added: not a song that is already there, and none beyond the limit
+    add(...news) {
       const songs = all();
-      song = clean(song);
-      if (!song || songs.length >= MOST || songs.some((s) => s.key === song.key)) return false;
-      set([...songs, song]);
-      return true;
+      const before = songs.length;
+      for (const song of news.map(clean)) if (song && songs.length < MOST && !songs.some((s) => s.key === song.key)) songs.push(song);
+      if (songs.length > before) set(songs);
+      return songs.length - before;
     },
     remove: (key) => set(all().filter((s) => s.key !== key)),
   };
