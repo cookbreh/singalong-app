@@ -65,7 +65,7 @@ async function wish(text, by) {
 function press(button, key) {
   const { recording, song, view } = state;
   const { hasBeenActive = true } = navigator.userActivation || {};
-  if (!hasBeenActive) return say('Click once on the page of the computer first. Then the phone can start songs there.', true);
+  if (!hasBeenActive) return say("Click once on the computer's page. Then the phone can start songs there.", true);
   if (recording ? button !== 'Stop' : button === 'Stop') return;
   if (button === 'Sing now' && key && key === list.all()[0]?.key) $('nextNow').click();
   else if (button === 'Record' && !$('rec').disabled) {
@@ -208,13 +208,18 @@ function showStatus() {
   if (mic.off()) say('The microphone stopped. Press Join again.', true);
   else if (problem) say(problem + (sending ? ' Your voice is safe on this phone.' : ''), true, LEAVE);
   else if (sending) say('Sending your voice to the computer… Keep this page open.');
-  else if (!$('next').hidden && pcSays) say('Computer: ' + pcSays);
-  else if (!$('next').hidden && !state.song) say('Add a song, then press Sing now. It plays on the computer.');
-  else if (!$('next').hidden) say('Ready. Now press Record, here or on the computer.');
-  else if (state.song) say('Ready. Now press Record on the computer.');
-  else say(`Ready. Now choose a song on the computer${tabs.hidden ? '' : ', or here under Songs'}.`);
+  else say(readyHere());
+}
+function readyHere() {
+  const songs = !$('next').hidden; // the open page
+  if (songs && pcSays) return 'Computer: ' + pcSays;
+  if (!state.song && songs) return 'Add a song, then press Sing now. It plays on the computer.';
+  if (!state.song) return `Ready. Now choose a song on the computer${tabs.hidden ? '' : ', or here under Songs'}.`;
+  if (canRecord === false) return 'The big screen is on. Nothing is recorded there.';
+  return `Ready. Now press Record${songs ? ', here or' : ''} on the computer.`;
 }
 function onState(linked, reached) {
+  if (!linked) $('nextMsg').textContent = ''; // no answer comes any more
   if (linked) {
     link.say({ version, sending: sending > 0 || state.recording });
     problem = '';
@@ -252,17 +257,17 @@ function openSongOfPc({ song, lyrics, ...songs }) {
 
 /* Its two pages: "Sing" has the lyrics, "Songs" the songs to sing next and two buttons. The strip below stays. */
 const tabs = document.querySelector('nav');
-let pcSays, canRecord;
+let pcSays, canRecord; // see songsNow
 function openSongs() {
   tabs.hidden = true; // until the PC tells its songs: one with an older version can't
-  tabs.replaceChildren($('tab-sing'), $('tab-song'));
+  tabs.prepend($('tab-sing'), $('tab-song'));
   setText($('tab-song'), 'Songs');
   $('tab-sing').disabled = $('rec').disabled = $('play').disabled = false;
   $('tab-sing').onclick = () => showPage('sing');
   $('tab-song').onclick = () => showPage('song');
   removeEventListener('storage', drawNext); // that is the phone's own list
   $('deck').before($('next'));
-  $('next').replaceChildren($('nextForm'), $('nextMsg'), $('nextFound'), $('nextSongs'));
+  $('next').prepend($('nextForm'), $('nextMsg'), $('nextFound'), $('nextSongs'));
   $('nextForm').onsubmit = (e) => {
     e.preventDefault();
     const text = $('nextLink').value.trim();
@@ -294,7 +299,7 @@ function drawButtons() {
   $('play').hidden = state.recording;
 }
 function drawSongs({ next, search, record, status }) {
-  const isNew = tabs.hidden;
+  const isNew = tabs.hidden || canRecord !== record;
   tabs.hidden = !next;
   if (!next) return;
   if (!search && !$('nextMsg').textContent) setText($('nextMsg'), 'On YouTube, press Share, then Copy link.');
