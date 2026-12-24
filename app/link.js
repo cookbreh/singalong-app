@@ -5,6 +5,7 @@ import { introduce } from './introduce.js?v=10';
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds
 const GIVE_UP = 12000;
+const OLD_VERSION = 3000; // a page with an older version doesn't say where a file should go on
 // It tells a device its own address on the internet. Only needed when the two aren't in the same network.
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
@@ -22,14 +23,15 @@ export const newSecret = () =>
 
 // me: 'pc' or 'phone'. onState(linked, reached): `reached` is false if the other page never answered.
 // Once linked, both change to a new secret, so a photo of the code is worth nothing: onSecret(secret) tells it.
-export async function openLink(secret, me, { onState, onSecret, onMessage, onFile }) {
+// onProgress(bytes, size, about), if wanted: how much of a file is sent or has arrived. On both pages.
+export async function openLink(secret, me, { onState, onSecret, onMessage, onFile, onProgress = () => {} }) {
   let key, notes;
   let peer, talk, files;
   let call; // goes up in smoke with every new attempt, so late notes of the last one are ignored
   let offer; // the PC's side of the call
   let ringing, giveUp;
   let linked = false;
-  let coming = null; // the file that is arriving
+  let coming = null; // the file that is arriving. It is kept when the connection breaks, and goes on from there
   const unsent = []; // files the other page doesn't have yet
 
   /* Notes, as long as there is no direct connection */
@@ -105,7 +107,6 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
     const old = peer;
     const mine = (peer = new RTCPeerConnection({ iceServers: ICE }));
     old?.close(); // after `peer` has changed, or its end would count as a lost connection
-    coming = null;
     talk = mine.createDataChannel('talk', { negotiated: true, id: 0 });
     files = mine.createDataChannel('files', { negotiated: true, id: 1 });
     files.binaryType = 'arraybuffer';
@@ -124,13 +125,14 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
         if (me === 'phone') talk.send(data); // now the PC changes too
         return onSecret((secret = message.secret));
       }
+      if (message.from) return unsent[0]?.id === message.from && sendPieces(message.at);
       if (!message.got) return onMessage(message);
       if (unsent[0]?.id !== message.got) return;
       unsent.shift().done();
       sendFiles();
     };
     talk.onclose = () => mine === peer && lost();
-    files.onopen = sendFiles;
+    files.onopen = () => sendFiles();
     files.onmessage = ({ data }) => receive(data);
     mine.onconnectionstatechange = () => {
       if (mine !== peer) return;
@@ -147,27 +149,48 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
     if (me === 'phone') ring();
   }
 
-  /* Files: a message that says what comes, then the bytes in pieces */
+  /* Files: a message that says what comes, an answer that says from where, then the bytes in pieces */
   function receive(data) {
-    if (typeof data === 'string') return void (coming = { ...JSON.parse(data), parts: [], have: 0 });
+    if (typeof data === 'string') {
+      const news = JSON.parse(data);
+      if ('at' in news) return void (coming && (coming.goesOn = news.at === coming.have));
+      if (coming?.id !== news.id) coming = { ...news, parts: [], have: 0 };
+      coming.goesOn = false;
+      if (news.resumes && talk.readyState === 'open') talk.send(JSON.stringify({ from: news.id, at: coming.have }));
+      return;
+    }
+    if (!coming.goesOn) Object.assign(coming, { parts: [], have: 0, goesOn: true }); // these bytes start at the beginning
     coming.parts.push(data);
     coming.have += data.byteLength;
+    onProgress(coming.have, coming.size, coming.about);
     if (coming.have < coming.size) return;
     talk.send(JSON.stringify({ got: coming.id }));
     onFile(new Blob(coming.parts), coming.about);
     coming = null;
   }
-  async function sendFiles() {
+  function sendFiles() {
+    const [file] = unsent;
+    if (!file || files.readyState !== 'open') return; // it is sent when the connection is back
+    const { id, blob, about } = file;
+    files.send(JSON.stringify({ id, about, size: blob.size, resumes: true }));
+    clearTimeout(file.asking);
+    file.asking = setTimeout(sendPieces, OLD_VERSION, 0);
+  }
+  // from: how many bytes the other page already has, from before the connection broke
+  async function sendPieces(from) {
     const [file] = unsent;
     const line = files;
-    if (!file || line.readyState !== 'open') return; // it is sent when the connection is back
-    const { id, blob, about } = file;
-    line.send(JSON.stringify({ id, about, size: blob.size }));
-    for (let at = 0; at < blob.size; at += PIECE) {
+    if (!file?.asking || line.readyState !== 'open') return; // not asked, or already answered
+    clearTimeout(file.asking);
+    file.asking = null;
+    const { blob, about } = file;
+    if (from) line.send(JSON.stringify({ at: from }));
+    for (let at = from; at < blob.size; at += PIECE) {
       if (line.bufferedAmount > 1024 * 1024) await new Promise((go) => (line.onbufferedamountlow = line.onclose = go));
       const piece = await blob.slice(at, at + PIECE).arrayBuffer();
       if (line.readyState !== 'open') return;
       line.send(piece);
+      onProgress(at + piece.byteLength, blob.size, about);
     }
   }
 
