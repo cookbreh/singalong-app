@@ -37,15 +37,14 @@ test('marks close to the ends and texts of one line work', () => {
 
 test('every verse waits for a tap, on its first line or another one', () => {
   const lines = verses(4, 4, 4);
-  assert.deepEqual(tapsNeeded({ lines, marks: {} }), { verses: 3, waiting: [0, 4, 8], done: false });
-  assert.deepEqual(tapsNeeded({ lines, marks: { 0: 10, 5: 30 } }), { verses: 3, waiting: [8], done: false });
+  assert.deepEqual(tapsNeeded({ lines, marks: {} }), { parts: 3, waiting: [0, 4, 8], done: false });
+  assert.deepEqual(tapsNeeded({ lines, marks: { 0: 10, 5: 30 } }), { parts: 3, waiting: [8], done: false });
   assert.ok(tapsNeeded({ lines, marks: { 0: 10, 5: 30, 8: 50 } }).done);
   assert.ok(tapsNeeded({ lines, marks: { 2: 10 }, found: true }).done);
 });
-test('a text in one piece needs a tap on every few lines', () => {
+test('long verses and a text in one piece need a tap on every 8th line', () => {
+  assert.deepEqual(tapsNeeded({ lines: verses(4, 12, 4), marks: { 0: 10 } }), { parts: 4, waiting: [4, 12, 16], done: false });
   const lines = verses(20);
-  assert.deepEqual(tapsNeeded({ lines, marks: {} }), { verses: 0, waiting: [], done: false });
-  assert.ok(!tapsNeeded({ lines, marks: { 0: 1, 1: 5, 2: 9 } }).done);
-  assert.ok(tapsNeeded({ lines, marks: { 5: 20, 12: 50 } }).done);
-  assert.ok(!tapsNeeded({ lines: verses(5), marks: {} }).done);
+  assert.deepEqual(tapsNeeded({ lines, marks: {} }), { parts: 3, waiting: [0, 8, 16], done: false });
+  assert.ok(tapsNeeded({ lines, marks: { 5: 20, 8: 30, 19: 70 } }).done);
 });

@@ -103,7 +103,7 @@ function markLine(at) {
     });
   else if (!done && tapsNeeded(lyrics).done) toast('Thank you. The lyrics follow the song now.');
 }
-// A small square stands before the first line of each verse that still waits for a tap
+// A small square stands before each line that waits for a tap
 function markVerses() {
   const { waiting } = lyrics?.guessed ? tapsNeeded(lyrics) : { waiting: [] };
   [...$('lines').children].forEach((row, i) => row.classList.toggle('waiting', waiting.includes(i)));

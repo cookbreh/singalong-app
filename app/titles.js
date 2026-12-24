@@ -45,17 +45,17 @@ export function spreadTimes(lines, marks, length) {
   return times;
 }
 
-// Which verses still wait for a tap: those in which no line has a time yet. Gives their first lines, and the number of all verses.
-// A text in one piece has no verses. There, a tap on every few lines is enough.
+// Which lines wait for a tap: the first of each verse, and every 8th after it, so long verses and texts in one piece don't run away.
+// Such a part is done when any of its lines has a time. Gives the first lines of the parts to do, and the number of all parts.
 export function tapsNeeded({ lines, marks, found }) {
-  const starts = lines.flatMap((l, i) => (l.verse ? [i] : []));
+  let verse = 0;
+  const starts = lines.flatMap((l, i) => {
+    if (l.verse) verse = i;
+    return (i - verse) % 8 ? [] : [i];
+  });
   const marked = Object.keys(marks).map(Number);
-  if (starts.length < 2) {
-    const close = marked.length > 0 && [...marked, lines.length].every((line, k) => line - (marked[k - 1] ?? -1) <= 8);
-    return { verses: 0, waiting: [], done: !!found || close };
-  }
   const waiting = found ? [] : starts.filter((from, k) => !marked.some((i) => i >= from && i < (starts[k + 1] ?? lines.length)));
-  return { verses: starts.length, waiting, done: !waiting.length };
+  return { parts: starts.length, waiting, done: !waiting.length };
 }
 
 /* ---------- Singer and title ---------- */

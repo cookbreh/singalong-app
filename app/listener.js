@@ -44,9 +44,9 @@ const isFile = () => state.song?.kind === 'file';
 const canHear = () => isFile() || !!state.take; // YouTube doesn't let Singalong hear the video, only your recording
 const SIZE = Math.round(MODEL.size / 1e7) * 10;
 export function drawStrip() {
-  const { verses, waiting, done } = wanted ? tapsNeeded(wanted) : { done: true };
-  const count = verses && !progress ? `${verses - waiting.length} of ${verses}` : '';
-  const text = `Tap ${verses ? 'the first line of each verse' : 'a line now and then'} when it is sung.`;
+  const { parts, waiting, done } = wanted ? tapsNeeded(wanted) : { done: true };
+  const count = done || progress ? '' : `${parts - waiting.length} of ${parts}`;
+  const text = 'Tap each line with a red square when it is sung.';
   setText($('finderText'), progress || text + (ready && !canHear() ? ' Or just press Record and sing.' : ''));
   setText($('finderCount'), count);
   setText($('finderTab'), `Lyrics timing ${count || progress.match(/\d+%/) || ''}`.trim());
