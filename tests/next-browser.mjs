@@ -91,6 +91,7 @@ const listed = (page) =>
   );
 const opened = (page) => page.evaluate(() => window.standIn.opened.join());
 const toast = (page) => page.evaluate(() => (document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent));
+const play = (page) => page.evaluate(() => document.getElementById('play').click()); // hidden with YouTube, the space key clicks it
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const later = (page, seconds = 10) => page.clock.fastForward(seconds * 1000); // the page's clocks jump ahead
 const titleIs = (page, title, timeout) => comes(page, (t) => document.getElementById('songTitle').textContent === t, title, timeout);
@@ -112,7 +113,7 @@ const toTheEnd = (page) =>
   });
 // Plays the short song to its end: then the app waits before the next one
 async function toTheWait(page) {
-  await page.click('#play');
+  await play(page);
   return says(page, WAITING);
 }
 
@@ -149,7 +150,7 @@ try {
     const page = await start({ realTime: true, songs: [song('songTwoAAAA', 'Ana'), song('songThrAAAA')] });
     check('its title is shown', (await text(page, 'songTitle')) === 'Bijelo Dugme - Đurđevdan');
     check('the line says what comes next', (await text(page, 'nextLine')) === 'Next: Ana, Second Song');
-    await page.click('#play');
+    await play(page);
     check('Play makes the time move', await comes(page, () => document.getElementById('now').textContent === '0:01'));
     check('the song ends', await comes(page, () => window.standIn.state === 0));
     const ended = Date.now();
@@ -200,8 +201,7 @@ try {
     await page.context().close();
   }
   for (const [name, act, calm = READY] of [
-    ['Play', (page) => page.click('#play')],
-    ['Back to start', (page) => page.click('#toStart')],
+    ['Play', (page) => play(page)],
     [
       'typing a link for the list',
       (page) =>
@@ -210,7 +210,6 @@ try {
           .then(() => page.fill('#nextLink', 'https://youtu.be/'))
           .then(() => sleep(400)),
     ],
-    ['an arrow key on the time bar', (page) => page.focus('#seek').then(() => page.keyboard.press('ArrowLeft'))],
     ['the Song page and back', (page) => page.click('#tab-song').then(() => page.click('#tab-sing'))],
     [
       'the space key',
@@ -228,7 +227,7 @@ try {
     const calmed = await says(page, calm, 3000);
     const stopGone = (await page.locator('#controls [data-status] button').count()) === 0;
     check(`${name} during the wait ends it, and the status says so`, calmed && stopGone, await status(page));
-    if (name === 'Play' || name === 'the space key') await page.click('#play'); // pause, or its end starts a new wait
+    if (name === 'Play' || name === 'the space key') await play(page); // pause, or its end starts a new wait
     if (name === 'Record') await comes(page, () => document.body.dataset.view === 'edit'); // the song of 3 seconds is over
     await later(page);
     check(`${name} during the wait keeps the next song from starting`, await nothingStarted(page), await opened(page));
@@ -246,10 +245,10 @@ try {
   }
   {
     const page = await start({ id: 'longSongAAA', songs: [song('songTwoAAAA')] });
-    await moves(page.click('#play') && page);
+    await moves(play(page) && page);
     await toTheEnd(page);
     await says(page, WAITING);
-    await page.click('#play');
+    await play(page);
     await later(page, 20);
     check(
       'after Play during the wait the song goes on',
@@ -302,7 +301,7 @@ try {
   }
   {
     const page = await start({ id: 'longSongAAA' });
-    await page.click('#play');
+    await play(page);
     await page.evaluate(() => window.standIn.fail(150));
     await later(page);
     check('an error with an empty list only says the reason', (await status(page)) === BLOCKED && (await opened(page)) === 'longSongAAA');

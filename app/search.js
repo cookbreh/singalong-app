@@ -1,7 +1,7 @@
 // The song field: a pasted link or, with a key in Settings, suggestions from YouTube while you type.
 // Uses YouTube's official search. Google gives every key 100 free searches a day,
 // so it waits until you pause typing and never asks the same thing twice.
-import { $, el, niceTitle, say, settings, state } from './base.js?v=11';
+import { $, el, niceTitle, say, seen, settings, state } from './base.js?v=11';
 import { singer } from './lyrics.js?v=11';
 import { OWNER_BLOCKS } from './player.js?v=11';
 import { guessSong, isSameSong } from './titles.js?v=11';
@@ -180,7 +180,7 @@ export async function showMore() {
   $('moreTitle').textContent = 'More from ' + name;
   $('moreSongs').replaceChildren(...others.map((s) => el('li', {}, el('button', { type: 'button', onclick: () => pick(s) }, ...card(s)))));
   $('more').hidden = false;
-  $('more').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  seen($('more'));
 }
 
 /* ---------- Settings: the free key for YouTube's search ---------- */

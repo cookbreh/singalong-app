@@ -49,7 +49,7 @@ function draw(found, message = '') {
     lyrics.lines = [];
     message = 'This song is instrumental.';
   }
-  const title = lyrics?.guessed ? 'Tap when this line is sung' : 'Go to this line';
+  const title = lyrics?.guessed ? 'Tap when this line begins' : 'Go to this line';
   $('lines').classList.toggle('moving', !!firstLine());
   $('lines').replaceChildren(
     ...(firstLine()
@@ -83,7 +83,7 @@ function tapLine(line) {
 }
 const LATE = 0.3; // seconds: people tap a moment after they hear the line begin
 function markLine(at) {
-  if (!clock.running) return toast('Play the song first. Then tap the line when it is sung.');
+  if (!clock.running) return toast('Play the song first. Then tap the line when it begins.');
   const mine = lyrics;
   const { marks } = lyrics;
   const { done } = tapsNeeded(lyrics);
@@ -93,7 +93,7 @@ function markLine(at) {
   const lost = Object.keys(marks).filter((line) => !(line in lyrics.marks)).length;
   // One mark that goes away was a mistake that you correct now. If more go, or a finished text changes much, this tap may be the mistake
   if (lost > 1 || (done && moved > 5))
-    toast(`This line is sung at ${mmss(time)} now.`, {
+    toast(`This line begins at ${mmss(time)} now.`, {
       label: 'Undo',
       act() {
         if (lyrics !== mine) return;
@@ -188,8 +188,7 @@ export function drawLyrics(songTime) {
       row.classList.toggle('past', k < i);
       row.classList.toggle('cur', k === i);
     });
-    if (now() > freeScrollUntil)
-      $('lines').scrollTo({ top: rows[Math.max(0, i)].offsetTop - $('lines').clientHeight * 0.36, behavior: 'smooth' });
+    if (now() > freeScrollUntil) $('lines').scrollTop = rows[Math.max(0, i)].offsetTop - $('lines').clientHeight * 0.36;
   }
   // Countdown squares before singing starts again after a long break
   const next = lines.find((l, k) => k > i && l.text);
@@ -202,12 +201,12 @@ export function drawLyrics(songTime) {
 /* ---------- Finding lyrics ---------- */
 async function searchLyrics(params) {
   const failed = () => {
-    throw Error("The lyrics website doesn't answer. Try again in a minute.");
+    throw Error("The lyrics website doesn't answer.");
   };
   const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params), { signal: AbortSignal.timeout(10000) }).catch(
     failed,
   );
-  if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy. Try again in a minute.');
+  if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy.');
   if (!reply.ok) throw Error(`The lyrics website answered with an error (${reply.status}).`);
   const answers = await reply.json().catch(failed);
   if (!Array.isArray(answers)) failed();
@@ -267,7 +266,7 @@ export async function loadLyrics(song) {
         `These lyrics are for a version ${Math.abs(difference)} s ${difference > 0 ? 'longer' : 'shorter'}. Use − and + below them if they don't match.`,
       );
   } catch (e) {
-    if (!outdated() && !saved) show(null, e.message);
+    if (!outdated() && !saved) show(null, e.message + ' Try "Change lyrics" in a minute.');
   }
 }
 
@@ -315,7 +314,7 @@ $('lyrForm').onsubmit = async (e) => {
       ),
     );
   } catch (err) {
-    $('lyrMsg').textContent = err.message;
+    $('lyrMsg').textContent = err.message + ' Try again in a minute.';
   }
   e.submitter.disabled = false;
 };

@@ -55,11 +55,10 @@ If the lyrics are late or early, type the moment when the singing starts into
 For small changes, use - and +.
 
 Some songs have no line times. Then a red strip below the lyrics asks for a
-few taps. Play the song or record, and tap the first line of each verse when it
-is sung. A small red square stands before each line that still needs a tap. The
-strip counts along and goes away when all verses are done. Next time, the lyrics
-follow from the start.
-  - Tapped too late or too early? Tap the same line again when it is sung.
+few taps. Play the song or record, and tap each line with a red square when it
+begins. That is the first line of each verse. The strip counts along and goes
+away when all verses are done. Next time, the lyrics follow from the start.
+  - Tapped too late or too early? Tap the same line again when it begins.
   - No red squares? Then the text has no verses. Tap a line now and then.
   - The X moves the strip to the side. You can still tap.
   If you don't want to tap: "Settings" > "Find the line times" downloads a

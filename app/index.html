@@ -56,7 +56,7 @@
         <button id="join" class="solid" type="button" hidden>Join</button>
         <button id="addVoice" class="text edit" type="button">Add a second voice</button>
         <div id="voices" class="edit" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
-        <div id="next" class="sing">
+        <div id="next">
           <details><summary><span id="nextLine"></span></summary>
             <ol id="nextSongs" hidden></ol>
             <form id="nextForm"><input id="nextLink" type="text" autocomplete="off" spellcheck="false" aria-label="A song to sing next"><input id="nextBy" type="text" autocomplete="off" placeholder="Who sings?" aria-label="Who sings it? (optional)"><button>Add</button></form>
@@ -71,9 +71,9 @@
 
     <section id="v-sing" aria-label="Lyrics">
       <div id="cue" aria-hidden="true"></div>
-      <div id="lines" tabindex="0"></div>
+      <div id="lines" tabindex="0" role="group" aria-label="Lines"></div>
       <div id="finder" hidden>
-        <p role="status"><span id="finderText"></span> <b id="finderCount"></b></p>
+        <p><span id="finderText" role="status"></span> <b id="finderCount"></b></p>
         <button id="finderBtn" class="text" type="button"></button>
         <button id="finderHide" type="button" aria-label="Move this to the side" title="Move this to the side">×</button>
       </div>

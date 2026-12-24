@@ -1,6 +1,6 @@
 // Lyrics without line times: the strip that asks for a few taps. And if you turn it on in Settings, a small speech model
 // listens to the song you sang, on this computer, and finds the times.
-import { $, now, setText, state, toast, until } from './base.js?v=11';
+import { $, lessMotion, now, setText, state, toast, until } from './base.js?v=11';
 import { newestSound, recordedSeconds } from './recorder.js?v=11';
 import { loadSound } from './storage.js?v=11';
 import { at16k, toBuffer } from './sound.js?v=11';
@@ -46,7 +46,7 @@ const SIZE = Math.round(MODEL.size / 1e7) * 10;
 export function drawStrip() {
   const { verses, waiting, done } = wanted ? tapsNeeded(wanted) : { done: true };
   const count = verses && !progress ? `${verses - waiting.length} of ${verses}` : '';
-  const text = `Tap ${verses ? 'the first line of each verse' : 'a line now and then'} when it is sung.`;
+  const text = `Tap ${verses ? 'each line with a red square' : 'a line now and then'} when it begins.`;
   setText($('finderText'), progress || text + (ready && !canHear() ? ' Or just press Record and sing.' : ''));
   setText($('finderCount'), count);
   setText($('finderTab'), `Lyrics timing ${count || progress.match(/\d+%/) || ''}`.trim());
@@ -161,7 +161,7 @@ export function wantTimes(lyrics, guessTimes, useTimes) {
 export const newRecording = () => !isFile() && refresh();
 
 $('finderHide').onclick = async () => {
-  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250;
+  const duration = lessMotion() ? 0 : 250;
   await $('finder').animate({ transform: 'translateX(100vw)' }, { duration, easing: 'ease-in' }).finished;
   tucked = true;
   drawStrip();

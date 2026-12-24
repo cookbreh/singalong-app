@@ -100,7 +100,7 @@ async function openLink(id) {
   const about = reply?.ok && (await reply.json().catch(() => null));
   if (turn !== lastOpened) return;
   if ([401, 403].includes(reply?.status)) return findOtherUpload(song);
-  if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Check the link.", true);
+  if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Copy its link again.", true);
   if (about) Object.assign(song, { title: about.title, author: about.author_name });
   openSong(song);
 }

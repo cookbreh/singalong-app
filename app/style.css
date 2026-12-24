@@ -45,7 +45,7 @@ a{color:inherit;text-underline-offset:4px}
 h1{font-weight:900;font-size:30px;line-height:1;letter-spacing:.14em;flex:none}
 #songTitle{font-weight:700;font-size:18px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-#page{display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:0 clamp(20px,5vw,80px) 40px;width:100%;max-width:1560px}
+#page{display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:0 clamp(20px,5vw,80px) 40px;width:100%;max-width:1560px;overflow-x:clip} /* what slides in from the side must not make the page wider: phones would let you zoom out */
 nav{grid-row:1;display:flex;gap:40px;padding:28px 0 36px}
 nav button{border:0;padding:0;min-height:44px;font-size:17px;color:var(--dim);border-bottom:2px solid transparent}
 nav button:hover:not(:disabled){background:none;color:var(--ink)}
@@ -133,7 +133,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #cue{position:absolute;top:0;right:0;display:flex;gap:8px;z-index:1}
 #cue i{width:12px;height:12px;background:var(--shu)}
 #lines.moving{-webkit-mask:linear-gradient(transparent,#000 56px calc(100% - 88px),transparent);mask:linear-gradient(transparent,#000 56px calc(100% - 88px),transparent)}
-#lines{overflow-y:auto;scrollbar-width:none;position:relative;height:0;min-height:100%;outline-offset:-2px;margin-left:-20px;padding-left:20px}
+#lines{overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none;position:relative;height:0;min-height:100%;outline-offset:-2px;margin-left:-20px;padding-left:20px}
 #lines.moving{padding-top:44px} /* so the first line stands below the fading edge */
 #lines button{position:relative;display:block;width:100%;min-height:0;white-space:normal;text-align:left;border:0;padding:9px 0;font-size:clamp(24px,2.6vw,38px);line-height:1.28;font-weight:700;letter-spacing:-.005em;color:light-dark(#74736d,#8b8a83);overflow-wrap:anywhere;transition:color .2s}
 #lines button:hover{background:none;color:var(--dim)}
@@ -183,7 +183,8 @@ summary::after{content:"+";font-size:20px;font-weight:400}
 #tuneRow select{flex:1}
 #editBar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;border-top:1px solid var(--line);padding-top:28px}
 #editBar .text{margin-left:auto}
-#fine[open]~#editBar{position:sticky;bottom:0;background:var(--paper);padding-block:16px} /* "Download" stays in reach */
+#fine[open]~#editBar{position:sticky;bottom:0;background:var(--paper);box-shadow:0 4px var(--paper);padding-block:16px} /* "Download" stays in reach */
+#more-fx :is(input,select){scroll-margin-bottom:150px} /* the Tab key must not put a slider behind it */
 
 /* Sliders: a fine line and a square cap, like a hi-fi fader */
 input[type=range]{appearance:none;height:32px;margin:0;width:100%;background:none;cursor:pointer;--a:0%;--b:0%}
@@ -207,6 +208,7 @@ dialog>button{justify-self:start}
 #lyrList small{flex:none}
 dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:20px;justify-items:start}
+#setDlg small+h3{margin-top:20px} /* as far as the next part is from its message */
 #duetDlg .on,.duet #duetDlg .off{display:none}.duet #duetDlg .on{display:grid}
 #duetCode{width:100%;aspect-ratio:1}
 #duetCode svg{display:block;shape-rendering:crispEdges}
@@ -220,13 +222,14 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 #ytbMark{justify-self:start;padding:12px 24px;text-decoration:none;cursor:grab}
 #toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--paper);padding:8px 24px;min-height:60px;display:flex;gap:24px;align-items:center;max-width:min(480px,calc(100vw - 48px));z-index:9}
 @media(min-width:1000px){#toast{right:auto;left:calc(112px + min(5vw,80px))}}
-#toast .text:hover{color:var(--paper)}
+#toast .text{outline-color:var(--paper)}
+#toast .text:hover{color:var(--paper);text-decoration-color:currentColor}
 
 @media(min-width:1000px) and (min-height:640px){
  body{height:100dvh;overflow:hidden}
  #page{height:100dvh}
  #v-song,#v-edit,#deck{overflow-y:auto;scrollbar-width:none;padding-bottom:4px}
- #v-song,#v-edit{padding-inline:6px;margin-inline:-6px}
+ #v-song,#v-edit,#deck{padding-inline:6px;margin-inline:-6px}
  #screen{max-height:calc(100dvh - 426px - var(--seek,104px))} /* leaves room for what is below it */
 }
 @media(min-width:1000px) and (min-height:640px) and (max-height:760px){
@@ -242,6 +245,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  #more{grid-column:1/-1}
  #controls{gap:10px}#now{font-size:40px}
  #v-sing{height:max(380px,calc(100dvh - 506px))}
+ #finderTab{position:absolute;right:calc(-1*clamp(20px,5vw,80px))} /* beside the lyrics, or it would cover YouTube's player */
  nav{padding:20px 0 24px}
 }
 @media(max-width:640px){
@@ -252,7 +256,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  h1{font-size:20px}
  #deck{grid-template-columns:minmax(0,1fr)}
  #screen{aspect-ratio:16/9;height:auto;max-height:none}
- #v-sing{min-height:480px}#finder{margin-inline:-20px}
+ #v-sing{min-height:480px}#finder{margin-inline:-20px}#v-sing:has(#finderTab:not([hidden])) #lines{padding-right:28px}
  #presets{grid-template-columns:repeat(3,minmax(0,1fr))}
  #presets button:nth-child(4){border-left:0}#presets button:nth-child(n+4){border-top:1px solid var(--line)}
  .fx{grid-template-columns:minmax(0,1fr)}
@@ -293,7 +297,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 .big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more,#finder,#finderTab,[data-status]:not(.warn)){display:none}
 .big #page{max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
-.big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding:0}
+.big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-bottom:0}
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none}
 .big #controls{align-content:end}
 .big #v-sing{height:auto;min-height:0}

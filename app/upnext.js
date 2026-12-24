@@ -1,13 +1,12 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself.
-import { $, el, niceTitle, now, say, settings, state, toast } from './base.js?v=11';
+import { $, el, niceTitle, now, say, seen, settings, state, toast } from './base.js?v=11';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=11';
 import { onSongError, OWNER_BLOCKS, YT_ERRORS } from './player.js?v=11';
 import { card, findVideos, hasKey, isLink, linkedVideo } from './search.js?v=11';
 import { readyText } from './duet.js?v=11';
 
 export const list = nextSongs(settings);
-const seen = (e) => e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // on a small screen it may be below the edge
 function tell(text) {
   $('nextMsg').textContent = text;
   seen($('nextMsg'));

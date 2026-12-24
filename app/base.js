@@ -18,8 +18,12 @@ export function median(list) {
 export async function until(test, ms) {
   for (const end = now() + ms / 1000; !test() && now() < end;) await new Promise((r) => setTimeout(r, 50));
 }
+const withoutNumbers = (text) => text.replace(/\d/g, '');
 export const setText = (e, text) => {
-  if (e.textContent !== text) e.textContent = text;
+  if (e.textContent === text) return;
+  // A screen reader says new messages, but not every second of a clock and every percent of a download
+  e.ariaLive = withoutNumbers(e.textContent) === withoutNumbers(text) ? 'off' : null;
+  e.textContent = text;
 };
 
 // What is left behind when something was cut from the end of a title: "Robinja - "
@@ -109,3 +113,7 @@ function closeToast() {
   lapse?.();
   lapse = null;
 }
+
+export const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Brings something into view that may be below the edge of a small screen
+export const seen = (e) => e.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' });
