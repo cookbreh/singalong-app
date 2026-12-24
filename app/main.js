@@ -6,8 +6,8 @@ import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stay
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
-import { findOtherUpload, onPick, showMore } from './search.js?v=11';
-import { addAll, nextComes, onOpen } from './upnext.js?v=11';
+import { findOtherUpload, onPick } from './search.js?v=11';
+import { addAll, onOpen, songOpens, songOver } from './upnext.js?v=11';
 import { linkedSongs } from './playlist.js?v=11';
 import { linkedVideo } from './titles.js?v=11';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
@@ -53,7 +53,7 @@ async function openSong(song, file, failed) {
   state.song = null;
   selectTake(null);
   showLyrics(null);
-  $('more').hidden = true;
+  songOpens(song);
   show('sing');
   updateButtons();
   say('Loading…');
@@ -130,7 +130,7 @@ function openAddress() {
   if (!id) return say('Open a song on YouTube first, then click "Sing this" there. Or paste a YouTube link above.', true);
   history.replaceState(null, '', '#song=' + id); // the long address of the bookmark would open the song again at every Back
   if (state.song?.key === id) return show('sing');
-  openLink('?v=' + id);
+  openLink(linkedVideo(text) ? text : '?v=' + id);
 }
 addEventListener('hashchange', openAddress);
 
@@ -185,7 +185,7 @@ function stopRecording() {
   updateButtons();
   show('edit');
   newRecording();
-  if (clock.last > state.source.duration() * 0.85) showMore(); // sung to the end, or almost
+  if (clock.last > state.source.duration() * 0.85) songOver(); // sung to the end, or almost
   if (loudest < 0.01) say('Your microphone was almost silent. Choose another one, or check it under Microphone, and try again.', true);
   else aboutPhone();
 }
@@ -212,10 +212,9 @@ onPhoneVoice(async (result, { round, song }) => {
   listChanged();
   say('Both voices play together. Volume and timing change one voice, the rest changes both.');
 });
-onSongEnd(() => {
+onSongEnd(async () => {
   if (state.recording) return stopRecording();
-  if (nextComes()) return;
-  if (!big || state.view !== 'sing') return showMore();
+  if ((await songOver()) || !big || state.view !== 'sing') return;
   show('song'); // a group chooses the next one
   $('link').focus();
 });

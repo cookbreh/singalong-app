@@ -296,12 +296,16 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 .phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden}
-.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more,#finder,#finderTab,[data-status]:not(.warn)){display:none}
+.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more:not(:has(.lister)),#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
 .big #page{max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-bottom:0}
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none}
-.big #controls{align-content:end}
+.big #controls{order:1;align-content:end}
+/* What comes next is read from the sofa */
+.big :is(#nextLine,[data-status]){font-size:max(2vw,20px);line-height:1.3}
+.big #nextLine{white-space:normal;text-wrap:balance;font-weight:700}
+.big #next summary{margin:0}.big #nextNow{position:static}
 .big #v-sing{height:auto;min-height:0}
 .big #lines button{font-size:max(3.7vw,4vh);text-wrap:balance}
 .big .moving~#lyrBar #lyrBtn,.big #lines:not(.moving)~#lyrBar div{display:none} /* only what the lyrics need now */

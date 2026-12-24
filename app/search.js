@@ -1,10 +1,9 @@
 // The song field: a pasted link or, with a key in Settings, suggestions from YouTube while you type.
 // Uses YouTube's official search. Google gives every key 100 free searches a day,
 // so it waits until you pause typing and never asks the same thing twice.
-import { $, el, niceTitle, say, seen, settings, state } from './base.js?v=11';
-import { singer } from './lyrics.js?v=11';
+import { $, el, niceTitle, say, settings } from './base.js?v=11';
 import { OWNER_BLOCKS } from './player.js?v=11';
-import { guessSong, isSameSong, linkedList, linkedVideo } from './titles.js?v=11';
+import { guessSong, linkedList, linkedVideo } from './titles.js?v=11';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
 const PAUSE = 500; // ms
@@ -33,12 +32,11 @@ async function ask(path, params, key, signal) {
   throw Error(`YouTube search answered with an error (${reply.status}).`);
 }
 
-export async function findVideos(text, { signal, ...only } = {}) {
+export async function findVideos(text, { signal } = {}) {
   const q = text.toLowerCase().replace(/\s+/g, ' ');
-  const question = JSON.stringify({ q, ...only });
-  if (!answers.has(question)) {
+  if (!answers.has(q)) {
     // Only videos that are allowed to play outside youtube.com
-    const params = { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 10, q, ...only };
+    const params = { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 10, q };
     const { items } = await ask('search', params, settings.get('ytKey'), signal);
     const songs = items.map(({ id, snippet }) => ({
       kind: 'yt',
@@ -47,9 +45,9 @@ export async function findVideos(text, { signal, ...only } = {}) {
       author: plainText(snippet.channelTitle),
       image: snippet.thumbnails.medium?.url || snippet.thumbnails.default.url,
     }));
-    answers.set(question, songs);
+    answers.set(q, songs);
   }
-  return answers.get(question);
+  return answers.get(q);
 }
 
 const options = () => [...$('suggest').querySelectorAll('[role=option]')];
@@ -166,20 +164,6 @@ export async function findOtherUpload(song) {
   const { artist, track } = guessSong({ title: video.title, author: video.channelTitle });
   $('link').value = `${artist} ${track}`.trim();
   search($('link').value);
-}
-
-/* ---------- After a song: more from the same singer ---------- */
-export async function showMore() {
-  const { song } = state;
-  const name = singer();
-  if (!hasKey() || !name) return;
-  const found = await findVideos(name, { videoCategoryId: 10 }).catch(() => []); // 10 is music. No message if the searches are used up.
-  const others = found.filter((s) => s.key !== song.key && !isSameSong(s.title, song)).slice(0, 3);
-  if (state.song !== song || !others.length) return;
-  $('moreTitle').textContent = 'More from ' + name;
-  $('moreSongs').replaceChildren(...others.map((s) => el('li', {}, el('button', { type: 'button', onclick: () => pick(s) }, ...card(s)))));
-  $('more').hidden = false;
-  seen($('more'));
 }
 
 /* ---------- Settings: the free key for YouTube's search ---------- */

@@ -1,7 +1,7 @@
 // The songs behind a pasted YouTube link: one video, or all videos of a public playlist. It needs no key and no login.
 import { el, until } from './base.js?v=11';
 import { loadApi, NO_PLAYER, OWNER_BLOCKS } from './player.js?v=11';
-import { linkedList, linkedVideo } from './titles.js?v=11';
+import { linkedList, linkedVideo, listOfVideo } from './titles.js?v=11';
 
 const UNKNOWN = "YouTube doesn't know this video. Check the link.";
 const REFUSED = { 400: UNKNOWN, 401: OWNER_BLOCKS, 403: OWNER_BLOCKS, 404: UNKNOWN };
@@ -14,7 +14,7 @@ const about = (page) => {
   const url = encodeURIComponent('https://www.youtube.com/' + page);
   return fetch('https://www.youtube.com/oembed?format=json&url=' + url, { signal: AbortSignal.timeout(8000) }).catch(() => null);
 };
-async function songOf(id) {
+export async function songOf(id) {
   const reply = await about('watch?v=' + id);
   if (REFUSED[reply?.status]) throw Error(REFUSED[reply.status]);
   // Without an answer it is a song too, only without its title
@@ -25,7 +25,7 @@ async function songOf(id) {
 // Without a key, only YouTube's player tells which videos a list has, at most 200. So a small one is shown in `place` for a second,
 // because a song may be playing in the big one. It keeps silent about the list if the video it begins with can't play here:
 // then it begins with a later one. Always in a new player, because a used one still answers with the list it had before.
-async function videosIn(list, place) {
+export async function videosIn(list, place, patience = 8000) {
   await loadApi();
   const box = el('div', { className: 'lister' });
   place.append(box);
@@ -42,7 +42,7 @@ async function videosIn(list, place) {
         events: { onError: () => (refused = true) },
       });
       const videos = () => player.getPlaylist?.() || [];
-      await until(() => refused || videos().length, 8000);
+      await until(() => refused || videos().length, patience);
       const ids = new Set(videos());
       player.destroy();
       if (ids.size) return [...ids];
@@ -58,7 +58,8 @@ async function videosIn(list, place) {
 // refused: how many videos of a playlist were left out because they can't play here
 export async function linkedSongs(text, place) {
   const video = linkedVideo(text);
-  if (video) return { songs: [await songOf(video)], refused: 0 };
+  // list: what may be sung after it, see more.js
+  if (video) return { songs: [{ ...(await songOf(video)), list: listOfVideo(text) }], refused: 0 };
   const ids = await videosIn(linkedList(text), place);
   const songs = [];
   for (let i = 0; i < ids.length; i += AT_ONCE)

@@ -199,7 +199,7 @@ export function drawLyrics(songTime) {
 }
 
 /* ---------- Finding lyrics ---------- */
-async function searchLyrics(params) {
+async function searchLyrics(params, songLength = state.source.duration()) {
   const failed = () => {
     throw Error("The lyrics website doesn't answer.");
   };
@@ -210,7 +210,6 @@ async function searchLyrics(params) {
   if (!reply.ok) throw Error(`The lyrics website answered with an error (${reply.status}).`);
   const answers = await reply.json().catch(failed);
   if (!Array.isArray(answers)) failed();
-  const songLength = state.source.duration();
   return answers
     .map((x) => ({
       text: x.syncedLyrics || x.plainLyrics,
@@ -224,6 +223,13 @@ async function searchLyrics(params) {
     }))
     .filter((x) => x.text && x.title && x.artist)
     .sort(bestFirst);
+}
+
+// Has a song lyrics that isn't open? One question only. 2: with line times, 1: without, 0: none, or no answer
+export async function lyricsOf(song) {
+  const found = await searchLyrics(searchesFor(song)[0], 0).catch(() => []);
+  const best = pickLyrics(found, song);
+  return best ? 1 + best.timed : 0;
 }
 
 // Who sings: named in the title, or else by the lyrics that were found

@@ -3,7 +3,8 @@ import { inLatin, median, plainLetters, withoutLooseEnd } from './base.js?v=11';
 
 // Reads a pasted link: a video, or a playlist. The link of a video that was opened from a playlist names both, and is one video.
 export const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
-export const linkedList = (text) => (linkedVideo(text) ? undefined : text.match(/youtube\.com\/.*[?&]list=([\w-]+)/)?.[1]);
+export const linkedList = (text) => (linkedVideo(text) ? undefined : listOfVideo(text));
+export const listOfVideo = (text) => text.match(/youtu.*[?&]list=([\w-]+)/)?.[1];
 
 export function parseLyrics(text) {
   const lines = [];
@@ -87,6 +88,7 @@ export function guessSong({ title, author }) {
   const parts = withoutExtras(title, channel)
     .split(/\s+[-–—|]\s+/)
     .map((p) => p.replace(/\s(ft|feat)\.?\s.*$/i, ''));
+  if (parts.length > 2 && isSame(parts[0], parts[1])) parts.shift(); // "The Beatles - The Beatles - Hey Jude"
   if (parts.length < 2) return { artist: channel, track: parts[0], fromChannel: !author.endsWith(' - Topic') };
   const isSinger = !KIND.test(parts[1]) || isSame(parts[0], channel);
   return isSinger ? { artist: parts[0], track: parts[1] } : { artist: '', track: parts[0] };
@@ -107,6 +109,8 @@ const likeness = (words, others) => Math.min(share(words, others), share(others,
 const isSame = (text, other) => likeness(wordsOf(text), wordsOf(other)) === 1;
 // Another upload of the same song? One word may be spelled differently, as in pickLyrics
 export const isSameSong = (title, song) => share(wordsOf(guessSong(song).track), wordsOf(title)) > 0.7;
+// Is the singer named, in the title or as the channel?
+export const isBy = ({ title, author }, singer) => share(wordsOf(singer), wordsOf(`${title} ${author}`)) > 0.7;
 
 /* ---------- lrclib.net ---------- */
 // The website finds "Đorđe" also as "Dorde", but not as "Djordje": such words are left out, or written the other way if nothing else is left.
