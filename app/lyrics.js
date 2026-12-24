@@ -53,6 +53,7 @@ function draw(found, message = '') {
   const note = el('p');
   setText(note, message);
   $('lines').classList.toggle('moving', !!firstLine());
+  document.body.classList.toggle('no-lyrics', !firstLine() && !!message && !message.endsWith('…')); // the big screen puts the video in the middle
   $('lines').replaceChildren(
     ...(firstLine()
       ? lyrics.lines.map((l) =>
@@ -192,7 +193,10 @@ export function drawLyrics(songTime) {
       row.classList.toggle('past', k < i);
       row.classList.toggle('cur', k === i);
     });
-    if (now() > freeScrollUntil) $('lines').scrollTop = rows[Math.max(0, i)].offsetTop - $('lines').clientHeight * 0.36;
+    const row = rows[Math.max(0, i)];
+    const room = $('lines').clientHeight;
+    // A long line in a small room stands higher, so that all of it is seen
+    if (now() > freeScrollUntil) $('lines').scrollTop = row.offsetTop - Math.min(room * 0.36, Math.max(0, room - row.offsetHeight - 20));
   }
   // Countdown squares before singing starts again after a long break
   const next = lines.find((l, k) => k > i && l.text);

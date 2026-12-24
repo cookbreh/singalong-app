@@ -265,6 +265,21 @@ document.addEventListener('fullscreenchange', () => {
   if (big && !document.fullscreenElement && document.hasFocus()) bigScreen(false);
   focusLyrics(); // the lines have another size now
 });
+// How the video and the lyrics share the big screen, see style.css. It is only restyled, so the video plays on
+const LAYOUTS = { lyrics: 'large lyrics', video: 'large video', below: 'lyrics below' };
+const layouts = Object.keys(LAYOUTS);
+function useLayout(name) {
+  const layout = layouts.includes(name) ? name : layouts[0];
+  document.body.dataset.layout = layout;
+  setText($('layoutBtn'), 'Layout: ' + LAYOUTS[layout]);
+}
+useLayout(settings.get('layout'));
+new ResizeObserver(() => big && focusLyrics()).observe($('lines')); // another layout, or a message took some room: the line of now stays in sight
+$('layoutBtn').onclick = (e) => {
+  useLayout(layouts[(layouts.indexOf(document.body.dataset.layout) + 1) % layouts.length]);
+  settings.set('layout', document.body.dataset.layout);
+  if (e.detail) $('lines').focus(); // a click with the mouse: the space key is for the song again
+};
 
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first
@@ -389,7 +404,7 @@ addEventListener('keydown', (e) => {
     e.metaKey ||
     e.altKey ||
     document.querySelector('dialog[open]') ||
-    e.target.closest('input,textarea,select,button:not(#lines button),summary')
+    e.target.closest(e.key === 'Escape' ? 'input' : 'input,textarea,select,button:not(#lines button),summary')
   )
     return;
   if (e.key === 'Escape' && big) return bigScreen(false);

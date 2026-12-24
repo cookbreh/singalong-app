@@ -190,8 +190,8 @@ export function nextComes(reason = '') {
     }
   }, 250);
   // Record, Play, the time bar, Stop, another page, typing: every click and every typed letter keeps the next song from starting.
-  // Not a look at the list
-  const acted = (e) => (e.type === 'click' && e.target.closest('#next')) || endWait();
+  // Not a look at the list, and not another layout of the big screen
+  const acted = (e) => (e.type === 'click' && e.target.closest('#next,#layoutBtn')) || endWait();
   for (const type of ['click', 'input']) addEventListener(type, acted, true);
   endWait = () => {
     clearInterval(watch);
