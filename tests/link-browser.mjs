@@ -162,9 +162,11 @@ try {
     const steps = await pc.evaluate(() => window.steps);
     check('the receiving page never starts again from the beginning', rising(steps) && had > 12 * MB, had);
     const sent = await phone.evaluate(() => window.steps.map(([bytes]) => bytes));
-    const again = sent.findIndex((bytes, n) => n > 0 && bytes < sent[n - 1]);
-    check('the sending page goes on from what the other one has', again > 0 && sent[again] > 12 * MB, [again, sent[again]]);
-    console.log(`     cut at ${(had / MB).toFixed(1)} MB, sent on from ${(sent[again] / MB).toFixed(1)} MB`);
+    // After the break it may go back a little: to what the other one has, but never to the beginning.
+    // It doesn't go back at all if everything it sent had arrived, as on a slow computer
+    const lowest = Math.min(...sent.slice(sent.findIndex((bytes) => bytes > 12 * MB)));
+    check('the sending page goes on from what the other one has', lowest > 12 * MB && sent.at(-1) === 40 * MB, [lowest, sent.at(-1)]);
+    console.log(`     cut at ${(had / MB).toFixed(1)} MB, never sent again from before ${(lowest / MB).toFixed(1)} MB`);
     await pc.context().close();
     await phone.context().close();
   }
