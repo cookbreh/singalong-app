@@ -1,6 +1,6 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=11';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=11';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=11';
 import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
 import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
@@ -348,7 +348,8 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); // also while the key is held down, or it would press the line that you clicked before
   if (!e.repeat) button.click();
 });
-addEventListener('beforeunload', (e) => state.recording && e.preventDefault());
+// The browser asks before it closes the page if a recording would be lost
+addEventListener('beforeunload', (e) => (state.recording || unsaved.size) && e.preventDefault());
 
 /* ---------- Following the song ---------- */
 setInterval(() => {

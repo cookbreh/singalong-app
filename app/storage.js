@@ -45,7 +45,7 @@ async function run(stores, mode, work) {
 }
 
 export const loadTakes = () => run(['takes'], 'readonly', (s) => s('takes').getAll());
-const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
+export const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
 export async function loadSound(id) {
   const sound = unsaved.get(id) ?? (await run(['sound'], 'readonly', (s) => s('sound').get(id)));
   return sound instanceof Blob ? new Float32Array(await sound.arrayBuffer()) : sound;
