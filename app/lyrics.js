@@ -1,5 +1,5 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, mmss, now, settings, state, toast, until } from './base.js?v=11';
+import { $, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=11';
 import { clock } from './player.js?v=11';
 import { drawStrip, wantTimes } from './listener.js?v=11';
 import { bestFirst, guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=11';
@@ -50,6 +50,8 @@ function draw(found, message = '') {
     message = 'This song is instrumental.';
   }
   const title = lyrics?.guessed ? 'Tap when this line is sung' : 'Go to this line';
+  const note = el('p');
+  setText(note, message);
   $('lines').classList.toggle('moving', !!firstLine());
   $('lines').replaceChildren(
     ...(firstLine()
@@ -62,7 +64,7 @@ function draw(found, message = '') {
             onclick: () => tapLine(l),
           }),
         )
-      : [el('p', { textContent: message })]),
+      : [note]),
   );
   $('lines').scrollTop = 0;
   focusLyrics();
@@ -288,7 +290,7 @@ $('lyrStart').onchange = ({ target }) => {
 for (const event of ['wheel', 'touchmove']) $('lines').addEventListener(event, () => (freeScrollUntil = now() + 4), { passive: true });
 $('lyrBtn').onclick = () => {
   $('lyrText').value = lyrics?.text || '';
-  $('lyrMsg').textContent = '';
+  setText($('lyrMsg'), '');
   $('lyrList').replaceChildren();
   $('lyrDlg').showModal();
 };
@@ -296,14 +298,17 @@ $('lyrForm').onsubmit = async (e) => {
   e.preventDefault();
   const q = $('lyrQ').value.trim();
   if (!q) return;
-  $('lyrMsg').textContent = 'Searching…';
+  setText($('lyrMsg'), 'Searching…');
   $('lyrList').replaceChildren();
   try {
     const found = (await searchLyrics({ q })).slice(0, 20);
     const length = state.source.duration();
-    $('lyrMsg').textContent = found.length
-      ? `Choose the version closest to the length of your song${length ? ` (${mmss(length)})` : ''}.`
-      : 'Nothing found. Try fewer words, or paste the lyrics below.';
+    setText(
+      $('lyrMsg'),
+      found.length
+        ? `Choose the version closest to the length of your song${length ? ` (${mmss(length)})` : ''}.`
+        : 'Nothing found. Try fewer words, or paste the lyrics below.',
+    );
     $('lyrList').append(
       ...found.map((x) =>
         el(
@@ -315,7 +320,7 @@ $('lyrForm').onsubmit = async (e) => {
       ),
     );
   } catch (err) {
-    $('lyrMsg').textContent = err.message;
+    setText($('lyrMsg'), err.message);
   }
 };
 $('lyrUse').onclick = () => {

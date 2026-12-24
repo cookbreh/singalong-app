@@ -36,7 +36,13 @@ small{display:block;font-size:14px;color:var(--dim);font-weight:400}
 [data-status],#micMsg,#lyrMsg,#keyMsg,#finderMsg,.hint{color:var(--dim)}
 ol{margin:0;padding-left:1.4em;display:grid;gap:10px}
 a{color:inherit;text-underline-offset:4px}
-.warn[role=status]{color:var(--warn)}
+.warn[role=status]{color:var(--warn);position:relative;padding-left:16px}
+/* While something is going on, a line runs below the words. When it failed, a small strip stands before them, like the obi */
+.busy:not(#songTitle,#fileName){position:relative;width:fit-content;min-width:min(100%,160px);clip-path:inset(0 0 -8px)}
+.busy:not(#songTitle,#fileName)::after{content:"";position:absolute;inset:auto 0 -8px;height:2px;background:currentColor;animation:run 1.8s .4s cubic-bezier(.6,0,.4,1) infinite both}
+.warn[role=status]::before{content:"";position:absolute;inset:4px auto 4px 0;width:4px;background:var(--shu);transform-origin:top;animation:draw .4s}
+@keyframes draw{from{transform:scaleY(0)}}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 #fileNotice{background:var(--shu);color:var(--sumi);padding:16px 20px;margin-bottom:24px}
 
 /* The obi: the paper strip on the left of a Japanese record sleeve */
@@ -80,7 +86,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 .recording #more{display:none}
 #suggest .note{cursor:auto;flex-wrap:wrap;gap:4px 28px;padding-bottom:0;color:var(--dim);border:0;font-size:15px}
 #suggest .note .text{color:var(--ink)}
-#v-song:has(#suggest:not([hidden])) .hint,#v-song:has(#suggest:not([hidden]) [role=option]) #library{display:none}
+#v-song:has(#suggest:not([hidden]),[data-status]:not(:empty)) .hint,#v-song:has(#suggest:not([hidden]) [role=option]) #library{display:none}
 #v-song .acts{gap:12px 32px}
 #resume{max-width:100%;text-align:left;white-space:normal}
 #v-song [data-status]:empty{display:none}
@@ -290,4 +296,4 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 .big #cue{gap:1vw}.big #cue i{width:2vw;height:2vw}
 @media(max-aspect-ratio:1){.big main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}}
 @media(hover:none){#ytbPart{display:none}} /* nothing to pull with a finger */
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

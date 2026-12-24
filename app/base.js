@@ -18,8 +18,11 @@ export function median(list) {
 export async function until(test, ms) {
   for (const end = now() + ms / 1000; !test() && now() < end;) await new Promise((r) => setTimeout(r, 50));
 }
+// A text that ends with "…" says that something is still going on: a line runs below it (see .busy)
 export const setText = (e, text) => {
-  if (e.textContent !== text) e.textContent = text;
+  if (e.textContent === text) return;
+  e.textContent = text;
+  e.classList.toggle('busy', text.endsWith('…'));
 };
 
 // What is left behind when something was cut from the end of a title: "Robinja - "
@@ -90,7 +93,7 @@ export function toast(text, undo) {
   if (lapse && !undo) return void setTimeout(toast, 8000, text); // "Undo" stays until its time is over
   closeToast();
   const [message, button] = $('toast').children;
-  message.textContent = text;
+  setText(message, text);
   button.hidden = !undo;
   button.textContent = undo?.label || '';
   button.onclick = () => {
@@ -101,7 +104,7 @@ export function toast(text, undo) {
   lapse = undo?.lapse;
   (document.querySelector('dialog[open]') || document.body).append($('toast')); // an open window would cover it
   $('toast').hidden = false;
-  toastTimer = setTimeout(closeToast, 8000);
+  if (!message.classList.contains('busy')) toastTimer = setTimeout(closeToast, 8000); // or else the next message ends it
 }
 function closeToast() {
   clearTimeout(toastTimer);
