@@ -17,6 +17,17 @@ Sing
      allow the microphone, and sing. Press "Stop" when you are done.
   3. Edit: opens by itself. Press "Listen" and change your voice.
 
+Sing with someone
+  In Edit, press "Add a second voice". You hear the first voice while the
+  second one is sung. Then choose "Voice 1" or "Voice 2" to change it.
+
+A button on YouTube
+  "YouTube button" at the top shows how to get it. A song on YouTube then has
+  the button "Sing this", and one click opens the song in Singalong. The button
+  is the folder "extension". It opens the website, not the Singalong that you
+  started on your computer. YouTube may change its page. If the button is
+  missing one day, click the Singalong icon of your browser instead.
+
 If your voice is a little late or early, move "Timing" in Edit.
 If the lyrics are late or early, type the moment when the singing starts into
 "Lyrics start at" below them, for example 10 or 1:05. All lines move with it.

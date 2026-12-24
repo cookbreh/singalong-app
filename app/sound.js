@@ -57,7 +57,8 @@ function reverbRoom(ctx) {
   return room;
 }
 
-export function effectChain(ctx, fx) {
+// The voices of a duet share the output, so two loud ones never crackle
+export function effectChain(ctx, fx, output = new DynamicsCompressorNode(ctx, { threshold: -3, ratio: 20, attack: 0.002, release: 0.1 })) {
   const gain = (value) => new GainNode(ctx, { gain: value });
   const filter = (type, frequency) => new BiquadFilterNode(ctx, { type, frequency });
   const connect = (...nodes) => nodes.reduce((a, b) => a.connect(b));
@@ -110,7 +111,6 @@ export function effectChain(ctx, fx) {
   connect(voice, space, reverb, master);
   echo.connect(space);
 
-  const output = new DynamicsCompressorNode(ctx, { threshold: -3, ratio: 20, attack: 0.002, release: 0.1 });
   master.connect(output);
 
   const set = (f, glide = 0.03) => {
@@ -142,7 +142,7 @@ const jobs = new Map();
 export async function changedVoice(take, pcm, fx) {
   if (!needsCalculating(fx)) return pcm;
   if (!worker) {
-    worker = new Worker('voice-engine.js?v=8');
+    worker = new Worker('voice-engine.js?v=9');
     worker.onmessage = ({ data }) => {
       const { ok, no } = jobs.get(data.job);
       jobs.delete(data.job);

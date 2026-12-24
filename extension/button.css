@@ -1,0 +1,19 @@
+/* The look comes from YouTube's own button classes. This is the same look for the day YouTube renames them. */
+:where(#singalong) {
+  height: 40px; padding: 0 16px; border-radius: 20px;
+  font: 500 14px/40px Roboto, Arial, sans-serif; white-space: nowrap; text-decoration: none;
+  color: #0f0f0f; background: rgba(0, 0, 0, .05);
+}
+:where(#singalong:hover) { background: rgba(0, 0, 0, .1) }
+:where(html[dark] #singalong) { color: #f1f1f1; background: rgba(255, 255, 255, .1) }
+:where(html[dark] #singalong:hover) { background: rgba(255, 255, 255, .2) }
+
+#singalong { display: flex; align-items: center; flex: none; margin-left: auto; position: relative; z-index: 1 }
+#singalong:focus-visible { outline: 2px solid; outline-offset: 2px }
+/* Singalong's sign: the vermilion strip and the ink dot on paper */
+#singalong::before {
+  content: ""; width: 18px; height: 18px; margin: 0 8px 0 -4px;
+  background: radial-gradient(circle at 66% 50%, #161615 3px, #0000 3.6px), linear-gradient(90deg, #e5533a 6px, #e8e8e5 6px);
+}
+#singalong.narrow { width: 40px; padding: 0; font-size: 0 }
+#singalong.narrow::before { margin: 0 }

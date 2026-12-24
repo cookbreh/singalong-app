@@ -16,7 +16,9 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Finds the lyrics and moves them with the song.
 - Follows your singing when the lyrics have no line times, and finds the exact times after the recording, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Records only your voice, in step with the song.
+- Adds a second voice, so two people can sing one song.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
+- Offers a "Sing this" button for songs on YouTube, as a small browser extension.
 - Keeps your recordings on your computer. There is no account.
 
 ![Changing the voice after recording](docs/edit.png)
@@ -43,7 +45,7 @@ Singalong is not made or supported by YouTube, Google or LRCLIB.
 
 ## For developers
 
-Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app). READ-ME.txt lists what each file does.
+Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app), and the browser extension in [`extension`](extension) (`app/singalong-button.zip` holds the same files). READ-ME.txt lists what each file does.
 
 The line finder uses NVIDIA's multilingual FastConformer speech model, in the int8 ONNX version made by the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project. The model is not part of this repository: your browser downloads it from [Hugging Face](https://huggingface.co/cqwerity/nemo-fastconformer-ctc-int8), where it is offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It runs with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) ([MIT](app/ort-LICENSE.txt)).
 

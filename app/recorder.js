@@ -1,7 +1,7 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=8';
-import { clock } from './player.js?v=8';
-import { audioContext } from './sound.js?v=8';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=9';
+import { clock } from './player.js?v=9';
+import { audioContext } from './sound.js?v=9';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Click the icon left of the web address, allow the microphone, and try again.',
@@ -40,7 +40,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=8'));
+    await (workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=9'));
     const tap = new AudioWorkletNode(ctx, 'voice-tap', { channelCount: 1, channelCountMode: 'explicit' });
     const input = ctx.createMediaStreamSource(stream);
     const mute = new GainNode(ctx, { gain: 0 }); // keeps the recorder running without playing you back
@@ -95,7 +95,8 @@ export function beginRecording(openedMic) {
       piece.n += part.length;
       piece.end = clock.last + 0.4;
     };
-    if (piece?.epoch !== clock.epoch) {
+    // A new piece after every jump of the song, and after a gap in the sound: a phone call, or a phone that was locked
+    if (piece?.epoch !== clock.epoch || Math.abs(sungAt(t) - piece.n / rate - piece.starts[0]) > 0.3) {
       piece = { epoch: clock.epoch, parts: [], starts: [], n: 0, end: 0 };
       pieces.push(piece);
       // It takes a moment to be sure the song is running: add what was sung meanwhile

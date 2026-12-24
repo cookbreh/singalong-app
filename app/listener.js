@@ -1,9 +1,9 @@
 // Finds the line times of songs that have none: a small speech model listens to the song you sang, on this computer.
-import { $, now, setText, state, toast, until } from './base.js?v=8';
-import { newestSound, recordedSeconds } from './recorder.js?v=8';
-import { loadSound } from './storage.js?v=8';
-import { toBuffer } from './sound.js?v=8';
-import { MODEL, deleteModel, hasModel } from './model.js?v=8';
+import { $, now, setText, state, toast, until } from './base.js?v=9';
+import { newestSound, recordedSeconds } from './recorder.js?v=9';
+import { loadSound } from './storage.js?v=9';
+import { toBuffer } from './sound.js?v=9';
+import { MODEL, deleteModel, hasModel } from './model.js?v=9';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
@@ -18,7 +18,7 @@ const megabytes = Math.round(MODEL.size / 1e7) * 10;
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=8', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=9', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;

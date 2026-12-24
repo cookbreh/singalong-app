@@ -6,11 +6,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files -->
-<meta name="singalong-version" content="8">
+<meta name="singalong-version" content="9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -23,6 +23,7 @@
     <button id="tab-song" type="button">Song</button>
     <button id="tab-sing" type="button" disabled>Sing</button>
     <button id="tab-edit" type="button" disabled>Edit</button>
+    <button id="ytbBtn" type="button">YouTube button</button>
     <button id="setBtn" type="button">Settings</button>
   </nav>
   <p id="fileNotice" hidden>This page was opened directly, so YouTube and the microphone won't work. Close it and double-click <b>start-windows.bat</b> or <b>start-mac.command</b> instead.</p>
@@ -56,6 +57,8 @@
         <div class="meter" aria-hidden="true"><i></i></div>
         <p data-status role="status"></p>
         <button id="micBtn" class="text sing" type="button">Microphone</button>
+        <button id="addVoice" class="text edit" type="button">Add a second voice</button>
+        <div id="voices" class="edit" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
       </div>
       <div id="more" hidden><h2 id="moreTitle"></h2><ul id="moreSongs" class="songs"></ul></div>
     </section>
@@ -93,6 +96,24 @@
   <p id="micMsg" role="status">Press Test and sing. The line should move.</p>
   <label class="check"><input id="noPhones" type="checkbox"> <span>I'm not using headphones<small>Tries to keep the music out of your recording. Headphones sound better.</small></span></label>
   <button id="micTest" type="button">Test</button>
+</dialog>
+
+<dialog id="ytbDlg" class="side" closedby="any" aria-labelledby="ytbH">
+  <form method="dialog"><h2 id="ytbH">YouTube button</h2><button class="text">Close</button></form>
+  <p>It puts a new button under the songs on YouTube. Click it, and the song opens here.</p>
+  <div id="ytbPic" aria-hidden="true"><b>Evening Song</b><span><svg viewBox="0 0 32 32"><path fill="#e8e8e5" d="M0 0h32v32H0z"/><path fill="#e5533a" d="M0 0h10v32H0z"/><circle fill="#161615" cx="21" cy="16" r="6"/></svg>Sing this</span><i></i><i></i></div>
+  <ol>
+    <li><a href="singalong-button.zip" download>Download the button</a>, unzip it, and put the folder where it can stay.</li>
+    <li>Open a new tab, type <b>chrome://extensions</b> and press Enter.</li>
+    <li>Turn on <b>Developer mode</b>.</li>
+    <li>Press <b>Load unpacked</b> and choose the folder. Then reload YouTube.</li>
+  </ol>
+  <small>For Brave, Chrome and Edge on a computer. You do this only once. The button collects nothing.</small>
+  <details><summary>Without installing anything</summary>
+    <p>Press <b>Ctrl + Shift + B</b> to see your bookmarks bar, and drag this button into it. Then open a song on YouTube and click it there.</p>
+    <!-- No innerHTML and no script from outside in this link: YouTube's page refuses both -->
+    <a id="ytbMark" class="solid" href="javascript:(()=>{document.querySelector('video')?.pause();open('https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href),'singalong')})()">Sing this</a>
+  </details>
 </dialog>
 
 <dialog id="setDlg" class="side" closedby="any" aria-labelledby="setH">
@@ -150,6 +171,6 @@
 </dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
-<script type="module" src="main.js?v=8"></script>
+<script type="module" src="main.js?v=9"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=8';
-import { clock } from './player.js?v=8';
-import { wantTimes } from './listener.js?v=8';
+import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=9';
+import { clock } from './player.js?v=9';
+import { wantTimes } from './listener.js?v=9';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks and from the line finder.

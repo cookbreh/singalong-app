@@ -1,65 +1,82 @@
 // The Edit step: plays your voice on top of the song, changes it and saves it as a file.
-import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=8';
-import { clock } from './player.js?v=8';
-import { loadFile, loadSound, saveDetails } from './storage.js?v=8';
-import { FX_DELAY, NO_FX, PRESETS, applyPreset, audioContext, changedVoice, effectChain, needsCalculating, toBuffer } from './sound.js?v=8';
+import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=9';
+import { clock } from './player.js?v=9';
+import { loadFile, loadSound, saveDetails } from './storage.js?v=9';
+import { FX_DELAY, NO_FX, PRESETS, applyPreset, audioContext, changedVoice, effectChain, needsCalculating, toBuffer } from './sound.js?v=9';
 
 let fx = { ...NO_FX, ...settings.get('fx', {}) };
 let music = settings.get('music', 70);
 export const musicVolume = () => music;
 export const newRecordingFx = () => applyPreset('Natural', fx);
-const heard = () => ($('bypass').checked ? { ...NO_FX, steady: 0, reverb: 0, vol: fx.vol, shift: fx.shift } : fx);
+// Sung in one room, both recordings hold both voices. An effect on only one of them would double that voice, so they share all effects.
+export const sameRoom = () => state.voices.some((t) => t.sameRoom);
+function fxOf(take) {
+  if (take === state.take) return fx;
+  const own = { ...NO_FX, ...take.fx };
+  return sameRoom() ? { ...fx, vol: own.vol, shift: own.shift } : own;
+}
+function heard(take) {
+  const own = fxOf(take);
+  return $('bypass').checked ? { ...NO_FX, steady: 0, reverb: 0, vol: own.vol, shift: own.shift } : own;
+}
 
 /* ---------- Which recording ---------- */
+let sounds = []; // for each recording you hear: { take, pcm, playing } and the buffer to play, made after a recipe of pitch and tuning
 let fromStart = true; // the next Listen starts at the beginning of the recording
 export function selectTake(take, pcm = null) {
   stopVoice();
   Object.assign(state, { take, pcm });
-  voice = null;
+  lastRun++;
   announced = false;
-  fromStart = true;
-  if (!take) return;
+  if (!state.voices.includes(take)) fromStart = true;
+  if (!take) return void (sounds = []); // frees the memory
   fx = { ...NO_FX, ...take.fx };
   $('dlMix').hidden = take.song.kind !== 'file';
   $('dl').classList.toggle('solid', take.song.kind !== 'file');
   drawFx();
 }
 export async function openEdit() {
-  const { take } = state;
-  if (!state.pcm) {
-    const pcm = await loadSound(take.id);
-    if (state.take !== take) return;
-    if (!pcm) return say('The sound of this recording is missing on this computer.', true);
-    state.pcm = pcm;
-  }
-  if (!voice) recalculate();
+  const { take, voices } = state;
+  const isDuet = voices.length > 1;
+  $('voices').hidden = !isDuet;
+  $('addVoice').hidden = isDuet;
+  voices.forEach((t, i) => $('voices').children[i].setAttribute('aria-pressed', t === take));
+  $('dl').textContent = isDuet ? 'Download voices' : 'Download voice';
+  $('del').textContent = isDuet ? 'Delete voice' : 'Delete';
+
+  const opened = voices.map((t) => sounds.find((s) => s.take === t) || { take: t, pcm: t === take && state.pcm });
+  sounds = opened;
+  for (const s of opened) s.pcm ||= await loadSound(s.take.id);
+  if (sounds !== opened) return;
+  sounds = opened.filter((s) => s.pcm);
+  state.pcm = sounds.find((s) => s.take === take)?.pcm;
+  if (sounds.length < opened.length) say('The sound of this recording is missing on this computer.', true);
+  recalculate();
 }
 
 /* ---------- Your voice, exactly on top of the song ---------- */
-let voice = null; // the sound to play, after pitch and tuning
-let chain = null;
-let playing = null; // { source, fade, zero }: zero is when the voice's first moment is or was due
-let drift = 0;
 let lastRun = 0;
 let announced = false; // "Changing your voice…" is on the screen
 async function recalculate() {
   const run = ++lastRun;
-  const { take, pcm } = state;
-  const settingsNow = heard();
-  if (!pcm) return;
-  if (needsCalculating(settingsNow)) {
-    say('Changing your voice…');
-    announced = true;
-  }
   try {
-    const changed = await changedVoice(take, pcm, settingsNow);
-    if (run !== lastRun || state.take !== take) return;
-    voice = toBuffer(changed, take.sr);
-    stopVoice();
+    for (const s of sounds) {
+      const settingsNow = heard(s.take);
+      const recipe = CALCULATED.map((name) => settingsNow[name]).join();
+      if (s.recipe === recipe) continue;
+      if (needsCalculating(settingsNow)) {
+        say('Changing your voice…');
+        announced = true;
+      }
+      const changed = await changedVoice(s.take, s.pcm, settingsNow);
+      if (run !== lastRun) return;
+      stop(s);
+      Object.assign(s, { recipe, buffer: toBuffer(changed, s.take.sr) });
+    }
     if (announced) say('');
     announced = false;
   } catch (e) {
-    if (run !== lastRun || state.take !== take) return;
+    if (run !== lastRun) return;
     say('That voice change failed: ' + e.message, true);
     announced = false;
   }
@@ -71,46 +88,61 @@ function recalculateSoon() {
 }
 
 let ctx = null;
-export function stopVoice() {
-  if (!playing) return;
-  playing.fade.gain.setTargetAtTime(0, ctx.currentTime, 0.006);
-  playing.source.stop(ctx.currentTime + 0.05);
-  playing = null;
+const chains = []; // the effects of the first and the second voice
+export async function wakeSound() {
+  ctx = await audioContext(); // also wakes it up again if the browser paused it
+  if (chains.length) return;
+  chains.push(effectChain(ctx, fx));
+  chains[0].output.connect(ctx.destination);
 }
+function stop(sound) {
+  if (!sound.playing) return;
+  sound.playing.fade.gain.setTargetAtTime(0, ctx.currentTime, 0.006);
+  sound.playing.source.stop(ctx.currentTime + 0.05);
+  sound.playing = null;
+}
+export const stopVoice = () => sounds.forEach(stop);
+let zero = 0; // when the song's first moment is or was due. Both voices follow it, so they stay together exactly
+let drift = 0;
 export function syncVoice() {
-  if (!ctx || !voice || !clock.running || state.view !== 'edit') return stopVoice();
-  // Where the voice should be, for sound that leaves the computer now
-  const due = clock.time() + (ctx.outputLatency || ctx.baseLatency) + FX_DELAY - state.take.start - fx.shift / 1000;
-  if (due >= voice.duration || due < -1) return stopVoice();
-  if (playing) {
-    const error = Math.abs(ctx.currentTime - playing.zero - due);
-    drift = error > 0.045 ? drift + 1 : 0;
-    if (drift < 4 && error < 0.25) return;
+  if (!chains.length || !clock.running) return stopVoice();
+  // Where the song should be, for sound that leaves the computer now
+  const due = clock.time() + (ctx.outputLatency || ctx.baseLatency) + FX_DELAY;
+  const error = Math.abs(ctx.currentTime - zero - due);
+  drift = error > 0.045 ? drift + 1 : 0;
+  if (drift > 3 || error > 0.25 || !sounds.some((s) => s.playing)) {
     stopVoice();
+    zero = ctx.currentTime - due;
+    drift = 0;
   }
+  sounds.forEach(follow);
+}
+function follow(sound, i) {
+  const { take, buffer } = sound;
+  const start = zero + take.start + fxOf(take).shift / 1000;
   const at = ctx.currentTime + 0.02;
-  const position = due + 0.02;
-  const source = new AudioBufferSourceNode(ctx, { buffer: voice });
+  const position = at - start;
+  if (!buffer || position < -1 || position > buffer.duration || !state.voices.includes(take)) return stop(sound);
+  if (sound.playing?.start === start) return;
+  stop(sound);
+  chains[i] ||= effectChain(ctx, heard(take), chains[0].output);
+  chains[i].set(heard(take), 0);
+  const source = new AudioBufferSourceNode(ctx, { buffer });
   const fade = new GainNode(ctx, { gain: 0 });
-  source.connect(fade).connect(chain.input);
+  source.connect(fade).connect(chains[i].input);
   fade.gain.setValueAtTime(0, at);
   fade.gain.linearRampToValueAtTime(1, at + 0.008);
   if (position >= 0) source.start(at, position);
-  else source.start(at - position);
-  playing = { source, fade, zero: at - position };
-  drift = 0;
+  else source.start(start);
+  sound.playing = { source, fade, start };
 }
 async function listen() {
-  const { source, take } = state;
+  const { source, voices } = state;
   if (source.playing()) return source.pause();
-  if (!ctx) {
-    ctx = await audioContext();
-    chain = effectChain(ctx, heard());
-    chain.output.connect(ctx.destination);
-  }
-  await audioContext(); // wakes the sound up again if the browser paused it
-  const at = source.time() - take.start;
-  if (fromStart || at < -1.2 || at > take.length) source.seek(Math.max(0, take.start - 1));
+  await wakeSound();
+  const start = Math.min(...voices.map((t) => t.start));
+  const end = Math.max(...voices.map((t) => t.start + t.length));
+  if (fromStart || source.time() < start - 1.2 || source.time() > end) source.seek(Math.max(0, start - 1));
   fromStart = false;
   source.play();
 }
@@ -153,8 +185,10 @@ function setFx(name, value) {
 }
 function saveFx() {
   settings.set('fx', fx);
-  state.take.fx = fx;
-  saveDetails(state.take).catch(() => toast("This change couldn't be saved on this computer."));
+  for (const take of state.voices) {
+    take.fx = fxOf(take);
+    saveDetails(take).catch(() => toast("This change couldn't be saved on this computer."));
+  }
 }
 function setAndSave(name, value) {
   setFx(name, value);
@@ -199,7 +233,7 @@ function drawFx() {
       Object.keys(NO_FX).every((k) => preset[k] === fx[k]),
     );
   }
-  chain?.set(heard());
+  sounds.forEach(({ take }, i) => chains[i]?.set(heard(take)));
 }
 
 /* ---------- Waveform ---------- */
@@ -270,28 +304,35 @@ function wavFile(buffer) {
   return new Blob([view], { type: 'audio/wav' });
 }
 async function download(withMusic) {
-  const { take, pcm } = state;
+  const { take, pcm, voices } = state;
   if (!pcm) return;
   toast('Making your file…');
   try {
     const rate = 44100;
-    const settingsNow = heard();
-    const buffer = toBuffer(await changedVoice(take, pcm, settingsNow), take.sr);
+    const parts = [];
+    for (const s of sounds) {
+      const settingsNow = heard(s.take);
+      const buffer = toBuffer(await changedVoice(s.take, s.pcm, settingsNow), s.take.sr);
+      parts.push({ settingsNow, buffer, start: s.take.start + settingsNow.shift / 1000 });
+    }
     let songBuffer = null;
-    let start = 0;
-    let length = buffer.duration + 3;
+    let zero = Math.min(...parts.map((p) => p.start)); // the moment in the song when the file begins
     if (withMusic) {
       const file = await loadFile(take.song.key);
       if (!file) throw Error("the song file isn't saved here any more. Load it again first.");
       songBuffer = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await file.arrayBuffer());
-      start = take.start + settingsNow.shift / 1000 - FX_DELAY;
-      length = Math.max(songBuffer.duration, start + buffer.duration + 2);
+      zero = FX_DELAY;
     }
+    const length = Math.max(songBuffer?.duration || 0, ...parts.map((p) => p.start - zero + p.buffer.duration + 3));
     const mix = new OfflineAudioContext(2, Math.ceil(length * rate), rate);
-    const { input, output } = effectChain(mix, settingsNow);
-    const source = new AudioBufferSourceNode(mix, { buffer });
-    source.connect(input);
-    source.start(Math.max(0, start), Math.max(0, -start));
+    let output;
+    for (const { settingsNow, buffer, start } of parts) {
+      const source = new AudioBufferSourceNode(mix, { buffer });
+      const chain = effectChain(mix, settingsNow, output);
+      output = chain.output;
+      source.connect(chain.input);
+      source.start(Math.max(0, start - zero), Math.max(0, zero - start));
+    }
     if (songBuffer) {
       const limiter = new DynamicsCompressorNode(mix, { threshold: -2, ratio: 20, attack: 0.002 });
       const song = new AudioBufferSourceNode(mix, { buffer: songBuffer });
@@ -304,7 +345,8 @@ async function download(withMusic) {
       .replace(/[\\/:*?"<>|]+/g, ' ')
       .trim()
       .slice(0, 80);
-    el('a', { href, download: `${name} (${withMusic ? 'my mix' : 'my voice'}).wav` }).click();
+    const what = withMusic ? 'mix' : voices.length > 1 ? 'voices' : 'voice';
+    el('a', { href, download: `${name} (${voices.length > 1 ? 'our' : 'my'} ${what}).wav` }).click();
     setTimeout(() => URL.revokeObjectURL(href), 60000);
     toast('Downloaded.');
   } catch (e) {

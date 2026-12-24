@@ -1,9 +1,9 @@
 // The song field: a pasted link or, with a key in Settings, suggestions from YouTube while you type.
 // Uses YouTube's official search. Google gives every key 100 free searches a day,
 // so it waits until you pause typing and never asks the same thing twice.
-import { $, el, niceTitle, say, settings, state } from './base.js?v=8';
-import { guessSong, isSameSong, singer } from './lyrics.js?v=8';
-import { OWNER_BLOCKS } from './player.js?v=8';
+import { $, el, niceTitle, say, settings, state } from './base.js?v=9';
+import { guessSong, isSameSong, singer } from './lyrics.js?v=9';
+import { OWNER_BLOCKS } from './player.js?v=9';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
 const PAUSE = 500; // ms
@@ -11,7 +11,7 @@ const website = location.origin + '/*'; // how Google wants the app's address wr
 const answers = new Map();
 let timer, request, picked, blocked;
 
-const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
+export const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
 const hasKey = () => !!settings.get('ytKey');
 const isLink = (text) => /^(https?:\/\/|www\.|youtu)\S+$/i.test(text);
 const plainText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent; // titles arrive with &amp; and the like

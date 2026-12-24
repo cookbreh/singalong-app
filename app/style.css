@@ -42,7 +42,7 @@ h1{font-weight:900;font-size:30px;line-height:1;letter-spacing:.14em;flex:none}
 nav{grid-row:1;display:flex;gap:40px;padding:28px 0 36px}
 nav button{border:0;padding:0;min-height:44px;font-size:17px;color:var(--dim);border-bottom:2px solid transparent}
 nav button:hover:not(:disabled){background:none;color:var(--ink)}
-#setBtn{margin-left:auto}
+#tab-edit{margin-right:auto}
 nav button[aria-current]{color:var(--ink);font-weight:700;border-color:var(--ink)}
 #fileNotice{grid-row:2}main{grid-row:3}
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 clamp(40px,6vw,104px)}
@@ -134,10 +134,11 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #wave{position:relative;height:104px}
 #wave canvas{width:100%;height:100%;display:block}
 #wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--ink)}
-#presets button{border:0;padding:0 6px}
-#presets button+button{border-left:1px solid var(--line)}
-#presets button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
+#presets,#voices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--ink)}
+#voices{grid-template-columns:1fr 1fr;width:100%}
+:is(#presets,#voices) button{border:0;padding:0 6px}
+:is(#presets,#voices) button+button{border-left:1px solid var(--line)}
+:is(#presets,#voices) button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
 .fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px clamp(28px,4vw,56px)}
 .fx label{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
 .fx output{color:var(--dim);font-weight:400;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
@@ -173,6 +174,14 @@ dialog>button{justify-self:start}
 #lyrList button:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:6px}
 #lyrList small{flex:none}
 dialog details[open]{display:grid;gap:12px}
+/* What the button on YouTube looks like */
+#ytbPic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-block:1px solid var(--line);padding:16px 0 20px}
+#ytbPic b{flex:1 0 100%}
+#ytbPic :is(i,span){height:40px;border-radius:20px;background:var(--line)}
+#ytbPic i{width:72px;opacity:.5}
+#ytbPic span{display:flex;align-items:center;gap:8px;padding:0 16px;font-size:16px}
+#ytbPic svg{width:20px}
+#ytbMark{display:inline-block;margin-top:12px;padding:12px 24px;text-decoration:none;cursor:grab}
 #toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--paper);padding:8px 24px;min-height:60px;display:flex;gap:24px;align-items:center;max-width:min(480px,calc(100vw - 48px));z-index:9}
 @media(min-width:1000px){#toast{right:auto;left:calc(112px + min(5vw,80px))}}
 #toast .text:hover{color:var(--paper)}
@@ -201,6 +210,7 @@ dialog details[open]{display:grid;gap:12px}
  nav{padding:20px 0 24px}
 }
 @media(max-width:640px){
+ #ytbBtn{display:none}
  #finder{left:0}
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
  #obi{height:auto;position:static;flex-direction:row;padding:14px 20px 20px;gap:20px;box-shadow:inset 0 -5px var(--shu),inset 0 -6px var(--sumi)}
@@ -216,4 +226,17 @@ dialog details[open]{display:grid;gap:12px}
  #tuneRow{flex-wrap:wrap}
  #controls .acts{width:100%}#controls .acts .solid{flex:1 1 100%}#controls .acts button{flex:1 1 auto}#rec{justify-content:center}
 }
+/* A phone while you sing: one screen, and the lyrics get all the room that is left. */
+@media(max-width:640px),(max-height:500px){
+ .recording{height:100dvh}
+ .recording :is(nav,#seek,#play,#toStart,#micBtn,#lyrBar){display:none}
+ .recording #page{padding-block:16px}
+ .recording main{gap:16px;grid-template:auto minmax(0,1fr)/minmax(0,1fr);align-content:stretch}
+ .recording #v-sing{height:auto;min-height:0}
+ .recording #deck{grid-template-columns:minmax(0,1fr);gap:12px}
+ .recording #controls{grid-template-columns:1fr auto;align-items:center}
+ .recording #controls .acts{grid-area:1/2;width:auto}
+ .recording #controls>:is(.meter,p:last-of-type){grid-column:1/-1}
+}
+@media(max-height:500px){.recording main{grid-template:minmax(0,1fr)/minmax(0,5fr) minmax(0,6fr);gap:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

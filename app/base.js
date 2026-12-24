@@ -51,6 +51,7 @@ export const state = {
   source: null, // what plays the song (see player.js)
   take: null, // the recording open in Edit
   pcm: null, // the sound of that recording, loaded when Edit opens
+  voices: [], // the recordings you hear with the song: in Edit the open one and the other voice of a duet, in Sing the one you sing with
   recording: false,
 };
 
