@@ -35,7 +35,7 @@
       </form>
       <p class="hint with-key">Can't find it? Paste a YouTube link into the same field.</p>
       <p class="hint no-key">Find your song on <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a>, copy its link and paste it here.</p>
-      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button></div>
+      <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button><button id="nextStart" class="text" type="button" hidden></button></div>
       <p data-status role="status"></p>
       <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
       <small>By using Singalong you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's Terms of Service</a> and to the <button class="text privacy" type="button">privacy notes</button>.</small>
@@ -57,6 +57,15 @@
         <div id="extras" class="sing"><button id="micBtn" class="text" type="button">Microphone</button><button id="bigBtn" class="text" type="button">Big screen</button></div>
         <button id="addVoice" class="text edit" type="button">Add a second voice</button>
         <div id="voices" class="edit" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
+        <div id="next">
+          <details><summary><span id="nextLine"></span></summary>
+            <ol id="nextSongs" hidden></ol>
+            <form id="nextForm"><input id="nextLink" type="text" autocomplete="off" spellcheck="false" aria-label="A song to sing next"><input id="nextBy" type="text" autocomplete="off" placeholder="Who sings?" aria-label="Who sings it? (optional)"><button>Add</button></form>
+            <ul id="nextFound" class="songs" aria-label="Songs on YouTube" hidden></ul>
+            <p id="nextMsg" role="status"></p>
+          </details>
+          <button id="nextNow" class="text" type="button" hidden>Sing now</button>
+        </div>
       </div>
       <div id="more" hidden><h2 id="moreTitle"></h2><ul id="moreSongs" class="songs"></ul></div>
     </section>

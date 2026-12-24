@@ -4,7 +4,7 @@
 import { $, el, median, now, say, state, toast, until } from './base.js?v=11';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
-const YT_ERRORS = {
+export const YT_ERRORS = {
   2: "That link doesn't look right.",
   5: "YouTube couldn't play this video here.",
   100: 'This video was removed or is private.',
@@ -15,6 +15,8 @@ const YT_ERRORS = {
 
 let songEnded = () => {};
 export const onSongEnd = (fn) => (songEnded = fn);
+let songFailed = () => {}; // YouTube says the open video can't play
+export const onSongError = (fn) => (songFailed = fn);
 
 let api, making, yt, ytError;
 const giveUp = (no) =>
@@ -44,6 +46,7 @@ const makePlayer = () =>
         onError: (e) => {
           ytError = YT_ERRORS[e.data] || `YouTube reported a problem (${e.data}).`;
           say(ytError, true);
+          songFailed(ytError);
         },
         onPlaybackRateChange: (e) => {
           if (e.data === 1) return;
