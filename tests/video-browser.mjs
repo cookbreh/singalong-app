@@ -85,7 +85,7 @@ const film = (page) =>
     const f = document.getElementById('film');
     const take = state.take;
     const { pictureAt } = await import('./video.js?v=13');
-    const due = take?.video ? pictureAt(take.video.parts, clock.time() - (take.fx?.shift || 0) / 1000).at : null;
+    const due = take?.video ? pictureAt(take.video.parts, clock.time() - take.start - (take.fx?.shift || 0) / 1000).at : null;
     const shown = getComputedStyle(f).display !== 'none';
     return {
       hidden: f.hidden,
@@ -116,7 +116,7 @@ const watch = (page, seconds) =>
     const off = [];
     let on = true;
     const step = (_, picture) => {
-      const due = clock.at(picture.expectedDisplayTime / 1000) - (state.take.fx?.shift || 0) / 1000;
+      const due = clock.at(picture.expectedDisplayTime / 1000) - state.take.start - (state.take.fx?.shift || 0) / 1000;
       if (clock.running) off.push(picture.mediaTime - pictureAt(state.take.video.parts, due).at);
       if (on) f.requestVideoFrameCallback(step);
     };
@@ -136,7 +136,7 @@ const soundBeside = (page) =>
     const voice = await loadSound(take.id);
     const sr = take.sr;
     const sound = (await new OfflineAudioContext(1, 1, sr).decodeAudioData(await (await loadVideo(take)).arrayBuffer())).getChannelData(0);
-    const between = Math.round((take.video.parts[0].ahead - take.start) * sr); // sound[i] belongs to voice[i + between]
+    const between = Math.round(take.video.parts[0].ahead * sr); // sound[i] belongs to voice[i + between]
     let best = 0;
     let top = 0;
     for (let late = -0.2 * sr; late <= 0.2 * sr; late += 8) {
@@ -188,7 +188,7 @@ try {
     /^video\/(mp4|webm)/.test(take.video.type) && take.video.size === file.size && file.size > 0,
     take.video,
   );
-  check('and where it begins in the song', take.video.parts.length === 1 && Math.abs(take.video.parts[0].ahead - take.start) < 1.5, [
+  check('and where it begins in the song', take.video.parts.length === 1 && Math.abs(take.video.parts[0].ahead) < 1.5, [
     take.video.parts,
     take.start,
   ]);
@@ -224,8 +224,8 @@ try {
   const there = await comes(page, () => {
     const { clock, state, pictureAt } = window.app;
     const f = document.getElementById('film');
-    const due = pictureAt(state.take.video.parts, clock.time() - (state.take.fx?.shift || 0) / 1000).at;
-    const middle = state.take.start + state.take.length / 2 - state.take.video.parts[0].ahead;
+    const due = pictureAt(state.take.video.parts, clock.time() - state.take.start - (state.take.fx?.shift || 0) / 1000).at;
+    const middle = state.take.length / 2 - state.take.video.parts[0].ahead;
     return Math.abs(due - middle) < 0.05 && !f.seeking && Math.abs(f.currentTime - due) <= 0.04;
   });
   check('pulling the position shows the picture of that moment', there, await film(page));
@@ -276,7 +276,7 @@ try {
   const [first, second, third] = parts;
   check('the video has a part for each stretch that was sung', parts.length === 3, parts);
   check('the ad is only in the film', Math.abs(first.ahead - second.ahead - 2) < 0.3, parts);
-  check('the jump is only in the song', third.ahead - second.ahead > 13 && Math.abs(third.from - 20) < 0.3, parts);
+  check('the jump is only in the song', third.ahead - second.ahead > 13 && Math.abs(third.from - second.to - 14) < 0.5, parts);
   await page.click('#del');
 
   /* ---------- A new start clears unused song files away, not videos ---------- */

@@ -128,8 +128,9 @@ export function endVideo() {
 /* ---------- Keeping ---------- */
 // Saves the video next to the recording, and notes it in the details as take.video = { type, size, parts }.
 // The voice is cut into pieces where the song stopped or jumped (recorder.js), but the video goes on. So each part says:
-// from this second of the song to that one, the second of the video is `ahead` less. If anything fails, the voice stays as it is.
-export const placeVideo = (pieces, began) => pieces.map(({ from, to, heard }) => ({ from, to, ahead: from - (heard - began) }));
+// from this second of the recording to that one, the second of the video is `ahead` less. If anything fails, the voice stays as it is.
+export const placeVideo = (pieces, began, start) =>
+  pieces.map(({ from, to, heard }) => ({ from: from - start, to: to - start, ahead: from - start - (heard - began) }));
 export const loadVideo = async ({ id }) => unsaved.get('video:' + id) ?? loadFile('video:' + id);
 export async function keepVideo(take, pieces, film) {
   if (!film) return;
@@ -137,7 +138,7 @@ export async function keepVideo(take, pieces, film) {
   try {
     const { blob, began } = await film;
     if (!blob.size) return void (take.length > 2 && toast(WORDS.broke));
-    take.video = { type: blob.type, size: blob.size, parts: placeVideo(pieces, began) };
+    take.video = { type: blob.type, size: blob.size, parts: placeVideo(pieces, began, take.start) };
     unsaved.set(key, blob);
     await saveFile(key, blob);
     unsaved.delete(key);
@@ -150,7 +151,7 @@ export async function keepVideo(take, pieces, film) {
 }
 
 /* ---------- In step with the song ---------- */
-// Which second of the video belongs to this second of the song. What was sung twice counts as in the voice: the later one wins.
+// Which second of the video belongs to this second of the recording. What was sung twice counts as in the voice: the later one wins.
 // Where nothing was sung, before the start, after the end or in a jump, there is no part: then the nearest picture stands still.
 export function pictureAt(parts, time) {
   const part = parts.findLast(({ from, to }) => time >= from && time <= to);
@@ -190,7 +191,7 @@ function followSong() {
   if (!take || !film.readyState || film.seeking) return;
   // A file from the recorder doesn't know its length until the browser has looked for its end once
   if (film.duration === Infinity) return void (film.currentTime = 1e9);
-  const { at: due, moves } = pictureAt(take.video.parts, clock.time() - (take.fx?.shift || 0) / 1000);
+  const { at: due, moves } = pictureAt(take.video.parts, clock.time() - take.start - (take.fx?.shift || 0) / 1000);
   const end = film.duration - 0.1;
   if (!clock.running || !moves || due < -0.05 || due > end) {
     // Standing still, the picture of that moment shows: so the room on the page never goes dark

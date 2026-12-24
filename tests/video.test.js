@@ -81,6 +81,7 @@ const parts = placeVideo(
     { from: 5, to: 8, heard: 132 },
   ],
   100,
+  0,
 );
 const near = ({ at, moves }, second, still) => {
   assert.ok(Math.abs(at - second) < 1e-9, `${at} is not ${second}`);
@@ -92,6 +93,11 @@ test('the picture fits before and after an ad and a jump', () => {
   near(pictureAt(parts, 9), 10);
   near(pictureAt(parts, 12), 19);
   near(pictureAt(parts, 31), 23);
+});
+
+test('a recording that is moved takes its picture along', () => {
+  const [part] = placeVideo([{ from: 7, to: 9, heard: 101 }], 100, 7);
+  assert.deepEqual(part, { from: 0, to: 2, ahead: -1 });
 });
 
 test('of what was sung twice, the later one shows', () => near(pictureAt(parts, 6), 33));
