@@ -63,7 +63,7 @@ Film yourself
   and press "Allow the camera" there. Lean the phone on something at eye
   level. It films whenever you record, for as many songs as you like, and the
   computer records your voice. Both devices need the same Wi-Fi.
-  With a camera on the computer, press "Use a phone instead" for the same.
+  With a camera on the computer, press "Use a phone" for the same.
 
 From YouTube to Singalong with one click
   Press "From YouTube with one click" at the top. Pull the red button "Sing

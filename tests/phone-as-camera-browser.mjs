@@ -136,7 +136,7 @@ function phoneCamera() {
     if (window.refuse) throw new DOMException('refused', window.refuse);
     if (wanted.audio) throw new DOMException('refused', 'NotAllowedError');
     const upright = innerHeight > innerWidth;
-    const canvas = Object.assign(document.createElement('canvas'), { width: upright ? 360 : 640, height: upright ? 640 : 360 });
+    const canvas = Object.assign(document.createElement('canvas'), { width: upright ? 180 : 320, height: upright ? 320 : 180 });
     const g = canvas.getContext('2d');
     // Not canvas.captureStream: that hands out a picture of its own when a recorder begins, which no camera does
     const track = new MediaStreamTrackGenerator({ kind: 'video' });
@@ -321,7 +321,7 @@ const stillShows = (page) =>
 async function pair(pcScripts = [], phoneScripts = []) {
   const pc = await openComputer({}, ...pcScripts);
   await pc.click(tick);
-  await comes(pc, () => document.querySelector('#camCode svg'));
+  await comes(pc, () => document.querySelector('#cameraCode svg'));
   const phone = await openPhone(await codeOf(pc), ...phoneScripts);
   await phone.tap('#lensOn');
   if (!((await lensOpen(phone)) && (await stillShows(pc)))) check('they find each other', false, [await status(pc), await tells(phone)]);
@@ -378,7 +378,7 @@ async function twoSongs() {
   await pc.click(tick);
   check(
     'without a camera, "With video" shows the code at once',
-    await comes(pc, () => camDlg.open && document.querySelector('#camCode svg')),
+    await comes(pc, () => camDlg.open && document.querySelector('#cameraCode svg')),
   );
   check('and no error', !(await pc.locator('.warn:visible').count()) && (await pc.isHidden('#toast')), await status(pc));
   const phone = await openPhone(await codeOf(pc));
@@ -481,9 +481,9 @@ async function ownCamera() {
   await comes(pc, () => camView.videoWidth > 0);
   await pc.uncheck('#cam');
   await pc.check('#cam');
-  check('its line offers a phone instead', await says(pc, 'Use a phone instead'), await status(pc));
-  await pc.click('#controls button:text("Use a phone instead")');
-  check('which shows the code', await comes(pc, () => camDlg.open && document.querySelector('#camCode svg')));
+  check('its line offers a phone instead', await says(pc, 'Use a phone'), await status(pc));
+  await pc.click('#controls button:text("Use a phone")');
+  check('which shows the code', await comes(pc, () => camDlg.open && document.querySelector('#cameraCode svg')));
   const phone = await openPhone(await codeOf(pc));
   await phone.tap('#lensOn');
   check('then the phone films, and the own camera is closed', (await stillShows(pc)) && (await pc.isHidden('#camView')), await status(pc));

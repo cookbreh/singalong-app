@@ -8,7 +8,7 @@ import { loadFile, loadSound, loadTakes, saveDetails, saveFile, unsaved } from '
 export const WORDS = {
   on: 'Put on headphones. The video has no music.',
   blocked: 'The camera is blocked. Press the icon next to the web address, allow the camera, and try again.',
-  none: 'No camera found on this computer. Tick "With video" on the phone.',
+  none: 'No camera found. In a duet, the phone can film: tick "With video" there.',
   nonePhone: 'No camera found on this phone.',
   busy: 'Another program is using the camera. Close it and try again.',
   cannot: "This browser can't record video, so only your voice is recorded.",
@@ -60,7 +60,7 @@ export const whyNot = (e, phone) =>
 const onPhone = () => document.body.classList.contains('phone'); // it joined a duet
 // A computer can let a phone film instead (camera.js). In a duet the phone has its own switch, and what has only a touchscreen has a camera
 const alone = () => !document.body.classList.contains('duet') && !onPhone() && !matchMedia('(hover:none)').matches;
-const instead = () => (alone() ? { textContent: 'Use a phone instead', onclick: usePhone } : undefined);
+const instead = () => (alone() ? { textContent: 'Use a phone', onclick: usePhone } : undefined);
 let cam = null; // the camera's stream
 let opening = false;
 

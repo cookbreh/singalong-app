@@ -104,19 +104,21 @@ export function checkVersion(phones) {
   if (phones && phones !== version)
     toast('The phone has another version of Singalong. If something fails, get the new version on this computer.');
 }
-function showCode(secret) {
+// kind: 'duet', or 'camera' for a phone that only films (camera.js)
+export function showCode(kind, secret) {
   try {
-    sessionStorage.setItem('duet', secret); // so the phone stays connected if this page is loaded again
+    sessionStorage.setItem(kind, secret); // so the phone stays connected if this page is loaded again
   } catch {
     /* this browser keeps nothing: then the code must be scanned again */
   }
   const page = location.protocol === 'https:' ? location.origin + location.pathname : WEBSITE;
-  $('duetCode').replaceChildren(qrCode(page + '#duet=' + secret));
+  $(kind + 'Code').replaceChildren(qrCode(`${page}#${kind}=${secret}`));
 }
 async function openDuet(secret) {
-  showCode(secret);
+  const newCode = (code) => showCode('duet', code);
+  newCode(secret);
   link = await openLink(secret, 'pc', {
-    onSecret: showCode,
+    onSecret: newCode,
     onState(linked) {
       sentSong = null;
       document.body.classList.toggle('duet', linked);

@@ -248,9 +248,12 @@ function soundPiece(id, number, at, frame, packets) {
 /* ---------- The file ---------- */
 // film: the phone's MP4. parts: from take.video. Gives an MP4 with both. Its time is the film's; if the voice lasts longer, it goes on
 export async function join(film, parts, { pcm, sr }) {
-  const { ftyp, moov, id: filmId, pieces } = takeApart(new Uint8Array(await film.arrayBuffer()));
+  const { ftyp, moov, id: filmId, pieces: all } = takeApart(new Uint8Array(await film.arrayBuffer()));
   const { config, frame } = await soundKind(sr);
   const { packets, description } = await encode(config, await lay(parts, { pcm, sr }, config.sampleRate, await delayOf(config, frame)));
+  // A phone that could not hear "Stop" filmed on: pictures from after the last sung line are left out
+  const over = Math.max(...parts.map(({ to, ahead }) => to - ahead));
+  const pieces = all.filter((_, i) => !i || all[i - 1].end < over);
   const seconds = Math.max(pieces.at(-1).end, (packets.length * frame) / config.sampleRate);
 
   const list = boxes(moov);

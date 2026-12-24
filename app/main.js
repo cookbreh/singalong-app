@@ -13,7 +13,7 @@ import { copyHere, onShare } from './share.js?v=21';
 import { linkedSongs } from './playlist.js?v=21';
 import { isBy, linkedVideo } from './titles.js?v=21';
 import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=21';
-import { fetching, filmFor, keepFilm, usePhone } from './camera.js?v=21';
+import { fetching, filmFor, keepFilm, showLine, usePhone } from './camera.js?v=21';
 import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=21';
 
 /* ---------- The three steps ---------- */
@@ -27,6 +27,7 @@ function show(view, singWith) {
   document.body.classList.toggle('big', big && view === 'sing');
   if (state.song) chooseSource();
   say(view === 'sing' && state.song ? readyText() : '');
+  showLine(); // of a phone that is the camera
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
   if (view === 'sing') {
@@ -91,6 +92,7 @@ async function openSong(song, file, failed) {
   $('resume').hidden = true;
   updateButtons();
   say(readyText());
+  showLine();
   loadLyrics(song);
   $('more').hidden = song.kind !== 'yt';
   return true;
@@ -435,6 +437,7 @@ function singAgain(singWith) {
   state.source.seek(from);
   state.source.pause(); // a jump starts a YouTube video that has not played yet
   say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
+  showLine();
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));
 $('addVoice').onclick = () => singAgain(state.take);

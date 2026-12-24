@@ -3,10 +3,9 @@
 import { $, el, now, say, setText, state, toast } from './base.js?v=21';
 import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=21';
 import { stayAwake } from './recorder.js?v=21';
-import { cameraSays, checkVersion, hasPhone, noConnection, version, WEBSITE } from './duet.js?v=21';
+import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=21';
 import { canFilmAlone, checkedVideo, filmAlone, picture, placeVideo, saveVideo, whyNot, WORDS } from './video.js?v=21';
 import { newSecret, openLink } from './link.js?v=21';
-import { qrCode } from './qr.js?v=21';
 
 let link = null;
 let linked = false;
@@ -25,21 +24,15 @@ let secret;
 let shut = false; // "With video" was unticked: then a phone that comes back leaves its camera closed
 let gone = false; // the phone didn't come back in time
 let refused = false; // it is there, but its camera isn't
+let leaving = false; // it was disconnected while it was away, and has to hear it when it is back
 let goneSoon, told;
 
-function showCode(newOne) {
-  secret = newOne;
-  try {
-    sessionStorage.setItem('camera', secret); // so the phone stays connected if this page is loaded again
-  } catch {
-    /* this browser keeps nothing: then the code must be scanned again */
-  }
-  const page = location.protocol === 'https:' ? location.origin + location.pathname : WEBSITE;
-  $('camCode').replaceChildren(qrCode(page + '#camera=' + secret));
-}
+const newCode = (code) => showCode('camera', (secret = code));
 // "With video" was ticked, and there is no camera here. Or someone wants the phone's
 export function usePhone() {
-  if (secret) showCode(secret);
+  state.source?.pause(); // the window lies over the song's video
+  leaving = false;
+  if (secret) newCode(secret);
   else connect(newSecret());
   if ($('camView').hidden) document.body.classList.add('camera'); // or else this computer's camera stays until the phone is there
   $('cam').checked = true;
@@ -55,13 +48,14 @@ $('camDlg').onclose = () => {
 };
 function forget() {
   clearTimeout(goneSoon);
-  shut = gone = refused = false;
+  shut = gone = refused = linked = false;
   document.body.classList.remove('camera');
   $('cam').checked = false;
   $('camStill').hidden = true;
 }
 function end() {
   if (fetching()) return toast("The phone's video is still coming. Try again in a moment.");
+  leaving = !linked;
   link.say({ over: true });
   sessionStorage.removeItem('camera');
   forget();
@@ -78,9 +72,10 @@ $('cam').addEventListener('change', () =>
     else showLine();
   }),
 );
-function showLine() {
+// Also when Sing opens (main.js)
+export function showLine() {
   if (state.recording || state.view !== 'sing' || !state.song || !inUse()) return;
-  const button = { textContent: 'Disconnect the phone', onclick: end };
+  const button = { textContent: 'Disconnect', onclick: end };
   if (gone) ticked() && say('The phone is gone.', true, { textContent: 'Show the code', onclick: usePhone });
   else if (!ticked()) say("The phone's camera is closed.", false, button);
   else if (refused) say("The phone's camera is off. Look at the phone.", true, button);
@@ -90,15 +85,24 @@ function showLine() {
 const changes = () => [clock.epoch, clock.running, state.id, ticked()].join();
 function tell(asked) {
   told = changes();
-  if (state.id && ticked() && !films.has(state.id)) {
+  const film = inUse() && ticked();
+  if (film && state.id && !films.has(state.id)) {
     for (const [round, { take }] of films) if (!take) films.delete(round); // nothing was recorded there
     films.set(state.id, { parts: [] });
   }
-  link?.say({ ...songNow(asked), round: state.id, film: ticked() });
+  // A phone that was opened again doesn't film the same song a second time
+  link?.say({ ...songNow(asked), round: film && !films.get(state.id)?.last ? state.id : null, film });
 }
 $('camStill').onload = ({ target }) => target.classList.toggle('tall', target.naturalHeight > target.naturalWidth);
+// A phone that comes while a song is recorded takes over afterwards
+function arrive() {
+  if (state.recording && !inUse()) return;
+  document.body.classList.add('camera');
+  $('cam').checked = !shut;
+  showLine();
+}
 setInterval(() => {
-  if (!inUse()) return;
+  if (!inUse()) return linked && arrive();
   if (changes() !== told) tell();
   if (!hasPhone() || state.recording || fetching()) return;
   end();
@@ -106,17 +110,16 @@ setInterval(() => {
 }, 50);
 
 async function connect(first) {
-  showCode(first);
+  newCode(first);
   link = await openLink(first, 'pc', {
-    onSecret: showCode,
+    onSecret: newCode,
     onState(isLinked) {
       linked = isLinked;
       clearTimeout(goneSoon);
+      if (linked && leaving) return end();
       if (linked) {
         gone = refused = false;
-        document.body.classList.add('camera');
-        $('cam').checked = !shut;
-        return showLine();
+        return arrive();
       }
       $('camStill').hidden = true;
       goneSoon = setTimeout(phoneGone, 5000); // often it is back at once
@@ -135,15 +138,15 @@ async function connect(first) {
         // What it neither films nor sends any more won't come
         for (const [round, film] of films) {
           if (film.last || news.sending.includes(round) || !(film.take || film.parts.length)) continue;
-          film.last = true;
-          if (film.take) keep(film, 'The phone stopped filming');
+          Object.assign(film, { last: true, why: 'The phone stopped filming' });
+          if (film.take) keep(film);
           else toast(CAMERA_STOPPED);
         }
       }
       if (typeof news.still === 'string' && news.still.length < 60000 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(news.still)) {
         $('camStill').src = news.still;
         $('camStill').classList.toggle('mirror', !!news.front);
-        $('camStill').hidden = !ticked();
+        $('camStill').hidden = !inUse() || !ticked();
       }
     },
     // The pieces come in their order. After a break, one may come twice
@@ -168,7 +171,7 @@ function phoneGone() {
   showLine();
 }
 // Saves what is here. why: nothing more comes, or not soon. If the phone does come back with the rest, that is saved too
-function keep(film, why) {
+function keep(film, why = film.why) {
   const { take, pieces, parts, type, began } = film;
   film.kept = true;
   if (film.last) films.delete(take.id);

@@ -146,7 +146,7 @@ body:not([data-view=song],.big,.recording) #deck:has(#more[open],.lister) #scree
 #camView{aspect-ratio:auto 16/9}
 #camView,.mirror{transform:scaleX(-1)}
 .big :is(#camView,#camStill,#extras .check){display:none}
-@media(min-height:700px){#camStill.tall{height:92px}} /* an upright one would be too narrow to see anything */
+@media(min-height:850px){body:not(.mostly) #camStill.tall{height:92px}} /* an upright one is narrow: larger where there is room */
 #time{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums;line-height:1}
 #now{font-size:52px;font-weight:500;letter-spacing:-.02em}
 #len{color:var(--dim)}
@@ -244,8 +244,8 @@ dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:20px;justify-items:start}
 #setDlg small+h3{margin-top:20px} /* as far as the next part is from its message */
 #duetDlg .on,.duet #duetDlg .off{display:none}.duet #duetDlg .on{display:grid}
-#duetCode,#camCode,#shareCode{width:100%;aspect-ratio:1}
-#duetCode svg,#camCode svg,#shareCode svg{display:block;shape-rendering:crispEdges}
+#duetCode,#cameraCode,#shareCode{width:100%;aspect-ratio:1}
+#duetCode svg,#cameraCode svg,#shareCode svg{display:block;shape-rendering:crispEdges}
 /* What the button on YouTube looks like */
 #ytbPic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-block:1px solid var(--line);padding:16px 0 20px}
 #ytbPic b{flex:1 0 100%}
