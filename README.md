@@ -19,7 +19,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Offers three more songs after each song. The first one starts by itself if you don't press anything.
 - Records only your voice, in step with the song.
 - Adds a second voice, so two people can sing one song.
-- Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice.
+- Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
 - Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
 - Brings a song from YouTube into Singalong with one click: with the button "Sing this" in your bookmarks bar, or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.

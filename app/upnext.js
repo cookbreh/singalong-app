@@ -14,7 +14,8 @@ export const list = nextSongs(settings);
 // What the app offers while the list is empty. It is forgotten when the page closes
 let offered;
 const offers = nextSongs({ get: () => offered, set: (_, songs) => (offered = songs) });
-const coming = () => list.all()[0] || offers.all()[0];
+export const nextList = () => (list.all().length ? list : offers);
+const coming = () => nextList().all()[0];
 function tell(text) {
   setText($('nextMsg'), text);
   seen($('nextMsg'));
@@ -52,50 +53,62 @@ function remove(song) {
   tell('');
   $('nextLine').parentNode.focus(); // the button that had the focus is gone
 }
-function add(song) {
-  if (!list.add({ ...song, by: $('nextBy').value.trim() })) {
-    const songs = list.all();
-    if (songs.some((s) => s.key === song.key)) return tell('This song is already on the list.');
-    return tell(songs.length < MOST ? "This song couldn't be added." : 'The list is full.');
+function add(song, by) {
+  if (list.add({ ...song, by })) {
+    drawNext();
+    return { said: `Added: ${niceTitle(song.title)}.`, added: true };
   }
-  $('nextLink').value = $('nextBy').value = ''; // the song after this one is someone else's
-  $('nextFound').hidden = true;
-  drawNext();
-  tell(`Added: ${niceTitle(song.title)}.`);
+  const songs = list.all();
+  if (songs.some((s) => s.key === song.key)) return { said: 'This song is already on the list.' };
+  return { said: songs.length < MOST ? "This song couldn't be added." : 'The list is full.' };
+}
+
+// What somebody typed into the field, here or on the phone of a duet: the song of a link is added, other words are searched.
+// Answers { said, added, found }, see showAnswer. outdated: tells if something else was asked meanwhile.
+// place: where YouTube's player may be seen for a second, see playlist.js
+export async function askFor(text, by, outdated, place) {
+  if (!isLink(text)) {
+    if (!hasKey()) return { said: 'Paste the link of a YouTube video.' };
+    const found = await findVideos(text).catch((e) => e);
+    if (found instanceof Error) return { said: found.message };
+    return { said: found.length ? '' : 'YouTube found nothing. Try other words.', found: found.slice(0, 5) };
+  }
+  if (!linkedVideo(text) && !linkedList(text))
+    return { said: 'That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.' };
+  try {
+    const { songs, refused } = await linkedSongs(text, place);
+    if (outdated()) return {};
+    return linkedVideo(text) ? add(songs[0], by) : { said: addAll(songs, refused), added: true };
+  } catch (e) {
+    return { said: e.message === OWNER_BLOCKS ? OWNER_BLOCKS + ' Try another upload.' : e.message };
+  }
+}
+// said: a message, added: a song is on the list now, found: songs to choose from, pick: what a click on one does
+export function showAnswer({ said, added, found = [] }, pick) {
+  if (added) $('nextLink').value = '';
+  const row = (song) => el('li', {}, el('button', { type: 'button', onclick: () => pick(song) }, ...card(song)));
+  $('nextFound').replaceChildren(...found.map(row));
+  $('nextFound').hidden = !found.length;
+  tell(said);
+  if (found.length) seen($('nextFound'));
 }
 
 let asked = 0;
 $('nextForm').onsubmit = async (e) => {
   e.preventDefault();
   const turn = ++asked;
+  const outdated = () => turn !== asked;
   const text = $('nextLink').value.trim();
+  const by = () => $('nextBy').value.trim();
+  const show = (answer) => {
+    if (answer.added) $('nextBy').value = ''; // the song after this one is someone else's
+    showAnswer(answer, (song) => show(add(song, by())));
+  };
   $('nextFound').hidden = true;
   if (!text) return $('nextLink').focus();
-  if (!isLink(text)) {
-    if (!hasKey()) return tell('Paste the link of a YouTube video.');
-    tell('Searching…');
-    const songs = await findVideos(text).catch((e) => (tell(e.message), null));
-    if (turn !== asked || !songs) return;
-    tell(songs.length ? '' : 'YouTube found nothing. Try other words.');
-    const row = ({ image, ...song }) =>
-      el('li', {}, el('button', { type: 'button', onclick: () => add(song) }, ...card({ image, ...song })));
-    $('nextFound').replaceChildren(...songs.slice(0, 5).map(row));
-    $('nextFound').hidden = !songs.length;
-    seen($('nextFound'));
-    return;
-  }
-  if (!linkedVideo(text) && !linkedList(text))
-    return tell('That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.');
-  tell('Loading…');
-  try {
-    const { songs, refused } = await linkedSongs(text, $('nextForm'));
-    if (turn !== asked) return;
-    if (linkedVideo(text)) return add(songs[0]);
-    $('nextLink').value = '';
-    tell(addAll(songs, refused));
-  } catch (e) {
-    if (turn === asked) tell(e.message === OWNER_BLOCKS ? OWNER_BLOCKS + ' Try another upload.' : e.message);
-  }
+  tell(isLink(text) ? 'Loading…' : 'Searching…');
+  const answer = await askFor(text, by(), outdated, $('nextForm'));
+  if (!outdated()) show(answer);
 };
 $('nextLine').closest('details').ontoggle = (e) => {
   drawNext(); // the key for the search may be new
@@ -149,9 +162,9 @@ async function singNext() {
   if (busy || state.recording) return;
   busy = true;
   setText($('nextMsg'), '');
-  await playNext(list.all().length ? list : offers, plays, (song) =>
-    toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`),
-  ).finally(() => (busy = false));
+  await playNext(nextList(), plays, (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`)).finally(
+    () => (busy = false),
+  );
   drawNext();
 }
 $('nextNow').onclick = $('nextStart').onclick = singNext;
