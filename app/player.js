@@ -2,7 +2,7 @@
 // Also keeps the song clock that lyrics, recording and playback follow.
 import { $, el, median, now, say, state, toast, until } from './base.js';
 
-const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself. Try another upload of the song.";
+export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 const YT_ERRORS = {
   2: "That link doesn't look right.",
   5: "YouTube couldn't play this video here.",

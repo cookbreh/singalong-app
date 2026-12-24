@@ -1,11 +1,11 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js';
 import { deleteFile, deleteTake, loadFile, loadTakes, saveDetails, saveFile, saveTake } from './storage.js';
-import { clock, onSongEnd, sources } from './player.js';
+import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js';
 import { beginRecording, endRecording, openMic, recordedSeconds } from './recorder.js';
 import { drawLyrics, focusLyrics, loadLyrics } from './lyrics.js';
 import { drawWave, musicVolume, newRecordingFx, openEdit, selectTake, stopVoice, syncVoice } from './edit.js';
-import { onPick, showMore } from './search.js';
+import { findOtherUpload, onPick, showMore } from './search.js';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -61,7 +61,7 @@ async function openSong(song, file) {
     state.source = null;
     setText($('songTitle'), '');
     show('song');
-    return say(e.message, true);
+    return e.message === OWNER_BLOCKS ? findOtherUpload(song) : say(e.message, true);
   }
   state.song = song;
   state.source.volume(musicVolume());
@@ -80,8 +80,7 @@ async function openLink(id) {
   const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
   const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page).catch(() => null);
   if (turn !== lastOpened) return;
-  if ([401, 403].includes(reply?.status))
-    return say("This video's owner only allows it on YouTube itself. Try another upload of the song.", true);
+  if ([401, 403].includes(reply?.status)) return findOtherUpload(song);
   if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Check the link.", true);
   if (reply?.ok) {
     const { title, author_name } = await reply.json();

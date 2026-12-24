@@ -1,14 +1,15 @@
 // The song field: a pasted link or, with a key in Settings, suggestions from YouTube while you type.
 // Uses YouTube's official search. Google gives every key 100 free searches a day,
 // so it waits until you pause typing and never asks the same thing twice.
-import { $, el, niceTitle, settings, state } from './base.js';
-import { isSameSong, singer } from './lyrics.js';
+import { $, el, niceTitle, say, settings, state } from './base.js';
+import { guessSong, isSameSong, singer } from './lyrics.js';
+import { OWNER_BLOCKS } from './player.js';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
 const PAUSE = 500; // ms
 const website = location.origin + '/*'; // how Google wants the app's address written
 const answers = new Map();
-let timer, request, picked;
+let timer, request, picked, blocked;
 
 const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
 const hasKey = () => !!settings.get('ytKey');
@@ -103,7 +104,13 @@ async function search(text) {
     const songs = await findVideos(text, mine);
     if (!mine.signal.aborted) suggest(songs);
   } catch (e) {
-    if (!mine.signal.aborted) open(note(e.message, button('Settings', openSettings)));
+    if (!mine.signal.aborted)
+      open(
+        note(
+          e.message,
+          button('Settings', () => openSettings()),
+        ),
+      );
   }
 }
 
@@ -138,6 +145,27 @@ $('loadForm').onsubmit = (e) => {
   picked.link(id);
 };
 
+/* ---------- A video that only plays on YouTube itself ---------- */
+export async function findOtherUpload(song) {
+  if (!hasKey())
+    return say(OWNER_BLOCKS + ' Try another upload. With a free Google key, the app finds one for you.', true, {
+      textContent: 'Add your key',
+      onclick: () => openSettings(song),
+    });
+  say(OWNER_BLOCKS + ' Looking for another upload…', true);
+  request?.abort();
+  const mine = (request = new AbortController());
+  // YouTube tells the title of such a video only with a key. This doesn't use up a search.
+  const details = await ask('videos', { part: 'snippet', id: song.key }, settings.get('ytKey'), mine.signal).catch(() => null);
+  if (mine.signal.aborted) return;
+  const video = details?.items[0]?.snippet;
+  say(OWNER_BLOCKS + (video ? ' Choose another upload above.' : ' Try another upload of the song.'), true);
+  if (!video) return;
+  const { artist, track } = guessSong({ title: video.title, author: video.channelTitle });
+  $('link').value = `${artist} ${track}`.trim();
+  search($('link').value);
+}
+
 /* ---------- After a song: more from the same singer ---------- */
 export async function showMore() {
   const { song } = state;
@@ -161,7 +189,9 @@ function drawSearch() {
   $('ytKey').value = settings.get('ytKey', '');
   $('keyMsg').textContent = on ? 'Search is on.' : 'Search is off. You can always paste links.';
 }
-function openSettings() {
+// song: the blocked video that the key is needed for
+function openSettings(song) {
+  blocked = song;
   drawSearch();
   $('setDlg').showModal();
 }
@@ -173,12 +203,15 @@ $('keyForm').onsubmit = async (e) => {
     if (key) await ask('videos', { part: 'id', id: 'M7lc1UVf-VE' }, key); // doesn't use up a search
     settings.set('ytKey', key);
     drawSearch();
+    if (!key || !blocked) return;
+    $('setDlg').close();
+    findOtherUpload(blocked);
   } catch (err) {
     $('keyMsg').textContent = err.message;
   }
 };
 $('setDlg').onclose = () => $('link').focus();
-$('setBtn').onclick = $('turnOn').onclick = openSettings;
+$('setBtn').onclick = $('turnOn').onclick = () => openSettings();
 $('keyHelp').onclick = () => $('keyDlg').showModal();
 $('keyDlg').onclose = () => $('ytKey').focus();
 $('website').textContent = website;

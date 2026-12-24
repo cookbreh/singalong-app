@@ -56,9 +56,10 @@ export const settings = {
   },
 };
 
-export function say(text, warn = false) {
+export function say(text, warn = false, button) {
   for (const e of document.querySelectorAll('[data-status]')) {
     setText(e, text);
+    if (button) e.append(' ', el('button', { type: 'button', className: 'text', ...button }));
     e.classList.toggle('warn', warn);
   }
 }

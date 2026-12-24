@@ -11,6 +11,8 @@ Sing
   1. Song: paste a YouTube link. To search songs by name instead, open
      "Settings" and add a free key from Google. The steps are shown there.
      With the key you also see more from the same singer after a song.
+     Some videos only play on YouTube itself. Then use another upload of
+     the song. With the key, the app looks for one by itself.
   2. Sing: put on headphones (with a cable is best), press "Record",
      allow the microphone, and sing. Press "Stop" when you are done.
   3. Edit: opens by itself. Press "Listen" and change your voice.
