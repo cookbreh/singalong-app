@@ -39,3 +39,7 @@ Singalong is not made or supported by YouTube, Google or LRCLIB.
 Plain JavaScript, HTML and CSS, with no framework and no build step. The code is in [`app`](app). READ-ME.txt lists what each file does.
 
 Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New).
+
+## Licence
+
+[MIT](LICENSE): you may use, change and share the code for free, as long as you keep the licence text with it. Songs, videos and lyrics belong to their owners and are not part of this licence.
