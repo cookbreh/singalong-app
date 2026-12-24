@@ -138,6 +138,7 @@ $('songFile').onchange = () => {
 let askingForMic = false;
 async function record() {
   if (askingForMic) return;
+  lastOpened++; // a pasted link that still loads must not replace the song now
   stayAwake();
   const { song, source } = state;
   askingForMic = true;
