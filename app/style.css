@@ -77,6 +77,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 .songs :is(li:hover,[aria-selected=true]) b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 #suggest [aria-selected=true]{box-shadow:inset 0 -2px var(--ink)}
 #more .songs{--w:80px;margin-top:8px}
+:is(.big,[data-view=edit]) #more:not(:has(.lister)){display:none} /* only "Next: …" */
 .lister{width:356px;max-width:100%;height:200px;margin-top:12px;background:var(--sumi)} /* YouTube wants its player visible, and not smaller */
 .recording :is(#more,#next){display:none}
 /* The songs to sing next: one line, and the list behind it */
@@ -296,7 +297,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 .phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden}
-.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#more:not(:has(.lister)),#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
+.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
 .big #page{max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-bottom:0}

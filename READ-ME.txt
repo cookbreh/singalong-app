@@ -10,13 +10,14 @@ Start it
 Sing
   1. Song: paste a YouTube link. To search songs by name instead, open
      "Settings" and add a free key from Google. The steps are shown there.
-     With the key you also see more from the same singer after a song.
      The link of a public or unlisted YouTube playlist works too: its first
      song opens, and the others come next (200 songs at most).
      Some videos only play on YouTube itself. Then use another upload of
      the song. With the key, the app looks for one by itself.
   2. Sing: put on headphones (with a cable is best), press "Record",
      allow the microphone, and sing. Press "Stop" when you are done.
+     After a song you see three more. If you didn't record and press nothing,
+     the first one starts after 15 seconds.
   3. Edit: opens by itself. Press "Listen" and change your voice. "More" has
      the volume of the music and all the effects.
 
@@ -75,7 +76,8 @@ Good to know
   With your own song file you can also download the finished mix.
   Recordings stay on this computer, in the browser you used. Only in a duet,
   the phone sends its recording to the computer, directly and encrypted.
-  Lyrics come from lrclib.net. The song's name is sent there to find them.
+  Lyrics come from lrclib.net. The song's name is sent there to find them,
+  and after a song also the names of some similar ones.
   What you type in the song field is sent to YouTube to find songs.
   The free key allows 100 new searches a day. A pasted link always works.
 
@@ -88,6 +90,7 @@ The app itself is in the folder "app". Each file has one job:
   recorder-worklet.js  passes on the sound of the microphone
   titles.js    picks the right lyrics     listener.js  finds missing line times
   playlist.js  finds the songs behind a pasted link
+  more.js      finds more songs to sing after a song
   listener-worker.js  does it in the background
   model.js     keeps the speech model     mel.js      prepares the sound for it
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)
