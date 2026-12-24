@@ -238,7 +238,7 @@ onPhoneVoice(async (result, { round, song }) => {
   if (takes.includes(take)) saveDetails(take);
   if (state.take !== mine || state.view !== 'edit') return toast("The phone's voice is here. Find it under Recordings.");
   listChanged();
-  say('Both voices play together. Volume and timing change one voice, the rest changes both.');
+  say('Both voices play together. Volume and timing change one voice.');
 });
 onSongEnd(async () => {
   if (state.recording) return stopRecording();

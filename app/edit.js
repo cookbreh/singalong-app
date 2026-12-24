@@ -1,52 +1,36 @@
-// The Edit step: plays your voice, alone or on top of the song, changes it and saves it as a file.
+// The Edit step: plays your voice, alone or on top of the song, and saves it as a file.
 import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=15';
 import { clock, sources } from './player.js?v=15';
 import { loadSound, saveDetails } from './storage.js?v=15';
-import {
-  FX_DELAY,
-  NO_FX,
-  PRESETS,
-  applyPreset,
-  audioContext,
-  changedVoice,
-  effectChain,
-  needsCalculating,
-  toBuffer,
-} from './sound.js?v=15';
+import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=15';
 
-let fx = { ...NO_FX, ...settings.get('fx', {}) };
+// What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
+// may hold more, from the voices that are gone: that is left out, so they play as sung
+const NO_FX = { vol: 100, shift: 0 };
+const own = (kept) => ({ vol: kept?.vol ?? NO_FX.vol, shift: kept?.shift ?? NO_FX.shift });
+let fx = own(settings.get('fx'));
 const MUSIC = 70; // how loud the song is where no slider changes it
 let music = settings.get('music', MUSIC);
 let withSong = settings.get('withSong', false); // Listen plays the song too
 export const songPlaysAlong = () => withSong;
-export const newRecordingFx = () => applyPreset('Natural', { ...NO_FX, ...settings.get('fx', {}) });
-// Sung in one room, both recordings hold both voices. An effect on only one of them would double that voice, so they share all effects.
-export const sameRoom = () => state.voices.some((t) => t.sameRoom);
-function fxOf(take) {
-  if (take === state.take) return fx;
-  const own = { ...NO_FX, ...take.fx };
-  return sameRoom() ? { ...fx, vol: own.vol, shift: own.shift } : own;
-}
+export const newRecordingFx = () => own(settings.get('fx'));
+export const sameRoom = () => state.voices.some((t) => t.sameRoom); // sung in one room, with a phone
+const fxOf = (take) => (take === state.take ? fx : own(take.fx));
 const startOf = (take) => take.start + fxOf(take).shift / 1000; // where you hear it in the song
-function heard(take) {
-  const own = fxOf(take);
-  return $('bypass').checked ? { ...NO_FX, steady: 0, reverb: 0, vol: own.vol, shift: own.shift } : own;
-}
+const heard = (take) => ({ vol: fxOf(take).vol, plain: $('bypass').checked }); // "Hear original": without the little room
 
 /* ---------- Which recording ---------- */
-let sounds = []; // for each recording you hear: { take, pcm, playing } and the buffer to play, made after a recipe of pitch and tuning
+let sounds = []; // for each recording you hear: { take, pcm, buffer, playing }
 let fromStart = true; // the next Listen starts at the beginning of the recording
 export function selectTake(take, pcm = null) {
   stopVoice();
   Object.assign(state, { take, pcm });
-  lastRun++;
-  announced = false;
   if (!state.voices.includes(take)) {
     fromStart = true;
     seen = null;
   }
   if (!take) return void (sounds = []); // frees the memory
-  fx = { ...NO_FX, ...take.fx };
+  fx = own(take.fx);
   $('dlMix').hidden = take.song.kind !== 'file';
   $('dl').classList.toggle('solid', take.song.kind !== 'file');
   drawFx();
@@ -70,49 +54,17 @@ export async function openEdit() {
   if (sounds !== opened) return;
   sounds = opened.filter((s) => s.pcm);
   state.pcm = sounds.find((s) => s.take === take)?.pcm;
+  for (const s of sounds) s.buffer ||= toBuffer(s.pcm, s.take.sr);
   if (sounds.length < opened.length) say('The sound of this recording is missing on this computer.', true);
-  recalculate();
 }
 
 /* ---------- Your voice, exactly on top of the song ---------- */
-let lastRun = 0;
-let announced = false; // "Changing your voice…" is on the screen
-async function recalculate() {
-  const run = ++lastRun;
-  try {
-    for (const s of sounds) {
-      const settingsNow = heard(s.take);
-      const recipe = CALCULATED.map((name) => settingsNow[name]).join();
-      if (s.recipe === recipe) continue;
-      if (needsCalculating(settingsNow)) {
-        say('Changing your voice…');
-        announced = true;
-      }
-      const changed = await changedVoice(s.take, s.pcm, settingsNow);
-      if (run !== lastRun) return;
-      stop(s);
-      Object.assign(s, { recipe, buffer: toBuffer(changed, s.take.sr) });
-    }
-    if (announced) say('');
-    announced = false;
-  } catch (e) {
-    if (run !== lastRun) return;
-    say('That voice change failed: ' + e.message, true);
-    announced = false;
-  }
-}
-let recalcTimer;
-function recalculateSoon() {
-  clearTimeout(recalcTimer);
-  recalcTimer = setTimeout(recalculate, 200);
-}
-
 let ctx = null;
-const chains = []; // the effects of the first and the second voice
+const chains = []; // what the first and the second voice go through
 export async function wakeSound() {
   ctx = await audioContext(); // also wakes it up again if the browser paused it
   if (chains.length) return;
-  chains.push(effectChain(ctx, fx));
+  chains.push(voiceChain(ctx, { vol: fx.vol }));
   chains[0].output.connect(ctx.destination);
 }
 function stop(sound) {
@@ -145,7 +97,7 @@ function follow(sound, i) {
   if (!buffer || position < -1 || position > buffer.duration || !state.voices.includes(take)) return stop(sound);
   if (sound.playing?.start === start) return;
   stop(sound);
-  chains[i] ||= effectChain(ctx, heard(take), chains[0].output);
+  chains[i] ||= voiceChain(ctx, heard(take), chains[0].output);
   chains[i].set(heard(take), 0);
   const source = new AudioBufferSourceNode(ctx, { buffer });
   const fade = new GainNode(ctx, { gain: 0 });
@@ -210,31 +162,12 @@ async function listen() {
 }
 
 /* ---------- Sliders ---------- */
-const percent = (v) => (v ? v + '%' : 'off');
-const always = (v) => v + '%';
-const signed = (v, unit) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)} ${unit}` : 'normal');
-const decibel = (v) => signed(v, 'dB');
 // name, label, lowest, highest, step, how to show the value
-const MAIN = [
-  ['vol', 'Voice', 0, 200, 5, always],
+const SLIDERS = [
+  ['vol', 'Voice', 0, 200, 5, (v) => v + '%'],
   ['shift', 'Timing', -1500, 1500, 10, (v) => (v ? `${Math.abs(v)} ms ${v < 0 ? 'earlier' : 'later'}` : 'as sung')],
-]; // always on the screen
-const MORE = [
-  ['music', 'Music', 0, 100, 5, always],
-  ['reverb', 'Reverb', 0, 100, 5, percent],
-  ['pitch', 'Pitch', -12, 12, 1, (v) => signed(v, Math.abs(v) === 1 ? 'step' : 'steps')],
-  ['size', 'Voice size', -8, 8, 1, (v) => (v ? `${v > 0 ? 'smaller' : 'bigger'} ${Math.abs(v)}` : 'normal')],
-  ['bass', 'Bass', -12, 12, 1, decibel],
-  ['treble', 'Treble', -12, 12, 1, decibel],
-  ['echo', 'Echo', 0, 100, 5, percent],
-  ['echoTime', 'Echo gap', 80, 800, 20, (v) => v + ' ms'],
-  ['steady', 'Even volume', 0, 100, 5, percent],
-  ['double', 'Double voice', 0, 100, 5, percent],
-  ['radio', 'Radio', 0, 100, 5, percent],
-  ['robot', 'Robot', 0, 100, 5, percent],
-  ['tune', 'Auto-tune', 0, 100, 5, percent], // last, next to the choice of the key
+  ['music', 'Music', 0, 100, 5, (v) => v + '%'], // the song, not the voice. Last, because it is only there when it does something
 ];
-const CALCULATED = ['pitch', 'size', 'tune', 'robot', 'key', 'scale'];
 
 function setFx(name, value) {
   if (name === 'music') {
@@ -244,7 +177,6 @@ function setFx(name, value) {
   } else fx = { ...fx, [name]: value };
   if (name === 'shift' && !withSong) toast('To check the timing, turn on "With the song".');
   drawFx();
-  if (CALCULATED.includes(name)) recalculateSoon();
 }
 function saveFx() {
   if (!state.take.sameRoom) settings.set('fx', fx); // the phone's volume and timing aren't meant for the next recording here
@@ -275,7 +207,7 @@ const slider = ([name, label, min, max, step]) =>
     }),
   );
 function drawFx() {
-  for (const [name, , min, max, , text] of [...MAIN, ...MORE]) {
+  for (const [name, , min, max, , text] of SLIDERS) {
     const v = name === 'music' ? music : fx[name];
     const input = $('fx-' + name);
     const place = (x) => ((x - min) / (max - min)) * 100;
@@ -286,16 +218,8 @@ function drawFx() {
     input.style.setProperty('--b', Math.max(zero, place(v)) + '%');
     $('out-' + name).textContent = text(v);
   }
-  $('key').value = fx.key;
-  $('scale').value = fx.scale;
-  $('key').hidden = fx.scale === 'chromatic';
-  for (const b of $('presets').children) {
-    const preset = applyPreset(b.textContent, fx);
-    b.setAttribute(
-      'aria-pressed',
-      Object.keys(NO_FX).every((k) => preset[k] === fx[k]),
-    );
-  }
+  // The song is heard with the box ticked, and an own file is also in "Download song"
+  $('fx-music').parentElement.classList.toggle('off', !withSong && state.take?.song.kind !== 'file');
   sounds.forEach(({ take }, i) => chains[i]?.set(heard(take)));
 }
 
@@ -373,12 +297,7 @@ async function download(withMusic) {
   toast('Making your file…');
   try {
     const rate = 44100;
-    const parts = [];
-    for (const s of sounds) {
-      const settingsNow = heard(s.take);
-      const buffer = toBuffer(await changedVoice(s.take, s.pcm, settingsNow), s.take.sr);
-      parts.push({ settingsNow, buffer, start: startOf(s.take) });
-    }
+    const parts = sounds.map((s) => ({ ...s, heard: heard(s.take), start: startOf(s.take) }));
     let songBuffer = null;
     let zero = Math.min(...parts.map((p) => p.start)); // the moment in the song when the file begins
     if (withMusic) {
@@ -389,9 +308,9 @@ async function download(withMusic) {
     const length = Math.max(songBuffer?.duration || 0, ...parts.map((p) => p.start - zero + p.buffer.duration + 3));
     const mix = new OfflineAudioContext(2, Math.ceil(length * rate), rate);
     let output;
-    for (const { settingsNow, buffer, start } of parts) {
+    for (const { heard, buffer, start } of parts) {
       const source = new AudioBufferSourceNode(mix, { buffer });
-      const chain = effectChain(mix, settingsNow, output);
+      const chain = voiceChain(mix, heard, output);
       output = chain.output;
       source.connect(chain.input);
       source.start(Math.max(0, start - zero), Math.max(0, zero - start));
@@ -419,31 +338,8 @@ async function download(withMusic) {
   }
 }
 
-$('main-fx').append(...MAIN.map(slider));
-$('more-fx').prepend(...MORE.map(slider));
-$('presets').append(
-  ...Object.keys(PRESETS).map((name) =>
-    el('button', {
-      type: 'button',
-      textContent: name,
-      onclick() {
-        fx = applyPreset(name, fx);
-        $('bypass').checked = false;
-        drawFx();
-        recalculate();
-        saveFx();
-      },
-    }),
-  ),
-);
-const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-$('key').append(...KEYS.map((textContent, value) => el('option', { value, textContent })));
-$('key').onchange = () => setAndSave('key', +$('key').value);
-$('scale').onchange = () => setAndSave('scale', $('scale').value);
-$('bypass').onchange = () => {
-  drawFx();
-  recalculate();
-};
+$('main-fx').append(...SLIDERS.map(slider));
+$('bypass').onchange = drawFx;
 $('wavePos').oninput = () => {
   fromStart = false;
   state.source.seek(Math.max(0, startOf(state.take) + $('wavePos').value * state.take.length));
@@ -451,6 +347,7 @@ $('wavePos').oninput = () => {
 $('withSong').checked = withSong;
 $('withSong').onchange = () => {
   settings.set('withSong', (withSong = $('withSong').checked));
+  drawFx();
   const { source } = state;
   const time = source.time();
   const playing = source.playing();
