@@ -15,7 +15,8 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
 - Asks for a few taps when the lyrics have no line times: one on each line with a red square. Then they follow the song.
-- Or finds the line times itself by listening to your singing, if you turn that on. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
+- Or finds the line times itself by listening to the song once while it plays, in Chrome and Edge on a computer, if you turn that on.
+- Or by listening to your singing, in any browser. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Takes the link of a whole YouTube playlist: its songs come one after the other.
 - Shows more songs by the same singer and similar ones, also while a song plays. A plus puts one on the list of next songs.
 - Offers three more songs after each song. The first one starts by itself if you don't press anything.
@@ -42,12 +43,15 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Some videos may only be played on YouTube itself. Another upload of the song usually works.
 - With YouTube you can download only your voice, not the music. Use headphones: with loudspeakers, the microphone would record YouTube's sound too, and YouTube doesn't allow that.
 - On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
+- When Singalong listens to a song to find its line times, it only hears it. The sound is not kept, not sent anywhere, and never put into a recording or a download.
 - A duet with a phone works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.
 - Searching songs by name needs a free key from Google. The app shows how to get it. Pasting links works without a key.
 
 ## Privacy and rules
 
 Singalong uses YouTube API Services. By using it you agree to [YouTube's Terms of Service](https://www.youtube.com/t/terms), and [Google's Privacy Policy](https://www.google.com/policies/privacy) applies to what YouTube receives. The app explains under "privacy notes" what stays on your computer and what is sent where.
+
+If you let Singalong listen to a song, the page hears the sound of its own tab while the song plays, only to find when each line is sung. The sound is not kept and not sent anywhere. This works in Chrome and Edge on a computer, and your browser asks you before each song. Recordings still hold only your voice.
 
 Singalong is not made or supported by YouTube, Google or LRCLIB.
 

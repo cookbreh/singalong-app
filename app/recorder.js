@@ -1,7 +1,7 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=13';
-import { clock } from './player.js?v=13';
-import { audioContext } from './sound.js?v=13';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=14';
+import { clock } from './player.js?v=14';
+import { audioContext } from './sound.js?v=14';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
@@ -40,7 +40,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=13').catch(() => {
+    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=14').catch(() => {
       workletReady = null; // so that the next press asks for it again
       throw Error('a part of the app is missing. Check your internet connection and try again.');
     });
@@ -97,7 +97,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- Recording: every piece is tied to its place in the song ---------- */
-let mic, pieces, waiting;
+let mic, pieces;
 export const micStopped = () => mic.off(); // unplugged, or taken by a phone call
 export const recordedSeconds = () => pieces.reduce((sum, p) => sum + p.n, 0) / mic.ctx.sampleRate;
 
@@ -107,28 +107,33 @@ function setRecording(on) {
 }
 export function beginRecording(openedMic) {
   mic = openedMic;
-  pieces = [];
-  waiting = [];
+  ({ pieces, hear: mic.onSound } = songPieces(mic.ctx, mic.delay, 0.4));
   mic.loudest = 0;
   setRecording(true);
-  const rate = mic.ctx.sampleRate;
-  mic.onSound = ({ t, pcm }) => {
+}
+// Sorts sound into pieces without a break in the song. hear.js uses it too, for the song's own sound.
+// `delay`: so much later the sound gets here. `after`: so much sound still counts after the last time the player reported.
+export function songPieces(ctx, delay, after) {
+  const pieces = [];
+  let waiting = [];
+  const rate = ctx.sampleRate;
+  const hear = ({ t, pcm }) => {
     if (!clock.running) {
       waiting.push({ t, pcm });
       if (waiting.length > (1.2 * rate) / pcm.length) waiting.shift();
       return;
     }
-    const sungAt = (time) => clock.at(now() + time - mic.ctx.currentTime) - mic.delay;
+    const sungAt = (time) => clock.at(now() + time - ctx.currentTime) - delay;
     let piece = pieces.at(-1);
     const add = (time, part) => {
       piece.starts.push(sungAt(time) - piece.n / rate);
       piece.parts.push(part);
       piece.n += part.length;
-      piece.end = clock.last + 0.4;
+      piece.end = clock.last + after;
     };
     // A new piece after every jump of the song, and after a gap in the sound: a phone call, or a phone that was locked
     if (piece?.epoch !== clock.epoch || Math.abs(sungAt(t) - piece.n / rate - piece.starts[0]) > 0.3) {
-      piece = { epoch: clock.epoch, parts: [], starts: [], n: 0, end: 0 };
+      piece = { epoch: clock.epoch, rate, parts: [], starts: [], n: 0, end: 0 };
       pieces.push(piece);
       // It takes a moment to be sure the song is running: add what was sung meanwhile
       for (const w of waiting) if (sungAt(w.t) >= clock.from - 0.03) add(w.t, w.pcm);
@@ -136,12 +141,13 @@ export function beginRecording(openedMic) {
     waiting = [];
     add(t, pcm);
   };
+  return { pieces, hear };
 }
 
 // Where a piece begins in the song, and how much of it counts: sound from after the song stood still (an ad, a pause) is cut off
-function placed({ starts, parts, n, end }) {
+export function placed({ starts, parts, n, end, rate }) {
   const start = median(starts);
-  return { start, parts, n: Math.min(n, Math.round((end - start) * mic.ctx.sampleRate)) };
+  return { start, parts, n: Math.min(n, Math.round((end - start) * rate)) };
 }
 // The last seconds that were sung without a break, for listening along
 export function newestSound(seconds) {

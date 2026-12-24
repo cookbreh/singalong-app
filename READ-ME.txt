@@ -71,15 +71,23 @@ follow from the start.
   - Tapped too late or too early? Tap the same line again when it begins.
   - The X moves the strip to the side. You can still tap.
   If you don't want to tap: "Settings" > "Find the line times" downloads a
-  speech model once (130 MB). Then just press Record and sing. After a few
+  speech model once (130 MB). Then, in Chrome or Edge on a computer, press
+  "Or let Singalong listen to the song" below the lyrics, and then "Allow" in
+  the browser's small window. The song plays from the start and the lyrics
+  begin to follow, roughly at first. When the song is over they get their
+  exact times, and these are kept on this computer.
+  In other browsers, or if you like, just press Record and sing. After a few
   lines the lyrics begin to follow you, roughly and a few seconds late. After
   the recording they get their exact times. It works on your computer and is
-  best with headphones. (YouTube doesn't let Singalong hear the video itself.
-  With an audio file of your own, you needn't sing first.)
+  best with headphones. (With an audio file of your own, you needn't do
+  either.)
 
 Good to know
   With YouTube you can download only your voice, not the music.
   With your own song file you can also download the finished mix.
+  When Singalong listens to a song, it hears the sound of its own tab, only
+  to find the line times. That sound is not kept and not sent anywhere.
+  Recordings still hold only your voice.
   Recordings stay on this computer, in the browser you used. Only in a duet,
   the phone sends its recording to the computer, directly and encrypted.
   Lyrics come from lrclib.net. The song's name is sent there to find them,
@@ -98,6 +106,7 @@ The app itself is in the folder "app". Each file has one job:
   playlist.js  finds the songs behind a pasted link
   more.js      finds more songs to sing after a song
   listener-worker.js  does it in the background
+  hear.js      lets the line finder hear the song while it plays
   model.js     keeps the speech model     mel.js      prepares the sound for it
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)
   duet.js      singing with a phone       qr.js       draws the QR code

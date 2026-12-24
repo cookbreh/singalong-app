@@ -1,4 +1,5 @@
 # Every pull request is tested, and goes onto main (and so onto the website) by itself if all tests pass.
+# If it changes the app, it gets the next version number here. A branch never needs to raise it.
 # A draft waits until it is marked as ready. A pull request from someone else's copy of the repository is never touched.
 name: Test and merge
 on:
@@ -23,7 +24,7 @@ jobs:
       - name: Get the browser for the tests
         run: |
           npm install --prefix "$RUNNER_TEMP/tools" playwright@1.63.0
-          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --only-shell chromium
           echo "NODE_PATH=$RUNNER_TEMP/tools/node_modules" >> "$GITHUB_ENV"
       - name: Test, then merge
         env:
@@ -31,14 +32,18 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          version() { git show "$1:app/index.html" | grep -oP 'singalong-version" content="\K\d+'; }
           # Exactly what was tested goes onto main. If main moved meanwhile, the push is refused, and all is tested again.
           for try in 1 2 3; do
             git fetch origin main
+            next=$(( $(git show origin/main:app/index.html | grep -oP 'singalong-version" content="\K\d+') + 1 ))
+            number="sed -Ei 's/([?]v=|singalong-version. content=.)[0-9]+/\\1$next/g'"
+            # Files that changed on both sides get the number before they are merged: only real changes can clash
+            git config merge.number.driver "$number %O %A %B && git merge-file %A %O %B"
+            echo 'app/* merge=number' > .git/info/attributes
             git merge --no-edit origin/main || { echo '::error::This does not fit onto main any more. Bring the branch up to date.'; exit 1; }
-            if ! git diff --quiet origin/main HEAD -- app && [ "$(version HEAD)" -le "$(version origin/main)" ]; then
-              echo '::error::Files in app/ changed, so the version number must be higher than the one on main.'
-              exit 1
+            if ! git diff --quiet origin/main HEAD -- app; then
+              eval "$number app/*.html app/*.js app/*.css tests/*"
+              git diff --quiet || git commit -am "Version $next"
             fi
             node --test
             pids=()
