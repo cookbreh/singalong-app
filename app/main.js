@@ -206,6 +206,7 @@ function throwAway({ id, song: { key, kind } }) {
 }
 
 /* ---------- Buttons and keys ---------- */
+$('privBtn').onclick = () => $('privDlg').showModal();
 $('rec').onclick = () => (state.recording ? stopRecording() : record());
 $('play').onclick = () => (state.source.playing() ? state.source.pause() : state.source.play());
 $('toStart').onclick = () => {

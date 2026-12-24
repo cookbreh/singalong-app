@@ -38,6 +38,7 @@
       <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button></div>
       <p data-status role="status"></p>
       <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
+      <small>By using Singalong you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's Terms of Service</a> and to the <button id="privBtn" class="text" type="button">privacy notes</button>.</small>
     </section>
 
     <section id="deck" aria-label="Player">
@@ -109,6 +110,18 @@
     <p>Open the key on the Credentials page. Choose <b>Websites</b> and add <b id="website"></b>. Under API restrictions, choose <b>YouTube Data API v3</b>. Then the key is useless to anyone else.</p>
   </details>
   <form method="dialog"><button class="solid">I have my key</button></form>
+</dialog>
+
+<dialog id="privDlg" aria-labelledby="privH">
+  <form method="dialog"><h2 id="privH">Privacy</h2><button class="text">Close</button></form>
+  <p>Singalong runs on your own computer. It has no server, no account and no tracking of its own.</p>
+  <h3>What stays on your computer</h3>
+  <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. To delete everything, clear the data of this page in your browser.</p>
+  <h3>What others receive</h3>
+  <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
+  <p><b>lrclib.net</b> gets the name of the song and the singer, to find the lyrics.</p>
+  <p><b>Google Fonts</b> delivers the typeface of this page.</p>
+  <p>Your voice is never sent to anyone.</p>
 </dialog>
 
 <dialog id="lyrDlg" aria-labelledby="lyrH">
