@@ -206,12 +206,12 @@ export function drawLyrics(songTime) {
 /* ---------- Finding lyrics ---------- */
 async function searchLyrics(params) {
   const failed = () => {
-    throw Error("The lyrics website doesn't answer. Try again in a minute.");
+    throw Error("The lyrics website doesn't answer.");
   };
   const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params), { signal: AbortSignal.timeout(10000) }).catch(
     failed,
   );
-  if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy. Try again in a minute.');
+  if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy.');
   if (!reply.ok) throw Error(`The lyrics website answered with an error (${reply.status}).`);
   const answers = await reply.json().catch(failed);
   if (!Array.isArray(answers)) failed();
@@ -235,6 +235,12 @@ async function searchLyrics(params) {
 export function singer() {
   const { artist, fromChannel } = guessSong(state.song);
   return (fromChannel && lyrics?.artist) || artist;
+}
+
+// No lyrics: a message, and a button for the next step
+function offer(message, textContent, onclick) {
+  show(null, message);
+  $('lines').append(el('button', { type: 'button', className: 'cur text', textContent, onclick }));
 }
 
 const OWN = 'your own lyrics';
@@ -262,7 +268,7 @@ export async function loadLyrics(song) {
       best = pickLyrics(found, song);
     }
     if (outdated()) return;
-    if (!best) return saved || show(null, 'No lyrics found. Use "Change lyrics" to search or paste them.');
+    if (!best) return saved || offer('No lyrics found for this song.', 'Search or paste them', () => $('lyrBtn').click());
     if (saved && !best.timed) return;
     choose(best);
     const { difference } = best;
@@ -271,7 +277,8 @@ export async function loadLyrics(song) {
         `These lyrics are for a version ${Math.abs(difference)} s ${difference > 0 ? 'longer' : 'shorter'}. Use − and + below them if they don't match.`,
       );
   } catch (e) {
-    if (!outdated() && !saved) show(null, e.message);
+    if (outdated() || saved) return;
+    offer(e.message, 'Try again', () => loadLyrics(song));
   }
 }
 
