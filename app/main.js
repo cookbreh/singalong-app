@@ -303,10 +303,10 @@ function remove(take) {
 /* ---------- Buttons and keys ---------- */
 for (const button of document.querySelectorAll('.privacy')) button.onclick = () => $('privDlg').showModal();
 $('ytbBtn').onclick = () => $('ytbDlg').showModal();
-if (/Mac/.test(navigator.platform)) $('ytbKeys').textContent = 'Cmd + Shift + B';
-$('ytbMark').onclick = (e) => {
-  e.preventDefault();
-  toast('Hold it with the mouse and pull it into your bookmarks bar.');
+if (/Mac/.test(navigator.platform)) $('ytbKeys').textContent = '⌘ Cmd';
+$('ytbMark').onclick = $('ytbMark').ondragstart = (e) => {
+  if (e.type === 'click') e.preventDefault();
+  toast('↑ Hold it and pull it up here, into the bar of your browser ↑');
 };
 $('rec').onclick = () => (state.recording ? stopRecording() : record());
 $('play').onclick = () => (state.source.playing() ? state.source.pause() : state.source.play());

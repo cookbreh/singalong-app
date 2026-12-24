@@ -120,17 +120,41 @@
   </div>
 </dialog>
 
-<dialog id="ytbDlg" class="side" closedby="any" aria-labelledby="ytbH">
-  <form method="dialog"><h2 id="ytbH">YouTube button</h2><button class="text">Close</button></form>
-  <p>With it, one click on YouTube opens the song in Singalong. Nothing to install.</p>
-  <p>Hold this button with the mouse and pull it up into the bookmarks bar, just under the address line:</p>
-  <!-- No innerHTML and no script from outside in this link: YouTube's page refuses both. If the new tab is blocked, it opens in this one -->
-  <a id="ytbMark" class="solid" href="javascript:(()=>{const u='https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href);document.querySelectorAll('video').forEach(v=>v.pause());open(u,'singalong')||(location=u)})()">Sing this</a>
-  <p>No bar there? Press <b id="ytbKeys">Ctrl + Shift + B</b> first.</p>
-  <p>Now open a song on YouTube and click "Sing this" in the bar.</p>
+<dialog id="ytbDlg" closedby="any" aria-labelledby="ytbH">
+  <form method="dialog"><h2 id="ytbH">From YouTube to Singalong with one click</h2><button class="text">Close</button></form>
+  <svg hidden>
+    <symbol id="mark" viewBox="0 0 32 32"><path fill="#e8e8e5" d="M0 0h32v32H0z"/><path fill="#e5533a" d="M0 0h10v32H0z"/><circle fill="#161615" cx="21" cy="16" r="6"/></symbol>
+    <symbol id="yWin" viewBox="0 0 320 208"><rect x="1" y="1" width="318" height="206" rx="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><path fill="var(--line)" d="M2 26V8q0-6 6-6h304q6 0 6 6v18h-206V9H12v17zM52 31h246q8 0 8 8t-8 8H52q-8 0-8-8t8-8"/><path fill="none" stroke="var(--dim)" stroke-width="2" d="M20 34l-5 5 5 5m8-10l5 5-5 5" stroke-linecap="round"/><path stroke="var(--dim)" stroke-width="6" stroke-linecap="round" d="M278 14h.1m12.9 0h.1m12.9 0h.1"/></symbol>
+    <symbol id="yBar" viewBox="0 0 320 208"><path fill="var(--bar,none)" stroke="var(--line)" d="M2 52h316v25H2z"/><path stroke="var(--line)" stroke-width="8" stroke-linecap="round" d="M18 64.5h36m16 0h34"/></symbol>
+    <symbol id="yMark" viewBox="0 0 72 19"><path fill="var(--ink)" d="M0 0h72v19H0z"/><text x="36" y="13.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--paper)">Sing this</text></symbol>
+    <symbol id="yHand" viewBox="0 0 48 48"><path fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5" d="M16 16v24l6-5.5 4 9 4.5-2-4-9h8z"/></symbol>
+    <symbol id="yTap" viewBox="0 0 48 48"><circle cx="16" cy="16" r="12" fill="none" stroke="var(--warn)" stroke-width="7" stroke-dasharray="2.5 6.925"/></symbol>
+    <symbol id="yVideo" viewBox="0 0 160 90"><path fill="#161615" d="M0 0h160v90H0z"/><path fill="#e5533a" d="M88 72a26 26 0 0 1 52 0z"/><path stroke="#eae9e5" d="M0 72h160"/><path fill="#eae9e5" d="M66 28v30l26-15z"/></symbol>
+  </svg>
+  <ol id="ytbSteps">
+    <li>Pull it up into the bar<span class="sr">, the bookmarks bar at the top of your browser</span>
+      <div>
+        <svg viewBox="0 0 320 208" aria-hidden="true"><use href="#yWin"/><use href="#yBar"/><use href="#mark" x="18" y="12" width="10" height="10"/><text x="33" y="21">Singalong</text><path class="slot" d="M124 55h72v19h-72z"/><path class="way" d="M160 146V86m-8 9l8-9 8 9"/></svg>
+        <!-- No innerHTML and no script from outside in this link: YouTube's page refuses both. If the new tab is blocked, it opens in this one -->
+        <a id="ytbMark" class="solid" href="javascript:(()=>{const u='https://cookbreh.github.io/singalong-app/app/#song='+encodeURIComponent(location.href);document.querySelectorAll('video').forEach(v=>v.pause());open(u,'singalong')||(location=u)})()">Sing this</a>
+        <svg viewBox="0 0 320 208" aria-hidden="true"><g class="pull"><use class="copy" href="#yMark" x="124" y="55" width="72" height="19"/><g class="hand"><use href="#yTap" x="176" y="58" width="48" height="48"/><use href="#yHand" x="176" y="58" width="48" height="48"/></g></g></svg>
+      </div>
+    </li>
+    <li>On YouTube, click it
+      <svg id="onTube" viewBox="0 0 320 208" aria-hidden="true"><use href="#yWin"/><use href="#yBar"/><text x="18" y="21">YouTube</text><use href="#yMark" x="124" y="55" width="72" height="19"/><use href="#yVideo" x="18" y="90" width="150" height="84"/><path class="grey" d="M21 185h100m-100 12h64M244 97h54m-54 11h30m-30 24h54m-54 11h30m-30 24h54m-54 11h30"/><path fill="var(--line)" d="M188 90h44v25h-44zm0 35h44v25h-44zm0 35h44v25h-44z"/><use class="tap" href="#yTap" x="172" y="53" width="48" height="48"/><use class="click" href="#yHand" x="172" y="53" width="48" height="48"/></svg>
+    </li>
+    <li>Sing
+      <svg id="onHere" viewBox="0 0 320 208" aria-hidden="true"><use href="#yWin"/><use href="#yBar"/><use href="#mark" x="18" y="12" width="10" height="10"/><text x="33" y="21">Singalong</text><use href="#yMark" x="124" y="55" width="72" height="19"/><g class="song"><path fill="var(--shu)" d="M2 78h22v129H8q-6 0-6-6z"/><use href="#yVideo" x="38" y="92" width="116" height="65"/><g class="words"><text x="172" y="112">La la la</text><text x="172" y="138">La la la la</text><text x="172" y="164">La la</text><text x="172" y="190">La la la</text></g></g></svg>
+    </li>
+  </ol>
+  <div id="ytbBar">
+    <svg viewBox="0 0 320 208" aria-hidden="true"><use href="#yWin"/></svg>
+    <span>No bar? Press</span> <span><kbd id="ytbKeys">Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></span>
+    <svg viewBox="0 0 320 208" aria-hidden="true"><use href="#yWin"/><use href="#yBar"/></svg>
+  </div>
   <details><summary>Or a button under every song on YouTube</summary>
     <p>It takes four steps, because it isn't in a store yet.</p>
-    <div id="ytbPic" aria-hidden="true"><b>Evening Song</b><span><svg viewBox="0 0 32 32"><path fill="#e8e8e5" d="M0 0h32v32H0z"/><path fill="#e5533a" d="M0 0h10v32H0z"/><circle fill="#161615" cx="21" cy="16" r="6"/></svg>Sing this</span><i></i><i></i></div>
+    <div id="ytbPic" aria-hidden="true"><b>Evening Song</b><span><svg><use href="#mark"/></svg>Sing this</span><i></i><i></i></div>
     <ol>
       <li><a href="singalong-button.zip" download>Download the button</a>, unzip it, and put the folder where it can stay.</li>
       <li>Open a new tab, type <b>chrome://extensions</b> and press Enter.</li>
@@ -154,9 +178,9 @@
   <button id="finderSet" type="button">Turn on</button>
   <p id="finderMsg" role="status"></p>
   <div id="ytbPart" class="part">
-    <h3>A button on YouTube</h3>
-    <p>With it, one click on YouTube opens the song in Singalong.</p>
-    <button id="ytbBtn" type="button">How to get the button</button>
+    <h3>From YouTube to Singalong with one click</h3>
+    <div class="acts" aria-hidden="true"><svg viewBox="0 0 320 208"><use href="#onTube"/></svg><svg viewBox="0 0 320 208"><use href="#onHere"/></svg></div>
+    <button id="ytbBtn" type="button">Show me how</button>
   </div>
   <button class="text privacy" type="button">Privacy notes</button>
 </dialog>
