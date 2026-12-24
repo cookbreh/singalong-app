@@ -2,6 +2,7 @@
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
 import { $, el, niceTitle, now, say, seen, setText, settings, state, toast } from './base.js?v=13';
 import { MOST, nextLine, nextSongs, playNext } from './next.js?v=13';
+import { isListening } from './listener.js?v=13';
 import { singer } from './lyrics.js?v=13';
 import { moreSongs } from './more.js?v=13';
 import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=13';
@@ -183,7 +184,7 @@ export function nextComes(reason = '') {
     if (!here() || state.source.playing()) endWait();
     else if (coming()?.key !== next.key)
       nextComes(reason) || endWait(); // somebody changed the list
-    else if (now() > end) {
+    else if (now() > end && !isListening()) {
       if (!list.all().length) alone++;
       singNext();
     }

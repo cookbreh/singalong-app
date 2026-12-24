@@ -117,7 +117,8 @@ function guessedTimes() {
   guessTimes(state.source.duration());
   return lyrics.lines.map((l) => l.t + lyrics.offset);
 }
-function useTimes(marks, whileSinging) {
+// part: the song was not heard to its end, so the times count like lines you clicked, and the line finder still has work
+function useTimes(marks, whileSinging, part) {
   if (whileSinging) {
     // Rough times, only for now: they aren't kept, and the lines you tapped yourself stay
     const { marks: yours, offset } = lyrics;
@@ -129,7 +130,7 @@ function useTimes(marks, whileSinging) {
     return times;
   }
   if (isRough()) lyrics.offset = 0;
-  lyrics.found = true;
+  lyrics.found = !part;
   useMarks(marks);
 }
 function useMarks(marks) {
