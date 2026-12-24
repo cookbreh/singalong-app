@@ -124,7 +124,7 @@ let open, busy;
 export const onOpen = (fn) => (open = fn); // main.js opens the songs
 
 // The answers that playNext wants
-async function plays({ by, ...song }) {
+async function plays({ by, added, ...song }) {
   let error;
   if (await open(song, null, (e) => void (error = e))) {
     if (state.view === 'sing') state.source.play();
