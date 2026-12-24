@@ -1,18 +1,18 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=18';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=18';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=18';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=18';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=18';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=18';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=18';
-import { findOtherUpload, onPick } from './search.js?v=18';
-import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=18';
-import { copyHere, onShare } from './share.js?v=18';
-import { linkedSongs } from './playlist.js?v=18';
-import { linkedVideo } from './titles.js?v=18';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=18';
-import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=18';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=19';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=19';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=19';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=19';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=19';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=19';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=19';
+import { findOtherUpload, onPick } from './search.js?v=19';
+import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=19';
+import { copyHere, onShare } from './share.js?v=19';
+import { linkedSongs } from './playlist.js?v=19';
+import { linkedVideo } from './titles.js?v=19';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=19';
+import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=19';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -70,6 +70,7 @@ async function openSong(song, file, failed) {
     if (outdated()) return;
     $('ytBox').hidden = song.kind !== 'yt';
     $('fileBox').hidden = song.kind !== 'file';
+    document.body.classList.toggle('file', song.kind === 'file');
     setText($('fileName'), song.title);
     clock.reset();
     state.source = sources[song.kind];
@@ -290,6 +291,16 @@ $('layoutBtn').onclick = (e) => {
   settings.set('layout', document.body.dataset.layout);
   if (e.detail) $('lines').focus(); // a click with the mouse: the space key is for the song again
 };
+
+/* ---------- Mostly lyrics: for people who don't want to watch the video ---------- */
+// The video gets as small as YouTube allows, and the lyrics get its room, see style.css. It is only restyled, so the song plays on
+$('mostly').checked = settings.get('mostly', false);
+$('mostly').onchange = () => {
+  document.body.classList.toggle('mostly', $('mostly').checked);
+  settings.set('mostly', $('mostly').checked);
+  focusLyrics(); // the lines have more or less room now
+};
+document.body.classList.toggle('mostly', $('mostly').checked);
 
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first

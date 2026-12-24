@@ -6,36 +6,36 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="18">
+<meta name="singalong-version" content="19">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=18">
-<link rel="modulepreload" href="base.js?v=18">
-<link rel="modulepreload" href="storage.js?v=18">
-<link rel="modulepreload" href="player.js?v=18">
-<link rel="modulepreload" href="recorder.js?v=18">
-<link rel="modulepreload" href="sound.js?v=18">
-<link rel="modulepreload" href="lyrics.js?v=18">
-<link rel="modulepreload" href="listener.js?v=18">
-<link rel="modulepreload" href="hear.js?v=18">
-<link rel="modulepreload" href="match.js?v=18">
-<link rel="modulepreload" href="model.js?v=18">
-<link rel="modulepreload" href="titles.js?v=18">
-<link rel="modulepreload" href="edit.js?v=18">
-<link rel="modulepreload" href="search.js?v=18">
-<link rel="modulepreload" href="upnext.js?v=18">
-<link rel="modulepreload" href="playlist.js?v=18">
-<link rel="modulepreload" href="more.js?v=18">
-<link rel="modulepreload" href="next.js?v=18">
-<link rel="modulepreload" href="share.js?v=18">
-<link rel="modulepreload" href="duet.js?v=18">
-<link rel="modulepreload" href="video.js?v=18">
-<link rel="modulepreload" href="link.js?v=18">
-<link rel="modulepreload" href="introduce.js?v=18">
-<link rel="modulepreload" href="schnorr.js?v=18">
-<link rel="modulepreload" href="qr.js?v=18">
+<link rel="modulepreload" href="main.js?v=19">
+<link rel="modulepreload" href="base.js?v=19">
+<link rel="modulepreload" href="storage.js?v=19">
+<link rel="modulepreload" href="player.js?v=19">
+<link rel="modulepreload" href="recorder.js?v=19">
+<link rel="modulepreload" href="sound.js?v=19">
+<link rel="modulepreload" href="lyrics.js?v=19">
+<link rel="modulepreload" href="listener.js?v=19">
+<link rel="modulepreload" href="hear.js?v=19">
+<link rel="modulepreload" href="match.js?v=19">
+<link rel="modulepreload" href="model.js?v=19">
+<link rel="modulepreload" href="titles.js?v=19">
+<link rel="modulepreload" href="edit.js?v=19">
+<link rel="modulepreload" href="search.js?v=19">
+<link rel="modulepreload" href="upnext.js?v=19">
+<link rel="modulepreload" href="playlist.js?v=19">
+<link rel="modulepreload" href="more.js?v=19">
+<link rel="modulepreload" href="next.js?v=19">
+<link rel="modulepreload" href="share.js?v=19">
+<link rel="modulepreload" href="duet.js?v=19">
+<link rel="modulepreload" href="video.js?v=19">
+<link rel="modulepreload" href="link.js?v=19">
+<link rel="modulepreload" href="introduce.js?v=19">
+<link rel="modulepreload" href="schnorr.js?v=19">
+<link rel="modulepreload" href="qr.js?v=19">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -77,6 +77,7 @@
       <div id="controls">
         <p id="time"><span id="now">0:00</span><span id="len"></span></p>
         <video id="camView" class="sing" muted playsinline hidden aria-label="What the camera sees"></video>
+        <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
         <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><label class="check text"><input id="cam" type="checkbox">With video</label><button id="bigBtn" class="text" type="button">Big screen</button><button id="layoutBtn" class="text" type="button"></button></div></div>
         <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button><div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div></div>
@@ -261,6 +262,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=18" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=19" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

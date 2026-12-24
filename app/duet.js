@@ -1,18 +1,18 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=18';
-import { clock, hearPc, songNow, sources } from './player.js?v=18';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=18';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=18';
-import { nextLine } from './next.js?v=18';
-import { hasKey } from './search.js?v=18';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=18';
-import { deleteTake, saveTake } from './storage.js?v=18';
-import { checkedVideo, endVideo, keepVideo, startVideo } from './video.js?v=18';
-import { at16k, toBuffer } from './sound.js?v=18';
-import { newSecret, openLink } from './link.js?v=18';
-import { qrCode } from './qr.js?v=18';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=19';
+import { clock, hearPc, songNow, sources } from './player.js?v=19';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=19';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=19';
+import { nextLine } from './next.js?v=19';
+import { hasKey } from './search.js?v=19';
+import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=19';
+import { deleteTake, saveTake } from './storage.js?v=19';
+import { checkedVideo, endVideo, keepVideo, startVideo } from './video.js?v=19';
+import { at16k, toBuffer } from './sound.js?v=19';
+import { newSecret, openLink } from './link.js?v=19';
+import { qrCode } from './qr.js?v=19';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 const version = document.querySelector('[name=singalong-version]').content;
@@ -178,7 +178,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=18', { type: 'module' });
+  const worker = new Worker('together.js?v=19', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);

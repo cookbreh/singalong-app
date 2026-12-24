@@ -4,7 +4,7 @@ Sing along to songs on YouTube, record your voice, and hear it with the song. It
 
 **[Open Singalong](https://cookbreh.github.io/singalong-app/)** in Chrome or Edge, or [run it on your own computer](#run-it-on-your-own-computer).
 
-[![An 18-second tour: paste a link, sing while the lyrics follow, sing together with a phone, change your voice, and the next song comes by itself](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
+[![An 18-second tour: paste a link, sing while the lyrics follow, sing together with a phone, listen to yourself, and the next song comes by itself](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
 
 This preview has no sound. [Watch it with sound](https://cookbreh.github.io/singalong-app/docs/singalong.mp4).
 
@@ -14,6 +14,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
+- Makes the video small and gives its room to the lyrics, if you tick "Mostly lyrics".
 - Asks for a few taps when the lyrics have no line times: one on each line with a red square. Then they follow the song.
 - Or finds the line times itself by listening to the song once while it plays, in Chrome and Edge on a computer, if you turn that on.
 - Or by listening to your singing, in any browser. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
