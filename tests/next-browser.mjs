@@ -316,7 +316,7 @@ try {
     const last = await page.locator('#v-song [data-status]').textContent();
     check(
       'the app stands on the Song page and says why',
-      (await view(page)) === 'song' && last === 'This video was removed or is private.',
+      (await view(page)) === 'song' && last === 'This video was removed or is private. Try another one.',
       last,
     );
     await page.context().close();
@@ -326,7 +326,12 @@ try {
     await play(page);
     await page.evaluate(() => window.standIn.fail(150));
     await later(page);
-    check('an error with an empty list only says the reason', (await status(page)) === BLOCKED && (await opened(page)) === 'longSongAAA');
+    const said = await page.locator('#v-song [data-status]').textContent();
+    check(
+      'an error with an empty list leads to the Song page, which says why',
+      (await view(page)) === 'song' && said.startsWith(BLOCKED) && (await opened(page)) === 'longSongAAA',
+      said,
+    );
     await page.context().close();
   }
   {
