@@ -1,6 +1,6 @@
 # Singalong
 
-Sing along to songs on YouTube, record your voice, and change how it sounds. It is free and runs in your browser.
+Sing along to songs on YouTube, record your voice, and hear it with the song. It is free and runs in your browser.
 
 **[Open Singalong](https://cookbreh.github.io/singalong-app/)** in Chrome or Edge, or [run it on your own computer](#run-it-on-your-own-computer).
 
@@ -23,12 +23,12 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Films you with the computer's camera while you sing, if you turn on "With video".
 - Adds a second voice, so two people can sing one song.
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
-- Changes your voice afterwards: volume, timing, pitch, auto-tune, reverb, echo and more.
+- Afterwards you set how loud your voice and the music are, and move your voice if it is early or late.
 - Brings a song from YouTube into Singalong with one click: with the button "Sing this" in your bookmarks bar, or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.
 - Copies your recordings to your other device: scan a QR code, and phone and computer send each other what is missing.
 
-![Changing the voice after recording](docs/edit.png)
+![Listening to the recording, with its volume and timing](docs/edit.png)
 
 ## Run it on your own computer
 
