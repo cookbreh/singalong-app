@@ -65,11 +65,13 @@ export const settings = {
       return fallback;
     }
   },
+  // true if it was kept: not in some private windows, and not if the browser has no room left
   set(name, value) {
     try {
       localStorage.setItem('sing.' + name, JSON.stringify(value));
+      return true;
     } catch {
-      /* private window: settings just aren't kept */
+      return false;
     }
   },
 };

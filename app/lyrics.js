@@ -1,10 +1,11 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
 import { $, el, inLatin, mmss, now, plainLetters, settings, state, toast, until, withoutLooseEnd } from './base.js?v=10';
 import { clock } from './player.js?v=10';
-import { wantTimes } from './listener.js?v=10';
+import { drawStrip, wantTimes } from './listener.js?v=10';
+import { spreadTimes, tapsNeeded } from './titles.js?v=10';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
-// guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks and from the line finder.
+// guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
 // found: the line finder was here. chosen: you picked it yourself.
 let lyrics = null;
 let currentLine = -1;
@@ -26,48 +27,55 @@ export function parseLyrics(text) {
   return lines.sort((a, b) => a.t - b.t);
 }
 
-// Lyrics without times: spread the lines over the song by their length, through every line with a mark.
-// Songs usually begin to sing at 8% and stop at 94% of their length.
+// The lines of a text in which not every line has a time. verse: it begins a verse
+function linesOf(text) {
+  const rows = text
+    .replace(/\[\D[^\]]*\]/g, '') // labels such as [Refren]
+    .split('\n')
+    .map((row) => ({ t: parseLyrics(row)[0]?.t, text: row.replace(/\[[^\]]*\]/g, '').trim() }));
+  return rows.map((row, i) => ({ ...row, verse: !rows[i - 1]?.text })).filter((l) => l.text);
+}
 function guessTimes(length) {
-  const { lines, marks } = lyrics;
   lyrics.songLength = length;
-  const times = Object.values(marks);
-  const start = Math.min(length * 0.08, ...times.map((t) => t / 2));
-  const end = Math.max(length * 0.94, ...times.map((t) => (t + length) / 2));
-  const known = Object.entries({ 0: start, [lines.length - 1]: end, ...marks });
-  let sung = 0;
-  const amount = lines.map(({ text }) => (sung += text.length + 12) - text.length - 12);
-  for (const [k, [line, time]] of known.entries()) {
-    const [nextLine, nextTime] = known[k + 1] || [line, time];
-    const pace = (nextTime - time) / (amount[nextLine] - amount[line] || 1);
-    for (let i = +line; i <= nextLine; i++) lines[i].t = time + (amount[i] - amount[line]) * pace;
-  }
+  spreadTimes(lyrics.lines, lyrics.marks, length).forEach((t, i) => (lyrics.lines[i].t = t));
   focusLyrics();
   showOffset();
 }
-export function show(found, message = '') {
+export function show(found, message) {
+  draw(found, message);
+  wantTimes(lyrics?.guessed ? lyrics : null, guessedTimes, useTimes);
+  markVerses();
+}
+function draw(found, message = '') {
   lyrics = found && { offset: 0, marks: {}, ...found, lines: parseLyrics(found.text) };
-  if (lyrics && !lyrics.lines.length) {
-    const verses = lyrics.text.replace(/\[[^\]]*\]/g, '').split(/\n\s*\n/);
-    const linesOf = (verse) =>
-      verse
-        .split('\n')
-        .map((text) => ({ text: text.trim() }))
-        .filter((l) => l.text);
-    lyrics.lines = verses.flatMap((verse) => linesOf(verse).map((l, i) => ({ ...l, verse: !i })));
+  const all = found ? linesOf(found.text) : [];
+  const known = Object.fromEntries(all.flatMap(({ t }, i) => (t === undefined ? [] : [[i, t]])));
+  const missing = all.length - Object.keys(known).length;
+  if (missing > all.length / 2) {
+    lyrics.lines = all;
     lyrics.guessed = true;
+    if (isRough()) addMarks(known);
+  } else if (missing) {
+    // Only a few lines have no time: they get one between their neighbours
+    const times = spreadTimes(all, known, lyrics.lines.at(-1).t + 60);
+    const added = all.map(({ text }, i) => ({ text, t: times[i] })).filter((_, i) => !(i in known));
+    lyrics.lines = [...lyrics.lines, ...added].sort((a, b) => a.t - b.t);
   }
-  const title = lyrics?.guessed ? 'Click when this line is sung' : 'Go to this line';
-  $('lines').classList.toggle('moving', !!lyrics);
+  if (found && !firstLine()) {
+    lyrics.lines = [];
+    message = 'This song is instrumental.';
+  }
+  const title = lyrics?.guessed ? 'Tap when this line is sung' : 'Go to this line';
+  $('lines').classList.toggle('moving', !!firstLine());
   $('lines').replaceChildren(
-    ...(lyrics
+    ...(firstLine()
       ? lyrics.lines.map((l) =>
           el('button', {
             type: 'button',
             className: l.verse ? 'verse' : '',
             textContent: l.text || '♪',
             title,
-            onclick: () => clickLine(l),
+            onclick: () => tapLine(l),
           }),
         )
       : [el('p', { textContent: message })]),
@@ -75,24 +83,47 @@ export function show(found, message = '') {
   $('lines').scrollTop = 0;
   focusLyrics();
   showOffset();
-  wantTimes(lyrics?.guessed ? lyrics : null, guessedTimes, useTimes);
 }
 // Duet: the phone shows the PC's lyrics, with the same times
 export const lyricsNow = () => lyrics;
 export function showLyricsOfPc(theirs) {
-  if (theirs?.text !== lyrics?.text || !theirs) show(theirs, 'No lyrics here yet. They appear when the computer has them.');
+  if (theirs?.text !== lyrics?.text || !theirs) draw(theirs, 'No lyrics here yet. They appear when the computer has them.');
   lyrics = theirs;
   showOffset();
 }
-function clickLine(line) {
+function tapLine(line) {
   if (lyrics.guessed) return markLine(lyrics.lines.indexOf(line));
   if (state.recording) return;
   state.source.seek(Math.max(0, line.t + lyrics.offset));
   freeScrollUntil = 0;
 }
+const LATE = 0.3; // seconds: people tap a moment after they hear the line begin
 function markLine(at) {
-  if (!clock.running) return toast('Play the song first, then click the line that is being sung.');
-  useMarks({ [at]: clock.time() });
+  if (!clock.running) return toast('Play the song first. Then tap the line when it is sung.');
+  const mine = lyrics;
+  const { marks } = lyrics;
+  const { done } = tapsNeeded(lyrics);
+  const time = Math.max(0, clock.time() - LATE);
+  const moved = Math.abs(time - lyrics.offset - lyrics.lines[at].t);
+  useMarks({ [at]: time });
+  const lost = Object.keys(marks).filter((line) => !(line in lyrics.marks)).length;
+  // One mark that goes away was a mistake that you correct now. If more go, or a finished text changes much, this tap may be the mistake
+  if (lost > 1 || (done && moved > 5))
+    toast(`This line is sung at ${mmss(time)} now.`, {
+      label: 'Undo',
+      act() {
+        if (lyrics !== mine) return;
+        lyrics.marks = marks;
+        useMarks({});
+      },
+    });
+  else if (!done && tapsNeeded(lyrics).done) toast('Thank you. The lyrics follow the song now.');
+}
+// A small square stands before the first line of each verse that still waits for a tap
+function markVerses() {
+  const { waiting } = lyrics?.guessed ? tapsNeeded(lyrics) : { waiting: [] };
+  [...$('lines').children].forEach((row, i) => row.classList.toggle('waiting', waiting.includes(i)));
+  drawStrip();
 }
 // The line finder starts from the guessed times and brings better ones
 const songTimes = () => lyrics.lines.map((l) => l.t + lyrics.offset);
@@ -102,7 +133,7 @@ function guessedTimes() {
 }
 function useTimes(marks, whileSinging) {
   if (whileSinging) {
-    // Rough times, only for now: they aren't kept, and the lines you clicked yourself stay
+    // Rough times, only for now: they aren't kept, and the lines you tapped yourself stay
     const { marks: yours, offset } = lyrics;
     lyrics.marks = {};
     addMarks(marks);
@@ -119,6 +150,7 @@ function useMarks(marks) {
   addMarks(marks);
   guessTimes(state.source.duration());
   remember();
+  markVerses();
 }
 function addMarks(marks) {
   for (const [line, songTime] of Object.entries(marks)) {
@@ -134,10 +166,11 @@ export function focusLyrics() {
 }
 function remember() {
   const all = settings.get('lyrics', {});
-  delete all[state.song.key]; // the newest goes last, the oldest of 60 goes away
+  delete all[state.song.key]; // the newest goes last, the oldest of 500 goes away
   const { text, name, artist, offset, marks, found, chosen } = lyrics;
-  const kept = Object.entries({ ...all, [state.song.key]: { text, name, artist, off: offset, marks, found, chosen } }).slice(-60);
-  settings.set('lyrics', Object.fromEntries(kept));
+  const songs = Object.entries({ ...all, [state.song.key]: { text, name, artist, off: offset, marks, found, chosen } });
+  // 500 songs are about 1 MB. If the browser has no room for them, fewer are kept
+  for (let n = 500; n && !settings.set('lyrics', Object.fromEntries(songs.slice(-n)));) n >>= 1;
 }
 function choose({ text, name, artist }, chosen = false) {
   show({ text, name, artist, chosen });
@@ -149,7 +182,7 @@ function showOffset() {
   $('lines').classList.toggle('rough', isRough());
   const start = Math.max(0, Math.round(((firstLine()?.t || 0) + (lyrics?.offset || 0)) * 10) / 10);
   if (document.activeElement !== $('lyrStart'))
-    $('lyrStart').value = lyrics ? mmss(start) + (start % 1).toFixed(1).slice(1).replace('.0', '') : '';
+    $('lyrStart').value = firstLine() ? mmss(start) + (start % 1).toFixed(1).slice(1).replace('.0', '') : '';
   $('lyrLess').disabled = $('lyrMore').disabled = $('lyrStart').disabled = !firstLine();
 }
 const firstLine = () => lyrics?.lines.find((l) => l.text);

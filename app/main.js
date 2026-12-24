@@ -27,7 +27,7 @@ for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view &
 function updateButtons() {
   const { song, recording, take } = state;
   setText($('rec').lastElementChild, recording ? 'Stop' : 'Record');
-  $('rec').disabled = !song;
+  $('rec').disabled = $('lyrBtn').disabled = !song;
   for (const id of ['play', 'toStart', 'seek']) $(id).disabled = !song || recording;
   $('tab-sing').disabled = !song;
   $('tab-edit').disabled = !song || !take;
