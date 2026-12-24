@@ -2,6 +2,7 @@
 // The real code with a stand-in for the page, YouTube's player, and the four websites it asks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // Any part of the page: whatever is read, called or set works and does nothing
 const nothing = new Proxy(function () {}, {
@@ -60,14 +61,16 @@ globalThis.fetch = async (address) => {
   return answer({ items: found.map(item) });
 };
 
-const { state } = await import('../app/base.js?v=12');
-const { loadApi } = await import('../app/player.js?v=12');
+// The same address as in the files, or each of them would be loaded twice
+const [version] = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8').match(/\?v=\d+/);
+const { state } = await import(`../app/base.js${version}`);
+const { loadApi } = await import(`../app/player.js${version}`);
 const { setTimeout } = globalThis;
 globalThis.setTimeout = (...args) => setTimeout(...args).unref(); // or the test would wait 20 seconds for its end
 loadApi();
 globalThis.setTimeout = setTimeout;
 window.onYouTubeIframeAPIReady();
-const { moreSongs } = await import('../app/more.js?v=12');
+const { moreSongs } = await import(`../app/more.js${version}`);
 
 // Every test has its own singer and videos, because the app remembers what it asked.
 // mix: titles of the videos after the open song. A title without " - " is a blocked video
