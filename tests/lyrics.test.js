@@ -39,6 +39,7 @@ test('finds singer and song in the titles of videos', () => {
   }
   assert.ok(isSameSong('Ceca - Kukavica (Live, Ušće)', video('Цеца - Кукавица')));
   assert.ok(!isSameSong('Ceca - Beograd', video('Ceca - Kukavica')));
+  assert.ok(isSameSong('Kad bi znala kako ti je lepo – Plavi orkestar', video('Plavi orkestar - Kad bi znala kako ti je lijepo')));
 });
 
 test('asks for the other spellings of a name', () => {

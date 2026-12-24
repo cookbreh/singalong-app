@@ -110,10 +110,9 @@ function markVerses() {
   drawStrip();
 }
 // The line finder starts from the guessed times and brings better ones
-const songTimes = () => lyrics.lines.map((l) => l.t + lyrics.offset);
 function guessedTimes() {
   guessTimes(state.source.duration());
-  return songTimes();
+  return lyrics.lines.map((l) => l.t + lyrics.offset);
 }
 function useTimes(marks, whileSinging) {
   if (whileSinging) {
@@ -122,9 +121,9 @@ function useTimes(marks, whileSinging) {
     lyrics.marks = {};
     addMarks(marks);
     addMarks(Object.fromEntries(Object.entries(yours).map(([line, t]) => [line, t + offset])));
-    guessTimes(state.source.duration());
+    const times = guessedTimes();
     lyrics.marks = yours;
-    return songTimes();
+    return times;
   }
   if (isRough()) lyrics.offset = 0;
   lyrics.found = true;
@@ -224,7 +223,7 @@ async function searchLyrics(params) {
       length: x.duration,
       difference: songLength ? Math.round(x.duration - songLength) : 0,
     }))
-    .filter((x) => x.text)
+    .filter((x) => x.text && x.title && x.artist)
     .sort(bestFirst);
 }
 
@@ -296,6 +295,7 @@ $('lyrForm').onsubmit = async (e) => {
   e.preventDefault();
   const q = $('lyrQ').value.trim();
   if (!q) return;
+  e.submitter.disabled = true; // one search after the other
   $('lyrMsg').textContent = 'Searching…';
   $('lyrList').replaceChildren();
   try {
@@ -317,6 +317,7 @@ $('lyrForm').onsubmit = async (e) => {
   } catch (err) {
     $('lyrMsg').textContent = err.message;
   }
+  e.submitter.disabled = false;
 };
 $('lyrUse').onclick = () => {
   const text = $('lyrText').value.trim();

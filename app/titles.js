@@ -101,8 +101,8 @@ function share(words, others) {
 }
 const likeness = (words, others) => Math.min(share(words, others), share(others, words));
 const isSame = (text, other) => likeness(wordsOf(text), wordsOf(other)) === 1;
-// Another upload of the same song?
-export const isSameSong = (title, song) => share(wordsOf(guessSong(song).track), wordsOf(title)) === 1;
+// Another upload of the same song? One word may be spelled differently, as in pickLyrics
+export const isSameSong = (title, song) => share(wordsOf(guessSong(song).track), wordsOf(title)) > 0.7;
 
 /* ---------- lrclib.net ---------- */
 // The website finds "Đorđe" also as "Dorde", but not as "Djordje": such words are left out, or written with "đ" if nothing else is left.
