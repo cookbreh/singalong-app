@@ -1,6 +1,6 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=11';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=11';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=11';
 import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
 import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
@@ -133,17 +133,22 @@ function openAddress() {
 }
 addEventListener('hashchange', openAddress);
 
-$('songFile').onchange = () => {
+$('songFile').onchange = async () => {
   const [file] = $('songFile').files;
   if (!file) return;
   $('songFile').value = '';
-  openSong({ kind: 'file', key: `file:${file.name}:${file.size}`, title: file.name.replace(/\.[^.]+$/, ''), author: '' }, file);
+  const song = { kind: 'file', key: `file:${file.name}:${file.size}`, title: file.name.replace(/\.[^.]+$/, ''), author: '' };
+  await openSong(song, file);
+  if (state.song === song && state.take) saveSongFile(song, file); // it was missing if you were asked to choose it again
 };
+const saveSongFile = ({ key }, file) =>
+  saveFile(key, file).catch(() => toast("The song file couldn't be saved, so you'll need to choose it again next time."));
 
 /* ---------- Recording ---------- */
 let askingForMic = false;
 async function record() {
   if (askingForMic) return;
+  lastOpened++; // a pasted link that still loads must not replace the song now
   stayAwake();
   const { song, source } = state;
   askingForMic = true;
@@ -174,12 +179,7 @@ function stopRecording() {
     return say("Nothing was recorded because the song didn't play. If an ad was showing, wait until the song starts.", true);
   }
   const { pcm, loudest } = result;
-  const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id });
-  // If the recording can't be saved either, that message is the important one
-  if (openFile)
-    saveFile(take.song.key, openFile).catch(
-      () => $('toast').hidden && toast("The song file couldn't be saved, so you'll need to choose it again next time."),
-    );
+  const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
   selectTake(take, pcm);
   updateButtons();
   show('edit');
@@ -188,12 +188,15 @@ function stopRecording() {
   if (loudest < 0.01) say('Your microphone was almost silent. Choose another one, or check it under Microphone, and try again.', true);
   else aboutPhone();
 }
-function keep({ start, sr, pcm }, details) {
+function keep({ start, sr, pcm }, details, file) {
   const take = { start, sr, length: pcm.length / sr, made: Date.now(), ...details };
   takes.unshift(take);
   drawLibrary();
   saveTake(take, pcm)
-    .then(() => navigator.storage?.persist?.())
+    .then(() => {
+      navigator.storage?.persist?.();
+      if (file) saveSongFile(take.song, file); // only now: if there is little room, the recording gets it
+    })
     .catch(() => toast("This recording couldn't be saved on this computer. Download it before you close the page."));
   return take;
 }
@@ -352,7 +355,8 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); // also while the key is held down, or it would press the line that you clicked before
   if (!e.repeat) button.click();
 });
-addEventListener('beforeunload', (e) => state.recording && e.preventDefault());
+// The browser asks before it closes the page if a recording would be lost
+addEventListener('beforeunload', (e) => (state.recording || unsaved.size) && e.preventDefault());
 
 /* ---------- Following the song ---------- */
 setInterval(() => {

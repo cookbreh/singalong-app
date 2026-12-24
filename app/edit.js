@@ -1,7 +1,7 @@
 // The Edit step: plays your voice on top of the song, changes it and saves it as a file.
 import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=11';
 import { clock } from './player.js?v=11';
-import { loadFile, loadSound, saveDetails } from './storage.js?v=11';
+import { loadSound, saveDetails } from './storage.js?v=11';
 import {
   FX_DELAY,
   NO_FX,
@@ -334,9 +334,8 @@ async function download(withMusic) {
     let songBuffer = null;
     let zero = Math.min(...parts.map((p) => p.start)); // the moment in the song when the file begins
     if (withMusic) {
-      const file = await loadFile(take.song.key);
-      if (!file) throw Error("the song file isn't saved here any more. Load it again first.");
-      songBuffer = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await file.arrayBuffer());
+      const file = await (await fetch($('audio').src)).arrayBuffer(); // the open song, also if it couldn't be saved
+      songBuffer = await new OfflineAudioContext(2, 1, rate).decodeAudioData(file);
       zero = FX_DELAY;
     }
     const length = Math.max(songBuffer?.duration || 0, ...parts.map((p) => p.start - zero + p.buffer.duration + 3));
