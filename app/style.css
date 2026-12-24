@@ -5,7 +5,7 @@
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:500;font-display:swap;src:url(zen-kaku-500.woff2)}
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url(zen-kaku-700.woff2)}
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url(zen-kaku-900.woff2)}
-:root{color-scheme:light dark;--paper:light-dark(#e8e8e5,#141413);--ink:light-dark(#161615,#eae9e5);--dim:light-dark(#5f5e59,#a3a29b);--line:light-dark(#bcbbb5,#3d3c39);--warn:light-dark(#a82a15,#ff8e75);--shu:#e5533a;--sumi:#161615}
+:root{color-scheme:light dark;--paper:light-dark(#e8e8e5,#141413);--ink:light-dark(#161615,#eae9e5);--dim:light-dark(#5f5e59,#a3a29b);--line:light-dark(#bcbbb5,#3d3c39);--warn:light-dark(#a82a15,#ff8e75);--shu:#e5533a;--sumi:#161615;--glide:cubic-bezier(.2,.8,.2,1)}
 @supports not (color:light-dark(#000,#fff)){:root{--paper:#e8e8e5;--ink:#161615;--dim:#5f5e59;--line:#bcbbb5;--warn:#a82a15}} /* phones from before 2024 */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -136,7 +136,7 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #lines.rough button{color:var(--ink)}
 #lines p{font-size:20px;line-height:1.8;white-space:pre-wrap;color:var(--dim)}
 #lines.moving::after{content:"";display:block;height:60%}
-#finder{position:sticky;bottom:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:8px 60px 8px 20px;font-weight:700;animation:slide .5s cubic-bezier(.2,.8,.2,1)}
+#finder{position:sticky;bottom:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:8px 60px 8px 20px;font-weight:700;animation:slide .5s var(--glide)}
 #finder,#finderTab{background:var(--shu);color:var(--sumi)}
 #finder p{padding:9px 0}
 #finderCount{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -145,8 +145,8 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #finderBtn{text-align:left;white-space:normal;text-decoration-color:currentColor}
 #finderHide{position:absolute;top:8px;right:8px;width:44px;min-height:44px;padding:0;border:0;font-size:26px;line-height:1}
 #finder #finderHide:hover,#finderTab:hover{background:var(--sumi);color:var(--shu)}
-#finderTab{position:fixed;right:0;top:50%;translate:0 -50%;writing-mode:vertical-rl;padding:22px 9px;border:0;font-weight:700;z-index:5;animation:slide .4s cubic-bezier(.2,.8,.2,1)}
-@keyframes slide{from{transform:translateX(100vw)}}
+#finderTab{position:fixed;right:0;top:50%;translate:0 -50%;writing-mode:vertical-rl;padding:22px 9px;border:0;font-weight:700;z-index:5;animation:slide .4s var(--glide)}
+@keyframes slide{from{transform:translateX(var(--from,100vw))}}
 #lyrBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px}
 #lyrBar div{display:flex;align-items:center;gap:4px;color:var(--dim)}
 #lyrBar div button{border:0;width:44px;min-height:44px;padding:0;font-size:20px}
@@ -189,7 +189,7 @@ dialog::backdrop{background:#0e0e0dc0}
 dialog[open]{display:grid;gap:20px}
 dialog form[method]{display:flex;justify-content:space-between;align-items:center}
 /* Settings slide in as a strip on the right, like the obi on the left */
-.side{margin:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-height:none;align-content:start;border-left:8px solid var(--shu);padding:28px 32px}
+.side{margin:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-height:none;align-content:start;border-left:8px solid var(--shu);padding:28px 32px;--from:100%;animation:slide .3s var(--glide)}
 dialog>button{justify-self:start}
 #lyrForm,#keyForm{display:flex;gap:20px;align-items:end}
 #lyrMsg:empty{display:none}
@@ -210,7 +210,8 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 #ytbPic span{display:flex;align-items:center;gap:8px;padding:0 16px;font-size:16px}
 #ytbPic svg{width:20px}
 #ytbMark{justify-self:start;padding:12px 24px;text-decoration:none;cursor:grab}
-#toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--paper);padding:8px 24px;min-height:60px;display:flex;gap:24px;align-items:center;max-width:min(480px,calc(100vw - 48px));z-index:9}
+#toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--paper);padding:8px 24px;min-height:60px;display:flex;gap:24px;align-items:center;max-width:min(480px,calc(100vw - 48px));z-index:9;animation:rise .4s var(--glide)}
+@keyframes rise{from{transform:translateY(calc(100% + 24px))}}
 @media(min-width:1000px){#toast{right:auto;left:calc(112px + min(5vw,80px))}}
 #toast .text:hover{color:var(--paper)}
 
