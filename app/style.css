@@ -230,6 +230,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  #more{grid-column:1/-1}
  #controls{gap:10px}#now{font-size:40px}
  #v-sing{height:max(380px,calc(100dvh - 506px))}
+ #finderTab{position:absolute;right:calc(-1*clamp(20px,5vw,80px))} /* beside the lyrics, or it would cover YouTube's player */
  nav{padding:20px 0 24px}
 }
 @media(max-width:640px){
@@ -240,7 +241,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  h1{font-size:20px}
  #deck{grid-template-columns:minmax(0,1fr)}
  #screen{aspect-ratio:16/9;height:auto;max-height:none}
- #v-sing{min-height:480px}#finder{margin-inline:-20px}
+ #v-sing{min-height:480px}#finder{margin-inline:-20px}#v-sing:has(#finderTab:not([hidden])) #lines{padding-right:28px}
  #presets{grid-template-columns:repeat(3,minmax(0,1fr))}
  #presets button:nth-child(4){border-left:0}#presets button:nth-child(n+4){border-top:1px solid var(--line)}
  .fx{grid-template-columns:minmax(0,1fr)}
