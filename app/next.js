@@ -6,7 +6,7 @@ const MOST = 30;
 const text = (value, length) => (typeof value === 'string' ? value.trim().slice(0, length) : '');
 // Only what a song needs. Anything else is no song: broken storage can never break the app.
 const clean = (song) =>
-  song?.kind === 'yt' && /^[\w-]{11}$/.test(song.key) && typeof song.title === 'string'
+  song?.kind === 'yt' && /^[\w-]{11}$/.test(song.key) && text(song.title)
     ? { kind: 'yt', key: song.key, title: text(song.title, 200), author: text(song.author, 200), by: text(song.by, 40) } // by: who sings
     : null;
 
@@ -35,14 +35,16 @@ export function nextSongs(store) {
 // "Ana, Đurđevdan", or only the song if nobody is named
 export const nextLine = (song) => (song.by ? song.by + ', ' : '') + niceTitle(song.title);
 
-// Opens the next song that can play. `open` answers true if it does, `skipped` hears of each one that doesn't.
-// Every try takes one song off the list, so this always ends.
+// Opens the next song that can play. `skipped` hears of each one that can't.
+// `open` answers true if the song plays, false if this video can't play, and nothing if it couldn't be told: then the song stays.
+// Every round ends or takes one song off the list, so this can never loop.
 export async function playNext(list, open, skipped = () => {}) {
-  for (let song; (song = list.take()); skipped(song))
-    if (
-      await Promise.resolve(song)
-        .then(open)
-        .catch(() => false)
-    )
-      return song;
+  for (let song; (song = list.all()[0]); skipped(song)) {
+    const plays = await Promise.resolve(song)
+      .then(open)
+      .catch(() => {});
+    if (plays === undefined) return;
+    list.remove(song.key);
+    if (plays) return song;
+  }
 }

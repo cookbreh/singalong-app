@@ -72,6 +72,8 @@ test('what is not a YouTube song is refused', () => {
     song(1, { key: 'twelve-chars' }),
     song(1, { key: 5 }),
     song(1, { title: 7 }),
+    song(1, { title: '' }),
+    song(1, { title: '  ' }),
   ];
   for (const b of bad) assert.equal(list.add(b), false);
   assert.deepEqual(list.all(), []);
@@ -87,7 +89,9 @@ test('broken storage never breaks the list', () => {
     assert.equal(list.add(song(1)), true);
     assert.deepEqual(keys(list), [song(1).key]);
   }
-  const list = nextSongs(fakeStore([null, song(1), { junk: true }, { ...song(2), image: 'x' }, song(3, { key: 'bad' })]));
+  const list = nextSongs(
+    fakeStore([null, song(1), { junk: true }, { ...song(2), image: 'x' }, song(3, { key: 'bad' }), song(4, { title: ' ' })]),
+  );
   assert.deepEqual(list.all(), [song(1), song(2)]);
 });
 
@@ -150,13 +154,13 @@ test('playNext skips songs that cannot play', async () => {
   assert.deepEqual(keys(list), [song(4).key]);
 });
 
-test('playNext ends when no song can play', async () => {
+test('playNext ends when no song can play, with one try for each', async () => {
   const list = filled(5);
   let opened = 0;
   let skipped = 0;
   const played = await playNext(
     list,
-    async () => void opened++,
+    async () => !++opened,
     () => skipped++,
   );
   assert.equal(played, undefined);
@@ -165,17 +169,38 @@ test('playNext ends when no song can play', async () => {
   assert.deepEqual(list.all(), []);
 });
 
-test('playNext goes on when opening throws', async () => {
+test('playNext stops and keeps the song when it could not be told whether it plays', async () => {
+  const opens = [() => undefined, async () => undefined, () => Promise.reject(Error('later'))];
+  opens.push(() => {
+    throw Error('now');
+  });
+  for (const open of opens) {
+    const list = filled(3);
+    let opened = 0;
+    let skipped = 0;
+    const played = await playNext(
+      list,
+      (s) => (opened++, open(s)),
+      () => skipped++,
+    );
+    assert.equal(played, undefined);
+    assert.equal(opened, 1);
+    assert.equal(skipped, 0);
+    assert.equal(list.all().length, 3);
+  }
+});
+
+test('playNext skips one song, then keeps the one it could not tell', async () => {
   const list = filled(3);
-  let opened = 0;
-  const open = (s) => {
-    opened++;
-    if (s.key === song(1).key) throw Error('now');
-    if (s.key === song(2).key) return Promise.reject(Error('later'));
-    return true;
-  };
-  assert.deepEqual(await playNext(list, open), song(3));
-  assert.equal(opened, 3);
+  const skipped = [];
+  const played = await playNext(
+    list,
+    (s) => (s.key === song(1).key ? false : undefined),
+    (s) => skipped.push(s.key),
+  );
+  assert.equal(played, undefined);
+  assert.deepEqual(skipped, [song(1).key]);
+  assert.deepEqual(keys(list), [song(2).key, song(3).key]);
 });
 
 test('playNext does nothing with an empty list', async () => {
