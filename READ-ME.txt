@@ -16,6 +16,8 @@ Sing
      the song. With the key, the app looks for one by itself.
   2. Sing: put on headphones (with a cable is best), press "Record",
      allow the microphone, and sing. Press "Stop" when you are done.
+     "More songs" shows songs by the same singer and similar ones, also while
+     a song plays. Press one to sing it now, or its plus to sing it next.
      After a song you see three more. If you didn't record and press nothing,
      the first one starts after 15 seconds.
   3. Edit: opens by itself. "Listen" plays only your voice. Turn on "With the
