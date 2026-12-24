@@ -1,0 +1,58 @@
+# Every pull request is tested, and goes onto main (and so onto the website) by itself if all tests pass.
+# A draft waits until it is marked as ready. A pull request from someone else's copy of the repository is never touched.
+name: Test and merge
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: write
+  pages: write
+jobs:
+  merge:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the browser for the tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" playwright@1.63.0
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/tools/node_modules" >> "$GITHUB_ENV"
+      - name: Test, then merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          version() { git show "$1:app/index.html" | grep -oP 'singalong-version" content="\K\d+'; }
+          # Exactly what was tested goes onto main. If main moved meanwhile, the push is refused, and all is tested again.
+          for try in 1 2 3; do
+            git fetch origin main
+            git merge --no-edit origin/main || { echo '::error::This does not fit onto main any more. Bring the branch up to date.'; exit 1; }
+            if ! git diff --quiet origin/main HEAD -- app && [ "$(version HEAD)" -le "$(version origin/main)" ]; then
+              echo '::error::Files in app/ changed, so the version number must be higher than the one on main.'
+              exit 1
+            fi
+            node --test
+            pids=()
+            for test in tests/*-browser.mjs; do
+              node "$test" > "$RUNNER_TEMP/$(basename "$test").txt" 2>&1 & pids+=($!)
+            done
+            failed=0
+            for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+            tail -n 400 "$RUNNER_TEMP"/*-browser.mjs.txt
+            [ "$failed" = 0 ] || { echo '::error::A browser test failed. Look for FAIL above.'; exit 1; }
+            if git push origin HEAD:main; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" # GitHub publishes the website by itself only after a person's push
+              exit 0
+            fi
+          done
+          echo '::error::main moved three times during the tests. Run this again.'
+          exit 1
