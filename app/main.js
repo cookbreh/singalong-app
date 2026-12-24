@@ -92,7 +92,7 @@ async function openLink(id) {
   const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
   if (turn !== lastOpened) return;
   if ([401, 403].includes(reply?.status)) return findOtherUpload(song);
-  if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Check the link.", true);
+  if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Copy its link again.", true);
   if (reply?.ok) {
     const { title, author_name } = await reply.json();
     Object.assign(song, { title, author: author_name });

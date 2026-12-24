@@ -203,12 +203,12 @@ export function drawLyrics(songTime) {
 /* ---------- Finding lyrics ---------- */
 async function searchLyrics(params) {
   const failed = () => {
-    throw Error("The lyrics website doesn't answer. Try again in a minute.");
+    throw Error("The lyrics website doesn't answer.");
   };
   const reply = await fetch('https://lrclib.net/api/search?' + new URLSearchParams(params), { signal: AbortSignal.timeout(10000) }).catch(
     failed,
   );
-  if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy. Try again in a minute.');
+  if (reply.status === 429 || reply.status === 503) throw Error('The lyrics website is busy.');
   if (!reply.ok) throw Error(`The lyrics website answered with an error (${reply.status}).`);
   const answers = await reply.json().catch(failed);
   if (!Array.isArray(answers)) failed();
@@ -268,7 +268,7 @@ export async function loadLyrics(song) {
         `These lyrics are for a version ${Math.abs(difference)} s ${difference > 0 ? 'longer' : 'shorter'}. Use − and + below them if they don't match.`,
       );
   } catch (e) {
-    if (!outdated() && !saved) show(null, e.message);
+    if (!outdated() && !saved) show(null, e.message + ' Try "Change lyrics" in a minute.');
   }
 }
 
@@ -315,7 +315,7 @@ $('lyrForm').onsubmit = async (e) => {
       ),
     );
   } catch (err) {
-    $('lyrMsg').textContent = err.message;
+    $('lyrMsg').textContent = err.message + ' Try again in a minute.';
   }
 };
 $('lyrUse').onclick = () => {
