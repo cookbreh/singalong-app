@@ -1,14 +1,14 @@
 // Lyrics without line times: the strip that asks for a few taps. And if you turn it on in Settings, a small speech model
 // listens to the song you sang, or to the song itself while it plays, on this computer, and finds the times.
-import { $, animate, now, setText, state, toast, until } from './base.js?v=13';
-import { newestSound, recordedSeconds } from './recorder.js?v=13';
-import { loadSound } from './storage.js?v=13';
-import { at16k, toBuffer } from './sound.js?v=13';
-import { MODEL, deleteModel, hasModel } from './model.js?v=13';
-import { tapsNeeded } from './titles.js?v=13';
-import { clock } from './player.js?v=13';
-import { canHear as canHearTab, hearSong } from './hear.js?v=13';
-import { comingLines } from './match.js?v=13';
+import { $, animate, now, setText, state, toast, until } from './base.js?v=14';
+import { newestSound, recordedSeconds } from './recorder.js?v=14';
+import { loadSound } from './storage.js?v=14';
+import { at16k, toBuffer } from './sound.js?v=14';
+import { MODEL, deleteModel, hasModel } from './model.js?v=14';
+import { tapsNeeded } from './titles.js?v=14';
+import { clock } from './player.js?v=14';
+import { canHear as canHearTab, hearSong } from './hear.js?v=14';
+import { comingLines } from './match.js?v=14';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
@@ -23,7 +23,7 @@ let turn = 0; // goes up when the lyrics change or listening starts anew: what i
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=13', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=14', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;
@@ -276,7 +276,7 @@ async function listenToSong(tell) {
 // The click on the strip: says what happens while the song is heard, and what came of it
 const HEARING = {
   waiting: () => 'Waiting for the song to play…',
-  listening: ({ found, lines }) => `Listening to the song. ${found} of ${lines} lines found. The lyrics follow roughly until it ends.`,
+  listening: ({ found, lines }) => `Listening, ${found} of ${lines} lines found. The lyrics are rough until the end.`,
   silent: () => 'Singalong hears nothing. Turn up the music in the video.',
   finishing: () => 'Finding the line times…',
 };
@@ -288,7 +288,9 @@ async function listenToSongNow() {
   show('');
   if (why === 'error') toast(error);
   else if (whole && found < (lines * 2) / 3)
-    toast(`${found} of ${lines} lines were found. The others are estimated. When the song plays again, tap a line that comes at the wrong time.`);
+    toast(
+      `${found} of ${lines} lines were found. The others are estimated. When the song plays again, tap a line that comes at the wrong time.`,
+    );
   else if (whole) toast('The line times were found. The lyrics follow the song now.');
   else if (found) toast(`${found} of ${lines} lines have their time now.`);
   else if (why === 'ended' || why === 'slow') toast("The line times couldn't be found. Tap the lines instead.");
