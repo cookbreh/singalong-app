@@ -6,8 +6,10 @@ import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stay
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
 import { listenAlong, newRecording } from './listener.js?v=11';
 import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
-import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
-import { onOpen, songOver } from './upnext.js?v=11';
+import { findOtherUpload, onPick, showMore } from './search.js?v=11';
+import { addAll, onOpen, songOver } from './upnext.js?v=11';
+import { linkedSongs } from './playlist.js?v=11';
+import { linkedVideo } from './titles.js?v=11';
 import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=11';
 
 /* ---------- The three steps ---------- */
@@ -86,22 +88,19 @@ async function openSong(song, file, failed) {
   return true;
 }
 
-async function openLink(id) {
+// A video opens. Of a playlist the first song opens, and the others are sung next
+async function openLink(text) {
   const turn = ++lastOpened;
-  const song = { kind: 'yt', key: id, title: 'YouTube video', author: '' };
   say('Loading…');
-  const page = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
-  // Without an answer the song opens too, only without its title
-  const signal = AbortSignal.timeout(8000);
-  const reply = await fetch('https://www.youtube.com/oembed?format=json&url=' + page, { signal }).catch(() => null);
-  if (turn !== lastOpened) return;
-  if ([401, 403].includes(reply?.status)) return findOtherUpload(song);
-  if ([400, 404].includes(reply?.status)) return say("YouTube doesn't know this video. Check the link.", true);
-  if (reply?.ok) {
-    const { title, author_name } = await reply.json();
-    Object.assign(song, { title, author: author_name });
+  try {
+    const { songs, refused } = await linkedSongs(text, $('loadForm'));
+    if (turn !== lastOpened) return;
+    if (!state.recording) openSong(songs.shift());
+    if (songs.length) toast(addAll(songs, refused));
+  } catch (e) {
+    if (turn !== lastOpened) return;
+    return e.message === OWNER_BLOCKS ? findOtherUpload({ key: linkedVideo(text) }) : say(e.message, true);
   }
-  openSong(song);
 }
 onPick({ song: openSong, link: openLink });
 onOpen(openSong);
@@ -128,7 +127,7 @@ function openAddress() {
   if (!id) return say('Open a song on YouTube first, then click "Sing this" there. Or paste a YouTube link above.', true);
   history.replaceState(null, '', '#song=' + id); // the long address of the bookmark would open the song again at every Back
   if (state.song?.key === id) return show('sing');
-  openLink(id);
+  openLink('?v=' + id);
 }
 addEventListener('hashchange', openAddress);
 

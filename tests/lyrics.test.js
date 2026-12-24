@@ -1,13 +1,37 @@
 // Run in this folder's parent: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor } from '../app/titles.js';
+import { guessSong, isSameSong, linkedList, linkedVideo, parseLyrics, pickLyrics, searchesFor } from '../app/titles.js';
 
 const video = (title, author = 'Croatia Records') => ({ title, author });
 // An answer of lrclib.net, as lyrics.js passes it on. difference: seconds longer than the video.
 const answer = (artist, title, plain, { timed = true, difference = 0 } = {}) => {
   return { artist, title, plain, text: timed ? `[00:01.00]${plain}` : plain, timed, difference };
 };
+
+test('reads pasted links', () => {
+  const list = 'PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI';
+  const playlists = [
+    `https://www.youtube.com/playlist?list=${list}`,
+    `https://youtube.com/playlist?list=${list}&si=Ab-c_123`,
+    `https://m.youtube.com/playlist?app=desktop&list=${list}`,
+    `https://music.youtube.com/playlist?list=${list}&feature=shared`,
+    `www.youtube.com/watch?list=${list}`,
+  ];
+  for (const link of playlists) assert.deepEqual([linkedVideo(link), linkedList(link)], [undefined, list], link);
+  const videos = [
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    `https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=${list}&index=3`,
+    `https://www.youtube.com/watch?list=${list}&v=dQw4w9WgXcQ`,
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1',
+    `https://youtu.be/dQw4w9WgXcQ?si=x&list=${list}`,
+    'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ',
+    'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+  ];
+  for (const link of videos) assert.deepEqual([linkedVideo(link), linkedList(link)], ['dQw4w9WgXcQ', undefined], link);
+  for (const link of ['https://www.youtube.com/', 'https://www.youtube.com/playlist?list=', `https://example.com/playlist?list=${list}`])
+    assert.deepEqual([linkedVideo(link), linkedList(link)], [undefined, undefined], link);
+});
 
 test('reads line times', () => {
   const lines = parseLyrics('[ar:Ceca]\n[offset:+500]\n[00:10.50]Prvi <00:11.00>red\n[00:20.00][1:05]Refren\n[00:30]\nno time');

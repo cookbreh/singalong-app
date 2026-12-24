@@ -19,9 +19,9 @@ let songFailed = () => {}; // YouTube says the open video can't play
 export const onSongError = (fn) => (songFailed = fn);
 
 let api, making, yt, ytError;
-const giveUp = (no) =>
-  setTimeout(no, 20000, Error("YouTube's player didn't start. Check your connection or ad blocker, then reload this page."));
-const loadApi = () =>
+export const NO_PLAYER = "YouTube's player didn't start. Check your connection or ad blocker, then reload this page.";
+const giveUp = (no) => setTimeout(no, 20000, Error(NO_PLAYER));
+export const loadApi = () =>
   (api ||= new Promise((ok, no) => {
     giveUp(no);
     window.onYouTubeIframeAPIReady = ok;

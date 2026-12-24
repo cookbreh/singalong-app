@@ -4,7 +4,7 @@
 import { $, el, niceTitle, say, settings, state } from './base.js?v=11';
 import { singer } from './lyrics.js?v=11';
 import { OWNER_BLOCKS } from './player.js?v=11';
-import { guessSong, isSameSong } from './titles.js?v=11';
+import { guessSong, isSameSong, linkedList, linkedVideo } from './titles.js?v=11';
 
 const API = 'https://www.googleapis.com/youtube/v3/';
 const PAUSE = 500; // ms
@@ -12,7 +12,6 @@ const website = location.origin + '/*'; // how Google wants the app's address wr
 const answers = new Map();
 let timer, request, picked, blocked;
 
-export const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
 export const hasKey = () => !!settings.get('ytKey');
 export const isLink = (text) => /^(https?:\/\/|www\.|youtu)\S+$/i.test(text);
 const plainText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent; // titles arrive with &amp; and the like
@@ -120,8 +119,8 @@ $('link').oninput = ({ inputType }) => {
   clearTimeout(timer);
   if (hasKey() && text.length > 1 && !isLink(text)) return void (timer = setTimeout(search, PAUSE, text));
   close();
-  // A pasted link to one video starts by itself
-  if (/Paste|Drop/.test(inputType) && isLink(text) && linkedVideo(text)) $('loadForm').requestSubmit();
+  // A pasted link starts by itself
+  if (/Paste|Drop/.test(inputType) && isLink(text) && (linkedVideo(text) || linkedList(text))) $('loadForm').requestSubmit();
 };
 $('link').onkeydown = (e) => {
   if (e.key === 'Escape') close();
@@ -141,11 +140,11 @@ $('loadForm').onsubmit = (e) => {
     window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(text), '_blank', 'noopener');
     return open(note('YouTube opened in a new tab. Copy the link of your song there and paste it here.'));
   }
-  const id = linkedVideo(text);
-  if (!id) return open(note('That is not a link to one YouTube video. Open the video on YouTube and copy its link.'));
+  if (!linkedVideo(text) && !linkedList(text))
+    return open(note('That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.'));
   close();
   $('link').value = '';
-  picked.link(id);
+  picked.link(text);
 };
 
 /* ---------- A video that only plays on YouTube itself ---------- */
@@ -220,5 +219,5 @@ $('keyDlg').onclose = () => $('ytKey').focus();
 $('website').textContent = website;
 drawSearch();
 
-// handlers: song({ kind, key, title, author }) for a suggestion, link(id) for a pasted link
+// handlers: song({ kind, key, title, author }) for a suggestion, link(text) for a pasted link
 export const onPick = (handlers) => (picked = handlers);
