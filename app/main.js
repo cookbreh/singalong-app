@@ -318,7 +318,7 @@ function remove(take) {
 
 /* ---------- Buttons and keys ---------- */
 for (const button of document.querySelectorAll('.privacy')) button.onclick = () => $('privDlg').showModal();
-$('ytbBtn').onclick = () => $('ytbDlg').showModal();
+$('ytbLink').onclick = $('ytbBtn').onclick = () => $('ytbDlg').showModal();
 if (/Mac/.test(navigator.platform)) $('ytbKeys').textContent = '⌘ Cmd';
 $('ytbMark').onclick = $('ytbMark').ondragstart = (e) => {
   if (e.type === 'click') e.preventDefault();
