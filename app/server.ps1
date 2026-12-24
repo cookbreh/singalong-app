@@ -1,7 +1,7 @@
 # Small web server for this folder only. It can be reached only from this computer.
 param([switch]$NoBrowser)
 $root = [IO.Path]::GetFullPath($PSScriptRoot)
-$types = @{ '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.wasm' = 'application/wasm'; '.zip' = 'application/zip' }
+$types = @{ '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.wasm' = 'application/wasm'; '.zip' = 'application/zip'; '.woff2' = 'font/woff2' }
 $version = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'index.html')), 'name="singalong-version" content="\d+"').Value
 
 # Recordings belong to the address http://localhost:8123, so use the Singalong that is already there

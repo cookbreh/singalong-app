@@ -1,3 +1,9 @@
+/* The typeface in small files: Latin and Cyrillic letters, and only the title in the heaviest one.
+   Letters that it doesn't have (č, ć, š, ž, đ, Japanese) come from the computer's own fonts. */
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:400;font-display:swap;src:url(zen-kaku-400.woff2)}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:500;font-display:swap;src:url(zen-kaku-500.woff2)}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url(zen-kaku-700.woff2)}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url(zen-kaku-900.woff2)}
 :root{color-scheme:light dark;--paper:light-dark(#e8e8e5,#141413);--ink:light-dark(#161615,#eae9e5);--dim:light-dark(#5f5e59,#a3a29b);--line:light-dark(#bcbbb5,#3d3c39);--warn:light-dark(#a82a15,#ff8e75);--shu:#e5533a;--sumi:#161615}
 @supports not (color:light-dark(#000,#fff)){:root{--paper:#e8e8e5;--ink:#161615;--dim:#5f5e59;--line:#bcbbb5;--warn:#a82a15}} /* phones from before 2024 */
 *{box-sizing:border-box;min-width:0}
