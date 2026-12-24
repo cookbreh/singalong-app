@@ -1,4 +1,4 @@
-// Passes raw microphone sound to the page in small pieces, each with its exact time.
+// Passes raw sound (your microphone, or the song for the line finder) to the page in small pieces, each with its exact time.
 registerProcessor(
   'voice-tap',
   class extends AudioWorkletProcessor {
