@@ -342,4 +342,5 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 .big #cue{gap:1vw}.big #cue i{width:2vw;height:2vw}
 @media(max-aspect-ratio:1){.big main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}}
 @media(hover:none){#ytbPart,#ytbLink{display:none}} /* nothing to pull with a finger */
+@media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

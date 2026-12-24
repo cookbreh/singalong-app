@@ -411,6 +411,9 @@ setInterval(() => {
 }, 80);
 
 /* ---------- Start ---------- */
+// From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
+const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
+if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
 show('song');
 updateButtons();
 loadTakes()

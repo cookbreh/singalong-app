@@ -7,6 +7,7 @@
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
 <meta name="singalong-version" content="11">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=11">
 </head>
@@ -30,7 +31,7 @@
     <section id="v-song">
       <form id="loadForm">
         <label for="link">What do you want to sing?</label>
-        <div id="ask"><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"><button id="go" class="solid">Continue</button></div>
+        <div id="ask"><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"><button id="paste" type="button" hidden>Paste</button><button id="go" class="solid">Continue</button></div>
         <ul id="suggest" class="songs" role="listbox" aria-label="Songs on YouTube" hidden></ul>
       </form>
       <p class="hint with-key">Can't find it? Paste a YouTube link into the same field.</p>
