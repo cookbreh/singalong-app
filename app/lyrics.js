@@ -31,8 +31,8 @@ export function show(found, message) {
   markVerses();
 }
 function draw(found, message = '') {
-  lyrics = found && { offset: 0, marks: {}, ...found, lines: parseLyrics(found.text) };
-  const all = found ? linesOf(found.text) : [];
+  lyrics = found && { offset: 0, marks: {}, ...found, lines: found.lines || parseLyrics(found.text) };
+  const all = found && !found.lines ? linesOf(found.text) : []; // the lines of the PC are ready, see below
   const known = Object.fromEntries(all.flatMap(({ t }, i) => (t === undefined ? [] : [[i, t]])));
   const missing = all.length - Object.keys(known).length;
   if (missing > all.length / 2) {
@@ -68,7 +68,7 @@ function draw(found, message = '') {
   focusLyrics();
   showOffset();
 }
-// Duet: the phone shows the PC's lyrics, with the same times
+// Duet: the phone shows the PC's lyrics, with the same lines and times
 export const lyricsNow = () => lyrics;
 export function showLyricsOfPc(theirs) {
   if (theirs?.text !== lyrics?.text || !theirs) draw(theirs, 'No lyrics here yet. They appear when the computer has them.');
