@@ -4,7 +4,7 @@
 import { $, el, median, now, say, state, toast, until } from './base.js?v=10';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
-const YT_ERRORS = {
+export const YT_ERRORS = {
   2: "That link doesn't look right.",
   5: "YouTube couldn't play this video here.",
   100: 'This video was removed or is private.',

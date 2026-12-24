@@ -1,8 +1,8 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself.
-import { $, el, niceTitle, say, settings, state, toast } from './base.js?v=10';
-import { nextLine, nextSongs, playNext } from './next.js?v=10';
-import { onSongError, OWNER_BLOCKS } from './player.js?v=10';
+import { $, el, niceTitle, now, say, settings, state, toast } from './base.js?v=10';
+import { MOST, nextLine, nextSongs, playNext } from './next.js?v=10';
+import { onSongError, OWNER_BLOCKS, YT_ERRORS } from './player.js?v=10';
 import { card, findVideos, hasKey, isLink, linkedVideo, showMore } from './search.js?v=10';
 import { readyText } from './duet.js?v=10';
 
@@ -18,7 +18,7 @@ export function drawNext() {
   const first = songs.length ? nextLine(songs[0]) : '';
   $('nextLine').textContent = first ? 'Next: ' + first : 'Add the next song';
   $('nextStart').textContent = 'Sing next: ' + first;
-  $('nextNow').hidden = $('nextStart').hidden = $('nextSongs').hidden = !first;
+  $('nextNow').hidden = $('nextStart').hidden = $('nextSongs').hidden = !songs.length;
   $('nextLink').placeholder = hasKey() ? 'Search a song on YouTube' : 'Paste a YouTube link';
   $('nextSongs').replaceChildren(
     ...songs.map((song) =>
@@ -44,8 +44,11 @@ function remove(song) {
   $('nextLine').parentNode.focus(); // the button that had the focus is gone
 }
 function add(song) {
-  if (!list.add({ ...song, by: $('nextBy').value.trim() }))
-    return tell(list.all().some((s) => s.key === song.key) ? 'This song is already on the list.' : 'The list is full.');
+  if (!list.add({ ...song, by: $('nextBy').value.trim() })) {
+    const songs = list.all();
+    if (songs.some((s) => s.key === song.key)) return tell('This song is already on the list.');
+    return tell(songs.length < MOST ? "This song couldn't be added." : 'The list is full.');
+  }
   $('nextLink').value = $('nextBy').value = ''; // the song after this one is someone else's
   $('nextFound').hidden = true;
   drawNext();
@@ -85,56 +88,70 @@ $('nextForm').onsubmit = async (e) => {
   if ([400, 404].includes(reply?.status)) return tell("YouTube doesn't know this video. Check the link.");
   if (reply?.ok) {
     const { title, author_name } = await reply.json();
-    Object.assign(song, { title, author: author_name });
+    Object.assign(song, { title: title || song.title, author: author_name || '' });
   }
   add(song);
 };
 $('nextLine').closest('details').ontoggle = (e) => {
   drawNext(); // the key for the search may be new
+  $('nextMsg').textContent = '';
   if (e.target.open) seen($('next'));
 };
 addEventListener('storage', drawNext); // another tab changed the list
 drawNext();
 
 /* ---------- The next song starts by itself ---------- */
-const WAIT = window.nextWait ?? 8000; // ms in which "Stop" keeps the next song from starting. Tests make it shorter
-let open, timer, busy;
+const WAIT = 8; // seconds in which the next song can still be stopped
+const CANT_PLAY = [2, 5, 100, 101, 150].map((code) => YT_ERRORS[code]); // what YouTube says about one video, not about the connection
+let open, busy;
 export const onOpen = (fn) => (open = fn); // main.js opens the songs
 
+// The answers that playNext wants
 async function plays({ by, ...song }) {
-  drawNext();
-  await open(song);
-  if (state.song === song) state.source.play();
-  return state.song === song || state.view !== 'song'; // else it couldn't be opened, and the Song page says why
+  let error;
+  if (await open(song, null, (e) => void (error = e))) {
+    if (state.view === 'sing') state.source.play();
+    return true;
+  }
+  if (!error) return; // another song was chosen meanwhile: this one stays on the list
+  say(error.message, true); // the Song page is open now
+  if (CANT_PLAY.includes(error.message)) return false;
 }
 async function singNext() {
-  clearTimeout(timer);
+  endWait();
   if (busy || state.recording) return;
   busy = true;
-  await playNext(list, plays, (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`));
-  busy = false;
+  $('nextMsg').textContent = '';
+  await playNext(list, plays, (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`)).finally(() => (busy = false));
   drawNext();
 }
 $('nextNow').onclick = $('nextStart').onclick = singNext;
 
-// Says what comes next and starts it after a few seconds, if nobody does anything else meanwhile.
+// Says that the next song comes, and starts it after a few seconds if nobody does anything else meanwhile.
 // reason: why the open song can't play. Answers false if nothing comes next.
+let endWait = () => {};
 function wait(reason = '') {
   const { song } = state;
   const [next] = list.all();
   if (state.view !== 'sing' || state.recording || !next) return false;
-  clearTimeout(timer); // never two at once
-  const calm = () => say(reason || readyText(), !!reason);
-  const stop = () => {
-    clearTimeout(timer);
-    calm();
-    $('nextNow').focus(); // the button that had the focus is gone
+  endWait(); // never two at once
+  const end = now() + WAIT;
+  const here = () => state.song === song && state.view === 'sing' && !state.recording;
+  const watch = setInterval(() => {
+    if (!here() || state.source.playing() || list.all()[0]?.key !== next.key) endWait();
+    else if (now() > end) singNext();
+  }, 250);
+  // Record, Play, the time bar, Stop, another page: every click keeps the next song from starting. Not a look at the list
+  const click = (e) => e.target.closest('#next') || endWait();
+  addEventListener('click', click, true);
+  endWait = () => {
+    clearInterval(watch);
+    removeEventListener('click', click, true);
+    endWait = () => {};
+    if (here()) say(reason || readyText(), !!reason); // else the status already says something newer
   };
-  say(`${reason} Next: ${nextLine(next)}. It starts in a few seconds.`.trim(), false, { textContent: 'Stop', onclick: stop });
-  timer = setTimeout(() => {
-    if (state.song !== song || state.view !== 'sing' || state.recording) return;
-    state.source.playing() ? calm() : singNext(); // if someone pressed Play again, nothing starts
-  }, WAIT);
+  const stop = { textContent: 'Stop', onclick: () => $('nextNow').focus() }; // its own button is gone after the click
+  say(`${reason} The next song starts in a few seconds.`.trim(), false, stop);
   return true;
 }
 export const songOver = () => wait() || showMore();

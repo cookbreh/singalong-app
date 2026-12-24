@@ -2,7 +2,7 @@
 // Knows nothing about the page, so it can be tested alone (tests/next.test.js).
 import { niceTitle } from './base.js?v=10';
 
-const MOST = 30;
+export const MOST = 30;
 const text = (value, length) => (typeof value === 'string' ? value.trim().slice(0, length) : '');
 // Only what a song needs. Anything else is no song: broken storage can never break the app.
 const clean = (song) =>

@@ -36,7 +36,8 @@ function updateButtons() {
 
 /* ---------- Opening a song ---------- */
 let lastOpened = 0;
-async function openSong(song, file) {
+// failed: gets the error instead of the Song page's usual help, see upnext.js
+async function openSong(song, file, failed) {
   const turn = ++lastOpened;
   const outdated = () => turn !== lastOpened; // another song was chosen meanwhile
   if (location.pathname + location.hash !== addressOf(song)) history.pushState(null, '', addressOf(song));
@@ -67,6 +68,7 @@ async function openSong(song, file) {
     state.source = null;
     setText($('songTitle'), '');
     show('song');
+    if (failed) return failed(e);
     return e.message === OWNER_BLOCKS ? findOtherUpload(song) : say(e.message, true);
   }
   state.song = song;
@@ -77,6 +79,7 @@ async function openSong(song, file) {
   updateButtons();
   say(readyText());
   loadLyrics(song);
+  return true;
 }
 
 async function openLink(id) {
