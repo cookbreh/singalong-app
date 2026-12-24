@@ -428,7 +428,7 @@ body:not(.big) #layoutBtn{display:none}
  .big.no-lyrics main{grid-template-rows:auto auto;align-content:center}
  .no-lyrics #lines{height:auto}
 }
-@media(max-height:640px){.big #deck:has([open]){grid-template-rows:0 auto minmax(0,1fr)}.big #controls:has([open]){overflow-y:auto;align-content:start}} /* the list scrolls, the video stays */
+@media(max-height:640px){.big #deck:has(#next [open]){grid-template-rows:0 auto minmax(0,1fr)}.big #controls:has(#next [open]){overflow-y:auto;align-content:start}} /* the list scrolls, the video stays */
 @media(max-height:500px){.big #next{display:none}.big #deck{gap:4px}.big #controls{gap:0}.big #controls [data-status]{font-size:15px}}
 @media(max-aspect-ratio:1),(max-height:500px){.big #layoutBtn{display:none}}
 /* The others have three, and "Layout" changes them. Without lyrics it is always the third one, with the video in the middle of the screen */
@@ -444,7 +444,7 @@ body:not(.big) #layoutBtn{display:none}
   & #next{display:flex;align-items:start;gap:32px}
   & #nextNow{flex:none}
   & [open]{flex:1}
-  & #deck:has([open]) #screen{width:max(50%,356px)} /* room for the open list */
+  & #deck:has(#next [open]) #screen{width:max(50%,356px)} /* room for the open list */
  }
  .big:is([data-layout=below],.no-lyrics){
   --text:max(min(3vw,5.4vh),4vh);--fade:32px;--video:min(50vw,88vh,90vw - 520px); /* 200px stay free on each side */
@@ -453,7 +453,7 @@ body:not(.big) #layoutBtn{display:none}
   & #deck{grid-template:auto/minmax(0,1fr) max(var(--video),356px) minmax(0,1fr);gap:2vw}
   & #screen{grid-area:1/2;width:100%}
   & #controls{grid-area:1/1}
-  & #controls:not(:has([open])){z-index:1;height:0;min-height:100%;grid-auto-rows:max-content;align-content:safe end} /* a long message goes on beside the lyrics, and does not push them down */
+  & #controls:not(:has(#next [open])){z-index:1;height:0;min-height:100%;grid-auto-rows:max-content;align-content:safe end} /* a long message goes on beside the lyrics, and does not push them down */
   & :is(#more,#nextForm .lister){width:var(--side)}
   & #toast{top:calc(4vh + 250px);bottom:auto;max-width:var(--side)}
   & #lines{margin:0;padding-inline:calc(var(--side) + 1vw);text-align:center}
@@ -468,7 +468,7 @@ body:not(.big) #layoutBtn{display:none}
   & #v-sing{grid-row:3}
   & #layoutBtn{display:none}
  }
- .big #deck:has([open]){--video:27vw}
+ .big #deck:has(#next [open]){--video:27vw}
 }
 @media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
 @media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
