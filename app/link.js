@@ -1,6 +1,6 @@
 // A direct connection between two pages, for small messages and for files. The phone calls and the PC answers.
 // The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
-import { introduce } from './introduce.js?v=20';
+import { introduce } from './introduce.js?v=21';
 
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds

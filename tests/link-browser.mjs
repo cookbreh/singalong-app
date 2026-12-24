@@ -63,7 +63,7 @@ async function pair(progress = true) {
     pages.push(page);
     await page.evaluate(
       async ([me, progress]) => {
-        const { openLink } = await import('./link.js?v=20');
+        const { openLink } = await import('./link.js?v=21');
         Object.assign(window, { states: [], steps: [], got: [], messages: [] });
         const onProgress = (bytes, size, about) => window.steps.push([bytes, size, about?.name]);
         window.link = await openLink('a secret for the test', me, {
