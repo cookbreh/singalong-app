@@ -279,4 +279,5 @@ dialog .part{display:grid;gap:20px;justify-items:start}
 .phone #join{width:100%;min-height:72px;font-size:22px}
 .phone.recording #deck{--line:#0000;background:var(--shu);color:var(--sumi);box-shadow:0 0 0 100vmax var(--shu);clip-path:inset(0 -100vmax 0 calc(-1*clamp(20px,5vw,80px)))}
 @media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
+@media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
