@@ -1,6 +1,6 @@
-// The Edit step: plays your voice on top of the song, changes it and saves it as a file.
-import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=11';
-import { clock } from './player.js?v=11';
+// The Edit step: plays your voice, alone or on top of the song, changes it and saves it as a file.
+import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=11';
+import { clock, sources } from './player.js?v=11';
 import { loadSound, saveDetails } from './storage.js?v=11';
 import {
   FX_DELAY,
@@ -15,8 +15,10 @@ import {
 } from './sound.js?v=11';
 
 let fx = { ...NO_FX, ...settings.get('fx', {}) };
-let music = settings.get('music', 70);
-export const musicVolume = () => music;
+const MUSIC = 70; // how loud the song is where no slider changes it
+let music = settings.get('music', MUSIC);
+let withSong = settings.get('withSong', false); // Listen plays the song too
+export const songPlaysAlong = () => withSong;
 export const newRecordingFx = () => applyPreset('Natural', { ...NO_FX, ...settings.get('fx', {}) });
 // Sung in one room, both recordings hold both voices. An effect on only one of them would double that voice, so they share all effects.
 export const sameRoom = () => state.voices.some((t) => t.sameRoom);
@@ -39,7 +41,10 @@ export function selectTake(take, pcm = null) {
   Object.assign(state, { take, pcm });
   lastRun++;
   announced = false;
-  if (!state.voices.includes(take)) fromStart = true;
+  if (!state.voices.includes(take)) {
+    fromStart = true;
+    seen = null;
+  }
   if (!take) return void (sounds = []); // frees the memory
   fx = { ...NO_FX, ...take.fx };
   $('dlMix').hidden = take.song.kind !== 'file';
@@ -151,13 +156,54 @@ function follow(sound, i) {
   else source.start(start);
   sound.playing = { source, fade, start };
 }
+// Listen without the song: a stopwatch stands in for the song's player, so the voice follows it and YouTube stands still
+const player = () => sources[state.song.kind];
+const voicesEnd = () => Math.max(...state.voices.map((t) => startOf(t) + t.length));
+const stopwatch = {
+  stands: 0, // seconds of song time
+  began: null, // the real time when it began to run
+  play() {
+    this.pause();
+    this.began = now();
+  },
+  pause() {
+    if (player().playing()) player().pause(); // someone pressed play on the video itself
+    this.stands = this.time();
+    this.began = null;
+  },
+  seek(t) {
+    this.began = this.playing() ? now() : null;
+    this.stands = t;
+  },
+  // It stops by itself 2 seconds after the last voice, or before that where the song ends
+  end: () => Math.max(voicesEnd(), Math.min(player().duration() || Infinity, voicesEnd() + 2)),
+  time() {
+    return Math.min(this.stands + (this.began === null ? 0 : now() - this.began), this.end());
+  },
+  duration: () => player().duration(),
+  playing() {
+    return this.began !== null && this.time() < this.end();
+  },
+};
+let seen; // the song's time when the stopwatch last began there
+// Which player the page follows, and how loud the song is. It never moves the song: YouTube would start a video that has not played yet
+export function chooseSource() {
+  const source = state.view === 'edit' && !withSong ? stopwatch : player();
+  // The stopwatch goes on where the song stands. If the song has not moved since, it stays where you stopped listening
+  if (source === stopwatch && state.source !== stopwatch && seen !== (seen = player().time())) stopwatch.seek(seen);
+  state.source = source;
+  player().volume(state.view === 'edit' ? music : MUSIC);
+}
 async function listen() {
-  const { source, voices } = state;
-  if (source.playing()) return source.pause();
+  if (state.source.playing()) return state.source.pause();
   await wakeSound();
+  const time = state.source.time();
+  const before = state.source;
+  chooseSource(); // "With the song" may have changed while nothing played
+  const { source, voices } = state;
   const start = Math.min(...voices.map(startOf));
-  const end = Math.max(...voices.map((t) => startOf(t) + t.length));
-  if (fromStart || source.time() < start - 1.2 || source.time() > end) source.seek(Math.max(0, start - 1));
+  const far = fromStart || time < start - 1.2 || time >= voicesEnd();
+  if (far || source !== before) source.seek(far ? Math.max(0, start - 1) : time);
   fromStart = false;
   source.play();
 }
@@ -193,8 +239,9 @@ function setFx(name, value) {
   if (name === 'music') {
     music = value;
     settings.set('music', value);
-    state.source.volume(value);
+    player().volume(value);
   } else fx = { ...fx, [name]: value };
+  if (name === 'shift' && !withSong) toast('To check the timing, turn on "With the song".');
   drawFx();
   if (CALCULATED.includes(name)) recalculateSoon();
 }
@@ -223,7 +270,7 @@ const slider = ([name, label, min, max, step]) =>
       title: 'Double-click to reset',
       oninput: (e) => setFx(name, +e.target.value),
       onchange: saveFx,
-      ondblclick: () => setAndSave(name, name === 'music' ? 70 : NO_FX[name]),
+      ondblclick: () => setAndSave(name, name === 'music' ? MUSIC : NO_FX[name]),
     }),
   );
 function drawFx() {
@@ -399,6 +446,18 @@ $('bypass').onchange = () => {
 $('wavePos').oninput = () => {
   fromStart = false;
   state.source.seek(Math.max(0, startOf(state.take) + $('wavePos').value * state.take.length));
+};
+$('withSong').checked = withSong;
+$('withSong').onchange = () => {
+  settings.set('withSong', (withSong = $('withSong').checked));
+  const { source } = state;
+  const time = source.time();
+  const playing = source.playing();
+  source.pause(); // also a video that is still loading
+  if (!playing) return; // the next Listen takes the other player
+  chooseSource();
+  state.source.seek(time);
+  state.source.play();
 };
 $('listen').onclick = listen;
 $('dl').onclick = () => download(false);

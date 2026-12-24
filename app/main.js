@@ -5,7 +5,7 @@ import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=11';
 import { beginRecording, endRecording, keepAwake, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
 import { drawStrip, listenAlong, newRecording } from './listener.js?v=11';
-import { drawWave, musicVolume, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=11';
 import { findOtherUpload, linkedVideo, onPick, showMore } from './search.js?v=11';
 import { nextComes, onOpen } from './upnext.js?v=11';
 import { copyHere, onShare } from './share.js?v=11';
@@ -19,6 +19,7 @@ function show(view, singWith) {
   stopVoice();
   state.view = document.body.dataset.view = view;
   document.body.classList.toggle('big', big && view === 'sing');
+  if (state.song) chooseSource();
   say(view === 'sing' && state.song ? readyText() : '');
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
@@ -80,7 +81,7 @@ async function openSong(song, file, failed) {
   }
   state.song = song;
   openFile = file;
-  state.source.volume(musicVolume());
+  chooseSource(); // the song's volume
   selectTake(takes.find((t) => t.song.key === song.key) || null);
   if (song.kind === 'yt') settings.set('last', song);
   $('resume').hidden = true;
@@ -339,6 +340,7 @@ function singAgain(singWith) {
   wakeSound();
   show('sing', singWith);
   state.source.seek(from);
+  state.source.pause(); // a jump starts a YouTube video that has not played yet
   say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));
