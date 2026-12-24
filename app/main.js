@@ -437,7 +437,7 @@ function singAgain(singWith) {
   state.source.seek(from);
   state.source.pause(); // a jump starts a YouTube video that has not played yet
   say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
-  showLine();
+  showLine(!!singWith);
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));
 $('addVoice').onclick = () => singAgain(state.take);

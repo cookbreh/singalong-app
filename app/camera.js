@@ -30,7 +30,7 @@ let goneSoon, told;
 const newCode = (code) => showCode('camera', (secret = code));
 // "With video" was ticked, and there is no camera here. Or someone wants the phone's
 export function usePhone() {
-  state.source?.pause(); // the window lies over the song's video
+  if (state.song) state.source.pause(); // the window lies over the song's video
   leaving = false;
   if (secret) newCode(secret);
   else connect(newSecret());
@@ -73,13 +73,13 @@ $('cam').addEventListener('change', () =>
   }),
 );
 // Also when Sing opens (main.js)
-export function showLine() {
+export function showLine(onlyTrouble) {
   if (state.recording || state.view !== 'sing' || !state.song || !inUse()) return;
-  const button = { textContent: 'Disconnect', onclick: end };
-  if (gone) ticked() && say('The phone is gone.', true, { textContent: 'Show the code', onclick: usePhone });
+  const button = { textContent: 'Disconnect', className: 'text film', onclick: end };
+  if (gone) ticked() && say('The phone is gone.', true, { textContent: 'Show the code', className: 'text film', onclick: usePhone });
   else if (!ticked()) say("The phone's camera is closed.", false, button);
   else if (refused) say("The phone's camera is off. Look at the phone.", true, button);
-  else if (linked) say(WORDS.on, false, button);
+  else if (linked && !onlyTrouble) say('Phone connected. Put on headphones.', false, button);
 }
 
 const changes = () => [clock.epoch, clock.running, state.id, ticked()].join();
@@ -116,7 +116,10 @@ async function connect(first) {
     onState(isLinked) {
       linked = isLinked;
       clearTimeout(goneSoon);
-      if (linked && leaving) return end();
+      if (linked && leaving) {
+        linked = leaving = false;
+        return link.say({ over: true });
+      }
       if (linked) {
         gone = refused = false;
         return arrive();

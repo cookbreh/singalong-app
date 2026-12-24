@@ -60,7 +60,7 @@ export const whyNot = (e, phone) =>
 const onPhone = () => document.body.classList.contains('phone'); // it joined a duet
 // A computer can let a phone film instead (camera.js). In a duet the phone has its own switch, and what has only a touchscreen has a camera
 const alone = () => !document.body.classList.contains('duet') && !onPhone() && !matchMedia('(hover:none)').matches;
-const instead = () => (alone() ? { textContent: 'Use a phone', onclick: usePhone } : undefined);
+const instead = () => (alone() ? { textContent: 'Use a phone', className: 'text film', onclick: usePhone } : undefined);
 let cam = null; // the camera's stream
 let opening = false;
 

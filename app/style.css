@@ -500,6 +500,7 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,main>:not(#v-c
 /* Big screen: for a group, on a TV. The video stays in sight, and the lyrics get all the rest */
 .big{height:100dvh;overflow:hidden;grid-auto-rows:minmax(0,1fr)} /* the page never grows higher than the window */
 .big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
+.big [data-status]:has(.film){display:none} /* nobody is filmed there */
 .big #page{min-height:0;max-width:none;padding:4vh max(3vw,20px)}
 .big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:minmax(0,1fr) auto minmax(auto,1fr)/minmax(0,1fr);gap:16px;padding-bottom:0;overflow:visible} /* the video stands in the middle. It moves up only if what is below it needs the room */
