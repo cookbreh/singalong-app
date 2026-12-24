@@ -2,7 +2,7 @@
 import { $, el, mmss, now, settings, state, toast, until } from './base.js?v=10';
 import { clock } from './player.js?v=10';
 import { wantTimes } from './listener.js?v=10';
-import { bestFirst, guessSong, parseLyrics, pickLyrics, searchesFor } from './titles.js?v=10';
+import { bestFirst, guessSong, isSameSong, parseLyrics, pickLyrics, searchesFor } from './titles.js?v=10';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your clicks and from the line finder.
@@ -204,13 +204,16 @@ export function singer() {
 
 const OWN = 'your own lyrics';
 export async function loadLyrics(song) {
-  const saved = settings.get('lyrics', {})[song.key];
+  let saved = settings.get('lyrics', {})[song.key];
+  const yours = saved?.chosen || saved?.name === OWN;
+  // Older versions could find another song's lyrics. If you moved them, they are right.
+  if (saved && !yours && !saved.off && !Object.keys(saved.marks || {}).length && !isSameSong(saved.name, song)) saved = null;
   const { artist, track } = guessSong(song);
   $('lyrQ').value = `${artist} ${track}`.trim();
   if (saved) show({ ...saved, offset: saved.off });
   else show(null, 'Looking for lyrics…');
   // Saved lyrics without times are looked up again, unless they are your choice: there may be better ones now
-  if (saved && (!lyrics.guessed || saved.chosen || saved.name === OWN || !isRough())) return;
+  if (saved && (yours || !isRough())) return;
   const shown = lyrics;
   const outdated = () => state.song !== song || lyrics !== shown;
 
