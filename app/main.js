@@ -69,7 +69,10 @@ async function openSong(song, file) {
     state.source = null;
     setText($('songTitle'), '');
     show('song');
-    return e.message === OWNER_BLOCKS ? findOtherUpload(song) : say(e.message, true);
+    if (e.message === OWNER_BLOCKS) return findOtherUpload(song);
+    // The address keeps the song, so a reload opens it again. Without internet the page must stay
+    const again = () => (navigator.onLine ? location.reload() : openSong(song));
+    return say(e.message, true, e.again && { textContent: 'Try again', onclick: again });
   }
   state.song = song;
   openFile = file;

@@ -17,8 +17,8 @@ let songEnded = () => {};
 export const onSongEnd = (fn) => (songEnded = fn);
 
 let api, making, yt, ytError;
-const giveUp = (no) =>
-  setTimeout(no, 20000, Error("YouTube's player didn't start. Check your connection or ad blocker, then reload this page."));
+const mayWorkSoon = (text) => Object.assign(Error(text), { again: true }); // then main.js offers "Try again"
+const giveUp = (no) => setTimeout(no, 20000, mayWorkSoon("YouTube's player didn't start. Check your connection or ad blocker."));
 const loadApi = () =>
   (api ||= new Promise((ok, no) => {
     giveUp(no);
@@ -26,7 +26,7 @@ const loadApi = () =>
     const script = el('script', { src: 'https://www.youtube.com/iframe_api' });
     script.onerror = () => {
       api = null;
-      no(Error("Couldn't reach YouTube. Check your internet connection."));
+      no(mayWorkSoon("Couldn't reach YouTube. Check your internet connection."));
     };
     document.head.append(script);
   }));
