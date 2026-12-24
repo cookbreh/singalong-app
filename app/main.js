@@ -44,6 +44,7 @@ function updateButtons() {
 
 /* ---------- Opening a song ---------- */
 let lastOpened = 0;
+let lastRecorded = 0; // a link that still loads when you press Record must not replace the song: it goes on the list
 let openFile; // the song, if it is an audio file. It is saved with the first recording
 // failed: gets the error instead of the Song page's usual help, see upnext.js
 async function openSong(song, file, failed) {
@@ -117,10 +118,11 @@ async function openLink(text) {
   try {
     const { songs, refused } = await linkedSongs(text, $('loadForm'));
     if (turn !== lastOpened) return;
-    if (!state.recording) openSong(songs.shift());
+    if (turn > lastRecorded && !state.recording) openSong(songs.shift());
     if (songs.length) toast(addAll(songs, refused));
   } catch (e) {
     if (turn !== lastOpened) return;
+    if (turn <= lastRecorded) return toast(e.message);
     return e.message === OWNER_BLOCKS ? findOtherUpload({ key: linkedVideo(text) }) : sayWithRetry(e, () => openLink(text));
   }
 }
@@ -169,7 +171,7 @@ const saveSongFile = ({ key }, file) =>
 let askingForMic = false;
 async function record() {
   if (askingForMic) return;
-  lastOpened++; // a pasted link that still loads must not replace the song now
+  lastRecorded = lastOpened;
   stayAwake();
   const { song, source } = state;
   askingForMic = true;
