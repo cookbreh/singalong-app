@@ -46,6 +46,7 @@ async function run(stores, mode, work) {
 
 export const loadTakes = () => run(['takes'], 'readonly', (s) => s('takes').getAll());
 const unsaved = new Map(); // sound that couldn't be saved stays here while the page is open
+export const someUnsaved = () => unsaved.size > 0;
 export const loadSound = (id) => unsaved.get(id) ?? run(['sound'], 'readonly', (s) => s('sound').get(id));
 export const saveDetails = (take) => run(['takes'], 'readwrite', (s) => s('takes').put(take));
 export const saveTake = (take, pcm) =>

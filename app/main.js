@@ -1,6 +1,6 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
 import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=11';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles } from './storage.js?v=11';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, someUnsaved, sweepFiles } from './storage.js?v=11';
 import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=11';
 import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=11';
 import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=11';
@@ -204,7 +204,7 @@ function keep({ start, sr, pcm }, details) {
       if (state.take === take && !$('deck').querySelector('[data-status]').textContent) say('Saved in this browser', 'done');
       return navigator.storage?.persist?.();
     })
-    .catch(() => toast("This recording couldn't be saved on this computer. Download it before you close the page."));
+    .catch(() => say("This recording couldn't be saved here. Download it before you close the page.", true));
   return take;
 }
 // The voice of someone who sang along on a phone, in the same room. `round` is the recording made here meanwhile.
@@ -361,7 +361,7 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); // also while the key is held down, or it would press the line that you clicked before
   if (!e.repeat) button.click();
 });
-addEventListener('beforeunload', (e) => state.recording && e.preventDefault());
+addEventListener('beforeunload', (e) => (state.recording || someUnsaved()) && e.preventDefault());
 
 /* ---------- Following the song ---------- */
 setInterval(() => {
