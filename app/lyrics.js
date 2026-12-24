@@ -169,7 +169,7 @@ function remember() {
   delete all[state.song.key]; // the newest goes last, the oldest of 500 goes away
   const { text, name, artist, offset, marks, found, chosen } = lyrics;
   const songs = Object.entries({ ...all, [state.song.key]: { text, name, artist, off: offset, marks, found, chosen } });
-  // 500 songs are about 1 MB. If the browser has no room for them, fewer are kept
+  // 500 songs need about 1 of the 5 million letters that a browser keeps. If there is no room left, fewer songs are kept
   for (let n = 500; n && !settings.set('lyrics', Object.fromEntries(songs.slice(-n)));) n >>= 1;
 }
 function choose({ text, name, artist }, chosen = false) {

@@ -47,4 +47,5 @@ test('a text in one piece needs a tap on every few lines', () => {
   assert.deepEqual(tapsNeeded({ lines, marks: {} }), { verses: 0, waiting: [], done: false });
   assert.ok(!tapsNeeded({ lines, marks: { 0: 1, 1: 5, 2: 9 } }).done);
   assert.ok(tapsNeeded({ lines, marks: { 5: 20, 12: 50 } }).done);
+  assert.ok(!tapsNeeded({ lines: verses(5), marks: {} }).done);
 });

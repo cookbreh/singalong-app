@@ -34,7 +34,7 @@ export function tapsNeeded({ lines, marks, found }) {
   const starts = lines.flatMap((l, i) => (l.verse ? [i] : []));
   const marked = Object.keys(marks).map(Number);
   if (starts.length < 2) {
-    const close = [...marked, lines.length].every((line, k) => line - (marked[k - 1] ?? -1) <= 8);
+    const close = marked.length > 0 && [...marked, lines.length].every((line, k) => line - (marked[k - 1] ?? -1) <= 8);
     return { verses: 0, waiting: [], done: !!found || close };
   }
   const waiting = found ? [] : starts.filter((from, k) => !marked.some((i) => i >= from && i < (starts[k + 1] ?? lines.length)));

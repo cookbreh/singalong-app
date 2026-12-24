@@ -228,7 +228,7 @@ dialog .part{display:grid;gap:20px;justify-items:start}
  h1{font-size:20px}
  #deck{grid-template-columns:minmax(0,1fr)}
  #screen{aspect-ratio:16/9;height:auto;max-height:none}
- #v-sing{min-height:480px}
+ #v-sing{min-height:480px}#finder{margin-inline:-20px}
  #presets{grid-template-columns:repeat(3,minmax(0,1fr))}
  #presets button:nth-child(4){border-left:0}#presets button:nth-child(n+4){border-top:1px solid var(--line)}
  .fx{grid-template-columns:minmax(0,1fr)}
