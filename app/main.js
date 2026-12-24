@@ -1,12 +1,12 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=6';
-import { deleteFile, deleteTake, loadFile, loadTakes, saveDetails, saveFile, saveTake } from './storage.js?v=6';
-import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=6';
-import { beginRecording, endRecording, openMic, recordedSeconds } from './recorder.js?v=6';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=6';
-import { newRecording } from './listener.js?v=6';
-import { drawWave, musicVolume, newRecordingFx, openEdit, selectTake, stopVoice, syncVoice } from './edit.js?v=6';
-import { findOtherUpload, onPick, showMore } from './search.js?v=6';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=7';
+import { deleteFile, deleteTake, loadFile, loadTakes, saveDetails, saveFile, saveTake } from './storage.js?v=7';
+import { clock, onSongEnd, OWNER_BLOCKS, sources } from './player.js?v=7';
+import { beginRecording, endRecording, openMic, recordedSeconds } from './recorder.js?v=7';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=7';
+import { newRecording } from './listener.js?v=7';
+import { drawWave, musicVolume, newRecordingFx, openEdit, selectTake, stopVoice, syncVoice } from './edit.js?v=7';
+import { findOtherUpload, onPick, showMore } from './search.js?v=7';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];

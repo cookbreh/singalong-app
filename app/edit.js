@@ -1,8 +1,8 @@
 // The Edit step: plays your voice on top of the song, changes it and saves it as a file.
-import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=6';
-import { clock } from './player.js?v=6';
-import { loadFile, loadSound, saveDetails } from './storage.js?v=6';
-import { FX_DELAY, NO_FX, PRESETS, applyPreset, audioContext, changedVoice, effectChain, needsCalculating, toBuffer } from './sound.js?v=6';
+import { $, clamp, el, niceTitle, say, settings, state, toast } from './base.js?v=7';
+import { clock } from './player.js?v=7';
+import { loadFile, loadSound, saveDetails } from './storage.js?v=7';
+import { FX_DELAY, NO_FX, PRESETS, applyPreset, audioContext, changedVoice, effectChain, needsCalculating, toBuffer } from './sound.js?v=7';
 
 let fx = { ...NO_FX, ...settings.get('fx', {}) };
 let music = settings.get('music', 70);

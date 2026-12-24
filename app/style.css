@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;--paper:light-dark(#e8e8e5,#141413);--ink:light-dark(#161615,#eae9e5);--dim:light-dark(#5f5e59,#a3a29b);--line:light-dark(#bcbbb5,#3d3c39);--warn:light-dark(#a82a15,#ff8e75);--shu:#e5533a;--sumi:#161615}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;display:grid;grid-template-columns:112px minmax(0,1fr);min-height:100dvh}
+body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;display:grid;grid-template-columns:112px minmax(0,1fr);min-height:100dvh}
 h1,p,ul{margin:0;padding:0}
 h2,h3{margin:0;font-size:20px;font-weight:700;line-height:1.3}
 h3{font-size:17px}
@@ -115,8 +115,15 @@ input[type=text]:focus-visible{outline:0;box-shadow:0 2px var(--ink)}
 #lines.rough button{color:var(--ink)}
 #lines p{font-size:20px;line-height:1.8;white-space:pre-wrap;color:var(--dim)}
 #lines.moving::after{content:"";display:block;height:60%}
-#finder{color:var(--dim);max-width:60ch}
-#finder button{color:var(--ink);white-space:nowrap;min-height:0}
+#finder{position:relative;display:grid;gap:12px;justify-items:start;padding:18px 60px 20px 24px;animation:slide .5s cubic-bezier(.2,.8,.2,1)}
+#finder,#finderTab{background:var(--shu);color:var(--sumi)}
+#finder button,#finderTab{border-color:var(--sumi);font-weight:700}
+#finderBtn{min-height:44px;background:var(--sumi);color:#eae9e5}
+#finderHide{position:absolute;top:8px;right:8px;width:44px;min-height:44px;padding:0;border:0;font-size:26px;line-height:1}
+#finder button:hover,#finderTab:hover{background:var(--sumi);color:var(--shu)}
+#finderTab{position:fixed;right:0;top:50%;translate:0 -50%;writing-mode:vertical-rl;padding:22px 9px;border:0;z-index:5;animation:slide .4s cubic-bezier(.2,.8,.2,1)}
+.recording :is(#finder,#finderTab){display:none}
+@keyframes slide{from{transform:translateX(100vw)}}
 #lyrBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 24px}
 #lyrBar div{display:flex;align-items:center;gap:4px;color:var(--dim)}
 #lyrBar div button{border:0;width:44px;min-height:44px;padding:0;font-size:20px}
@@ -183,6 +190,7 @@ dialog details[open]{display:grid;gap:12px}
 }
 @media(max-width:999px){
  body{grid-template-columns:76px minmax(0,1fr)}
+ #finder{position:fixed;inset:auto 0 0 76px;z-index:8}
  h1{font-size:24px}#songTitle{font-size:16px}
  main{grid-template-columns:minmax(0,1fr);gap:36px;align-content:start}
  #deck{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
@@ -193,6 +201,7 @@ dialog details[open]{display:grid;gap:12px}
  nav{padding:20px 0 24px}
 }
 @media(max-width:640px){
+ #finder{left:0}
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
  #obi{height:auto;position:static;flex-direction:row;padding:14px 20px 20px;gap:20px;box-shadow:inset 0 -5px var(--shu),inset 0 -6px var(--sumi)}
  #obi>*{writing-mode:horizontal-tb;margin:0}
@@ -207,4 +216,4 @@ dialog details[open]{display:grid;gap:12px}
  #tuneRow{flex-wrap:wrap}
  #controls .acts{width:100%}#controls .acts .solid{flex:1 1 100%}#controls .acts button{flex:1 1 auto}#rec{justify-content:center}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

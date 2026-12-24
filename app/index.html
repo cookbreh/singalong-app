@@ -6,11 +6,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files -->
-<meta name="singalong-version" content="6">
+<meta name="singalong-version" content="7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -63,7 +63,13 @@
     <section id="v-sing" aria-label="Lyrics">
       <div id="cue" aria-hidden="true"></div>
       <div id="lines" tabindex="0"></div>
-      <p id="finder" role="status" hidden><span id="finderText"></span> <button id="finderBtn" class="text" type="button"></button></p>
+      <div id="finder" hidden>
+        <h2>These lyrics don't follow the song yet</h2>
+        <p id="finderText" role="status"></p>
+        <button id="finderBtn" type="button"></button>
+        <button id="finderHide" type="button" aria-label="Move this to the side" title="Move this to the side">×</button>
+      </div>
+      <button id="finderTab" type="button" hidden></button>
       <div id="lyrBar"><button id="lyrBtn" class="text" type="button">Change lyrics</button><div><button id="lyrLess" type="button" aria-label="Show lyrics earlier">−</button><label>Lyrics start at <input id="lyrStart" type="text" inputmode="decimal" autocomplete="off" title="Type when the first line is sung, for example 10 or 1:05"></label><button id="lyrMore" type="button" aria-label="Show lyrics later">+</button></div></div>
     </section>
 
@@ -144,6 +150,6 @@
 </dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
-<script type="module" src="main.js?v=6"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>

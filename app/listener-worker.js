@@ -1,10 +1,10 @@
 // Background worker: downloads the speech model, or lets it hear a song and finds when each line is sung.
 // In: nothing (only download), or { sound (16 kHz, one channel), start, lines, guess }. Out: { part } from 0 to 1,
 // then { done, times }, or { error }.
-import * as ort from './ort.js?v=6';
-import { BANDS, logMel } from './mel.js?v=6';
-import { loadModel } from './model.js?v=6';
-import { matchLines, readPieces } from './match.js?v=6';
+import * as ort from './ort.js?v=7';
+import { BANDS, logMel } from './mel.js?v=7';
+import { loadModel } from './model.js?v=7';
+import { matchLines, readPieces } from './match.js?v=7';
 
 const FRAMES = 8; // steps of 10 ms that the model turns into one row
 const PIECE = 300; // rows that it hears at once: 24 seconds

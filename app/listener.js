@@ -1,13 +1,14 @@
 // Finds the line times of songs that have none: a small speech model listens to the song you sang, on this computer.
-import { $, setText, state, toast, until } from './base.js?v=6';
-import { loadSound } from './storage.js?v=6';
-import { toBuffer } from './sound.js?v=6';
-import { MODEL, deleteModel, hasModel } from './model.js?v=6';
+import { $, setText, state, toast, until } from './base.js?v=7';
+import { loadSound } from './storage.js?v=7';
+import { toBuffer } from './sound.js?v=7';
+import { MODEL, deleteModel, hasModel } from './model.js?v=7';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
 let use; // takes the times that were found
 let ready = false; // the model is on this computer
+let tucked = false; // you closed the message: only its tab at the side is left
 let job = null; // what runs in the background: { loading, stop }
 let turn = 0; // goes up when the lyrics change or listening starts anew: what is still running is outdated then
 const megabytes = Math.round(MODEL.size / 1e7) * 10;
@@ -16,7 +17,7 @@ const megabytes = Math.round(MODEL.size / 1e7) * 10;
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=6', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=7', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;
@@ -33,13 +34,20 @@ function start(work, onStep) {
   });
 }
 
-/* ---------- What you see: a line above the lyrics' buttons, and a part of Settings ---------- */
+/* ---------- What you see: a message that slides in below the lyrics, its tab at the side, and a part of Settings ---------- */
 function show(text, label = '', act) {
   setText($('finderText'), text);
   setText($('finderBtn'), label);
   $('finderBtn').hidden = !label;
   $('finderBtn').onclick = act;
-  $('finder').hidden = !text || !wanted;
+  setText($('finderTab'), ['Lyrics timing', ...(text.match(/\d+%/) || [])].join(' '));
+  tuck(tucked);
+}
+function tuck(away) {
+  tucked = away;
+  const needed = wanted && !wanted.found && $('finderText').textContent;
+  $('finder').hidden = !needed || tucked;
+  $('finderTab').hidden = !needed || !tucked;
 }
 const progress = (text) => show(text, 'Stop', () => job?.stop());
 async function offer(problem = '') {
@@ -47,12 +55,18 @@ async function offer(problem = '') {
   setText($('finderSet'), job?.loading ? 'Stop the download' : ready ? 'Turn off and delete the download' : 'Turn on');
   if (job) return;
   setText($('finderMsg'), problem);
-  if (problem) return show(problem, 'Try again', ready ? listen : turnOn);
+  if (problem) {
+    show(problem, 'Try again', ready ? listen : turnOn);
+    return tuck(false);
+  }
   if (!wanted || wanted.found) return show('');
   if (ready) return listen();
-  const from = state.song.kind === 'file' ? 'the song' : 'your singing';
+  const how =
+    state.song.kind === 'file'
+      ? 'Singalong can listen to the song and find out'
+      : "YouTube doesn't let Singalong hear the video, but it can listen to you: sing and record as usual, and then the lyrics follow";
   show(
-    `This song has no line times, so its lyrics scroll steadily. Click a line when it is sung, or let Singalong find the times from ${from}. That downloads ${megabytes} MB once.`,
+    `For now they scroll steadily. ${how}. That downloads ${megabytes}\u00a0MB once. Or click each line when it is sung.`,
     'Turn on',
     turnOn,
   );
@@ -101,15 +115,17 @@ async function listen() {
     const heard = await heardSound();
     await until(() => state.source?.duration(), 5000); // the guess needs it
     if (mine !== turn) return;
-    if (!heard) return show('This song has no line times. After you record it once, Singalong finds them from your singing.');
+    if (!heard) return show('Just sing and record as usual. Singalong listens to your recording, and then the lyrics follow the song.');
     const search = start({ ...heard, lines: lyrics.lines.map((l) => l.text), guess: guess() }, listening);
     listening('0%');
     const times = await search;
     if (Object.keys(times).length) {
       use(times);
       toast('The line times were found. The lyrics follow the song now.');
-    } else if (!lyrics.found) return show("The line times couldn't be found. Record the song again, or click each line when it is sung.");
-    show('');
+      return show('');
+    }
+    show("The line times couldn't be found. Record the song again, or click each line when it is sung.");
+    tuck(false);
   } catch (e) {
     if (mine !== turn) return;
     if (e) offer(e.message);
@@ -122,6 +138,7 @@ export function wantTimes(lyrics, guessTimes, useTimes) {
   turn++;
   if (!job?.loading) job?.stop();
   wanted = lyrics;
+  tucked = false;
   guess = guessTimes;
   use = useTimes;
   offer();
@@ -132,6 +149,13 @@ export async function newRecording() {
   else offer();
 }
 
+$('finderHide').onclick = async () => {
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250;
+  await $('finder').animate({ transform: 'translateX(100vw)' }, { duration, easing: 'ease-in' }).finished;
+  tuck(true);
+  $('finderTab').focus();
+};
+$('finderTab').onclick = () => tuck(false);
 $('finderSet').onclick = async () => {
   if (job?.loading) return job.stop();
   if (!ready) return turnOn();

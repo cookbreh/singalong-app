@@ -1,6 +1,6 @@
 // Plays the song: YouTube's own player or an audio file, both used the same way.
 // Also keeps the song clock that lyrics, recording and playback follow.
-import { $, el, median, now, say, state, toast, until } from './base.js?v=6';
+import { $, el, median, now, say, state, toast, until } from './base.js?v=7';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 const YT_ERRORS = {
