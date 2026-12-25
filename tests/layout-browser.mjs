@@ -217,6 +217,8 @@ try {
       await tell(page, wait, false, 'Stop');
       await still('only while the next song is about to start, it is named', false, height > 710);
       await tell(page, usual);
+      await page.mouse.move(x + w / 2 + 1, y + h / 2); // on a slow computer the buttons may be gone by now, and this brings them back
+      await page.waitForFunction(() => !document.body.classList.contains('quiet'));
       await page.mouse.down();
       await page.mouse.up();
       check(`${at}: after a click on Layout, the keys are for the song`, await page.evaluate(() => document.activeElement.id === 'lines'));
