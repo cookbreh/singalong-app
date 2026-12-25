@@ -1,12 +1,12 @@
 // Party mode: three rounds, one song for everybody in each of them, and points for how well it was sung (points.js).
 // Nothing is recorded: the microphone is only listened to on this device, and only the points are kept.
-import { $, animate, clamp, el, lessMotion, now, say, setText, settings, state } from './base.js?v=45';
-import { flow, hearLoudness, ownLevel, points, ROUNDS, standing, turnOf } from './points.js?v=45';
-import { newestSound, recordedSeconds } from './recorder.js?v=45';
-import { lyricsNow } from './lyrics.js?v=45';
-import { countWords, downloadModel, stopCounting } from './listener.js?v=45';
-import { hasModel } from './model.js?v=45';
-import { clock } from './player.js?v=45';
+import { $, animate, clamp, el, lessMotion, now, say, setText, settings, state } from './base.js?v=46';
+import { flow, hearLoudness, ownLevel, points, ROUNDS, standing, turnOf } from './points.js?v=46';
+import { newestSound, recordedSeconds } from './recorder.js?v=46';
+import { lyricsNow } from './lyrics.js?v=46';
+import { countWords, downloadModel, stopCounting } from './listener.js?v=46';
+import { hasModel } from './model.js?v=46';
+import { clock } from './player.js?v=46';
 
 const EVENING = 12 * 60 * 60 * 1000; // a party that nobody touched for so long is over
 const saved = settings.get('party', { players: [] });
