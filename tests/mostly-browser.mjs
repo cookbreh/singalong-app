@@ -151,7 +151,7 @@ try {
     await page.reload();
     await ready(page);
     check(`${name}: the choice is still there after a reload`, (await page.isChecked('#mostly')) && fine(await look(page)));
-    await page.evaluate(() => document.getElementById('cam').click());
+    await page.selectOption('#cam', 'own');
     await page.waitForSelector('#camView:not([hidden])');
     now = await look(page);
     check(`${name}: the camera's picture has its place`, fine({ ...now, rec: true }), now); // on its side a phone may need to scroll to Record

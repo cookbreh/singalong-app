@@ -141,6 +141,7 @@ function phoneCamera() {
     const g = canvas.getContext('2d');
     // Not canvas.captureStream: that hands out a picture of its own when a recorder begins, which no camera does
     const track = new MediaStreamTrackGenerator({ kind: 'video' });
+    track.getSettings = () => ({ facingMode: wanted.video.facingMode });
     const out = track.writable.getWriter();
     const see = () => {
       drawWall(g);
@@ -155,6 +156,7 @@ function phoneCamera() {
     }, 1000 / 30);
     return new MediaStream([track]);
   };
+  media.enumerateDevices = async () => [{ kind: 'videoinput' }, { kind: 'videoinput' }];
   // Another app comes to the front: the page is hidden, and the camera gives nothing more
   let hidden = false;
   Object.defineProperty(document, 'hidden', { get: () => hidden });
@@ -303,7 +305,6 @@ async function measure(page, bytes) {
 }
 
 /* ---------- Together ---------- */
-const tick = 'label:has(#cam)';
 async function openComputer(options, ...more) {
   const pc = await newComputer(options, ...more);
   await pc.goto(APP + '#song=longSongAAA');
@@ -318,16 +319,17 @@ async function openPhone(secret, ...more) {
   return phone;
 }
 const lensOpen = (page) => comes(page, () => document.getElementById('lens').videoWidth > 0);
-const stillShows = (page) =>
-  comes(page, () => !document.getElementById('camStill').hidden && document.getElementById('camStill').naturalWidth);
+const liveShows = (page) => comes(page, () => !camView.hidden && camView.videoWidth > 0 && camView.currentTime > 0);
+const goOn = (pc) => pc.evaluate(() => camDlg.open && camGo.click());
 // A computer without a camera, and a phone that films for it
 async function pair(pcScripts = [], phoneScripts = []) {
   const pc = await openComputer({}, ...pcScripts);
-  await pc.click(tick);
+  await pc.selectOption('#cam', 'phone');
   await comes(pc, () => document.querySelector('#cameraCode svg'));
   const phone = await openPhone(await codeOf(pc), ...phoneScripts);
   await phone.tap('#lensOn');
-  if (!((await lensOpen(phone)) && (await stillShows(pc)))) check('they find each other', false, [await status(pc), await tells(phone)]);
+  if (!((await lensOpen(phone)) && (await liveShows(pc)))) check('they find each other', false, [await status(pc), await tells(phone)]);
+  await goOn(pc);
   return [pc, phone];
 }
 const tells = (phone) => phone.textContent('#v-camera [data-status]');
@@ -395,9 +397,9 @@ async function keepEvidence(pc, bytes) {
 // From the switch to two finished songs
 async function twoSongs() {
   const pc = await openComputer({});
-  await pc.click(tick);
+  await pc.selectOption('#cam', 'own');
   check(
-    'without a camera, "With video" shows the code at once',
+    'without a camera, "Webcam" shows the code at once',
     await comes(pc, () => camDlg.open && document.querySelector('#cameraCode svg')),
   );
   check('and no error', !(await pc.locator('.warn:visible').count()) && (await pc.isHidden('#toast')), await status(pc));
@@ -405,9 +407,22 @@ async function twoSongs() {
   check('the phone asks for its camera only', (await phone.locator('button:visible').allTextContents()).includes('Allow the camera'));
   await phone.tap('#lensOn');
   check('after one tap it shows what it sees', await lensOpen(phone), await tells(phone));
-  check('so does the computer, small', (await stillShows(pc)) && !(await pc.evaluate(() => camDlg.open)), await status(pc));
-  const still = await pc.evaluate(() => wall() - readWall(camStill, camStill.naturalWidth, camStill.naturalHeight));
-  check(`that picture is new (${ms(still)} old)`, still < 2000, still);
+  check('so does the computer, large in the same window', (await liveShows(pc)) && (await pc.isVisible('#camLive')), await status(pc));
+  const ago = await pc.evaluate(async () => {
+    const all = [];
+    while (all.length < 9) {
+      await new Promise((ok) => setTimeout(ok, 100));
+      all.push(wall() - readWall(camLive, camLive.videoWidth, camLive.videoHeight));
+    }
+    return all.sort((a, b) => a - b)[4];
+  });
+  check(`that picture is live (${ms(ago)} old)`, ago < 500, ago);
+  await phone.tap('#lensTurn');
+  check('turned on the phone, it turns here too', await comes(pc, () => !camLive.classList.contains('mirror')));
+  await phone.tap('#lensTurn');
+  check('and back', await comes(pc, () => camLive.classList.contains('mirror') && camLive.videoWidth > 0));
+  await pc.click('#camGo');
+  check('and it stays on Sing', await pc.isVisible('#camView'));
 
   await record(pc, phone, 5);
   await pc.click('#rec');
@@ -455,7 +470,7 @@ async function twoSongs() {
   const two = await filmed(pc);
   check('a second song needs no new scan and gets its own video', two.has && two.files.length === 2 && two.take.id !== one.take.id, two);
   await inStep('the second song', pc);
-  check('the phone was never asked for a microphone', (await phone.evaluate(() => window.asked.join())) === 'camera');
+  check('the phone was never asked for a microphone', !(await phone.evaluate(() => window.asked)).includes('microphone'));
   const left = await stored(phone);
   check('and keeps nothing', !left.takes.length && !left.files.length, left);
   await close(pc, phone);
@@ -484,7 +499,7 @@ async function trouble() {
     await status(pc),
   );
   await phone.evaluate(() => window.hide(false));
-  check('the phone is back: its camera opens by itself', (await lensOpen(phone)) && (await stillShows(pc)), await tells(phone));
+  check('the phone is back: its camera opens by itself', (await lensOpen(phone)) && (await liveShows(pc)), await tells(phone));
   await says(pc, 'Recording, 0:06');
   await pc.click('#rec');
   const short = await filmed(pc);
@@ -496,7 +511,7 @@ async function trouble() {
 // A computer that has a camera films as always, and can let a phone do it
 async function ownCamera() {
   const pc = await openComputer({ camera: true });
-  await pc.click(tick);
+  await pc.selectOption('#cam', 'own');
   check('a computer with a camera shows its own picture', await comes(pc, () => camView.videoWidth > 0 && !camView.hidden));
   check('and no code', !(await pc.evaluate(() => camDlg.open)));
   await pc.click('#rec');
@@ -506,14 +521,16 @@ async function ownCamera() {
   check('it films as before, with sound', has && !take.video.alone, take);
   await pc.click('#again');
   await comes(pc, () => camView.videoWidth > 0);
-  await pc.uncheck('#cam');
-  await pc.check('#cam');
-  check('its line offers a phone instead', await says(pc, 'Use a phone'), await status(pc));
-  await pc.click('#controls button:text("Use a phone")');
-  check('which shows the code', await comes(pc, () => camDlg.open && document.querySelector('#cameraCode svg')));
+  await pc.evaluate(() => (window.own = camView.srcObject.getTracks()[0]));
+  await pc.selectOption('#cam', 'phone');
+  check('the other choice shows the code', await comes(pc, () => camDlg.open && document.querySelector('#cameraCode svg')));
   const phone = await openPhone(await codeOf(pc));
   await phone.tap('#lensOn');
-  check('then the phone films, and the own camera is closed', (await stillShows(pc)) && (await pc.isHidden('#camView')), await status(pc));
+  check(
+    'then the phone films, and the own camera is closed',
+    (await liveShows(pc)) && (await pc.evaluate(() => window.own.readyState === 'ended')),
+    await status(pc),
+  );
   await close(pc, phone);
 }
 

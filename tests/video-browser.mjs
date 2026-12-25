@@ -171,8 +171,8 @@ try {
   });
 
   /* ---------- Recording with the camera ---------- */
-  check('the switch is off at first', !(await page.isChecked('#cam')) && (await page.locator('#camView').isHidden()));
-  await page.check('#cam');
+  check('the switch is off at first', !(await page.inputValue('#cam')) && (await page.locator('#camView').isHidden()));
+  await page.selectOption('#cam', 'own');
   check('switched on, it shows what the camera sees', await comes(page, () => document.getElementById('camView').videoWidth > 0));
   await record(page, 6);
   check('after Stop, Edit opens', (await view(page, 'edit')) === true);
@@ -249,7 +249,7 @@ try {
   /* ---------- Leaving Edit, and a recording without a video ---------- */
   await page.click('#tab-sing');
   check('outside Edit the video is let go', await gone(page), await film(page));
-  await page.uncheck('#cam');
+  await page.selectOption('#cam', '');
   await record(page, 2);
   await sleep(500);
   check('a recording made without the camera shows no video', await gone(page), await film(page));
@@ -259,7 +259,7 @@ try {
 
   /* ---------- The song stands still, as for an ad, and jumps: the film goes on meanwhile ---------- */
   await page.click('#tab-sing');
-  await page.check('#cam');
+  await page.selectOption('#cam', 'own');
   await comes(page, () => document.getElementById('camView').videoWidth > 0);
   await page.evaluate(() => window.standIn.seekTo(0));
   await page.click('#rec');
@@ -334,7 +334,7 @@ try {
   const camOff = () => !document.getElementById('camView').srcObject && document.getElementById('camView').hidden;
   const hears = async () => (await import('./listener.js?v=22')).isListening();
   await comes(other, () => /listen to the song$/.test(document.getElementById('finderBtn').textContent));
-  await other.check('#cam');
+  await other.selectOption('#cam', 'own');
   check('before the listening the camera is on', await comes(other, camOn));
   await other.click('#finderBtn');
   check('while Singalong listens to the song, the camera is off', (await other.evaluate(hears)) && (await comes(other, camOff)));

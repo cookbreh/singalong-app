@@ -1,10 +1,11 @@
-// A direct connection between two pages, for small messages and for files. The phone calls and the PC answers.
+// A direct connection between two pages, for small messages, for files, and for what the phone's camera sees. The phone calls and the PC answers.
 // The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
 import { introduce } from './introduce.js?v=22';
 
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds
 const GIVE_UP = 12000;
+const LIVE = 500_000; // bits of the live picture in a second
 const OLD_VERSION = 3000; // a page with an older version doesn't say where a file should go on
 // It tells a device its own address on the internet. Only needed when the two aren't in the same network.
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
@@ -24,8 +25,13 @@ export const newSecret = () =>
 // me: 'pc' or 'phone'. onState(linked, reached): `reached` is false if the other page never answered.
 // Once linked, both change to a new secret, so a photo of the code is worth nothing: onSecret(secret) tells it.
 // onProgress(bytes, size, about), if wanted: how much of a file is sent or has arrived. On both pages.
+// onShow(stream), if wanted: what the phone's camera sees, live. Only on the PC.
 // waits(), if wanted: while it is true, no piece of a file is sent. A full line would delay the messages, and with them the song's clock.
-export async function openLink(secret, me, { onState, onSecret, onMessage, onFile, onProgress = () => {}, waits = () => false }) {
+export async function openLink(
+  secret,
+  me,
+  { onState, onSecret, onMessage, onFile, onProgress = () => {}, onShow = () => {}, waits = () => false },
+) {
   let key, notes;
   let peer, talk, files;
   let call; // goes up in smoke with every new attempt, so late notes of the last one are ignored
@@ -34,6 +40,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
   let linked = false;
   let coming = null; // the file that is arriving. It is kept when the connection breaks, and goes on from there
   const unsent = []; // files the other page doesn't have yet
+  let shown = null; // the picture of the phone's camera
 
   /* Notes, as long as there is no direct connection */
   async function say(note) {
@@ -118,6 +125,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
       notes.close();
       if (me === 'pc') talk.send(JSON.stringify({ secret: newSecret() }));
       onState(true);
+      if (shown) show(shown);
     };
     talk.onmessage = ({ data }) => {
       const message = JSON.parse(data);
@@ -126,6 +134,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
         if (me === 'phone') talk.send(data); // now the PC changes too
         return onSecret((secret = message.secret));
       }
+      if (message.sdp) return agree(message.sdp);
       if (message.from) return unsent[0]?.id === message.from && sendPieces(message.at);
       if (!message.got) return onMessage(message);
       if (unsent[0]?.id !== message.got) return;
@@ -133,6 +142,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
       sendFiles();
     };
     talk.onclose = () => mine === peer && lost();
+    mine.ontrack = ({ track }) => onShow(new MediaStream([track]));
     files.onopen = () => sendFiles();
     files.onmessage = ({ data }) => receive(data);
     mine.onconnectionstatechange = () => {
@@ -148,6 +158,24 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
     onState(false, true);
     await meet();
     if (me === 'phone') ring();
+  }
+
+  /* The live picture. It is added when the connection stands, so the two find each other as fast as without it */
+  async function show(track) {
+    shown = track;
+    const mine = peer;
+    if (!linked || (!track && !mine.picture)) return;
+    if (mine.picture) return mine.picture.replaceTrack(track);
+    mine.picture = mine.addTransceiver(track, { direction: 'sendonly', sendEncodings: [{ maxBitrate: LIVE }] }).sender;
+    await mine.setLocalDescription();
+    talk.send(JSON.stringify({ sdp: mine.localDescription.sdp }));
+  }
+  async function agree(sdp) {
+    const mine = peer;
+    await mine.setRemoteDescription({ type: me === 'pc' ? 'offer' : 'answer', sdp });
+    if (me !== 'pc') return;
+    await mine.setLocalDescription();
+    talk.send(JSON.stringify({ sdp: mine.localDescription.sdp }));
   }
 
   /* Files: a message that says what comes, an answer that says from where, then the bytes in pieces */
@@ -205,6 +233,7 @@ export async function openLink(secret, me, { onState, onSecret, onMessage, onFil
   addEventListener('pagehide', () => peer?.close()); // tells the other page at once
   if (me === 'phone') ring();
   return {
+    show, // a track, or null. Only on the phone
     say: (message) => talk?.readyState === 'open' && talk.send(JSON.stringify(message)),
     // Ends when the other page has the whole file. After a break it is sent again.
     sendFile: (blob, about) =>

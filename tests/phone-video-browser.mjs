@@ -159,27 +159,28 @@ async function record(pc, phone, seconds) {
   await pc.click('#rec');
 }
 const close = (...pages) => Promise.all(pages.map((page) => page.context().close()));
-const camera = 'label:has(#cam)';
+const camera = '#cam';
 
 try {
   /* ---------- The phone films, and the computer gets voice and video ---------- */
   {
     const [pc, phone] = await pair();
-    check('the phone has the switch, and it is off', (await phone.isVisible(camera)) && !(await phone.isChecked('#cam')));
-    await phone.tap(camera);
+    check('the phone has the switch, and it is off', (await phone.isVisible(camera)) && !(await phone.inputValue('#cam')));
+    await phone.selectOption(camera, 'own');
     check(
       'switched on, the phone shows what its camera sees',
       (await comes(phone, () => document.getElementById('camView').videoWidth > 0)) && (await phone.isVisible('#camView')),
     );
     check('and reminds of the headphones', await says(phone, WORDS.on), await status(phone));
-    await phone.tap(camera);
+    await phone.selectOption(camera, '');
     check(
       'switched off, its usual line is back and the camera is closed',
       (await says(phone, 'Ready.')) && (await phone.isHidden('#camView')),
     );
-    await phone.tap(camera);
+    await phone.selectOption(camera, 'own');
     await comes(phone, () => document.getElementById('camView').videoWidth > 0);
-    check('the computer has no camera open', await pc.locator('#camView').isHidden());
+    check('the computer shows it live', (await comes(pc, () => camView.videoWidth > 0)) && (await pc.isVisible('#camView')));
+    check('and has no camera open itself', !(await pc.inputValue('#cam')));
     await record(pc, phone, 6);
     check('the voice arrives', await says(pc, 'Both voices play'), await status(pc));
     const { take, file, takes, files } = await phoneTake(pc);
@@ -242,7 +243,7 @@ try {
         };
       },
     });
-    await phone.tap(camera);
+    await phone.selectOption(camera, 'own');
     await comes(phone, () => document.getElementById('camView').videoWidth > 0);
     await record(pc, phone, 4);
     const halfway = await comes(phone, () =>
@@ -273,13 +274,13 @@ try {
           wanted.video ? Promise.reject(new DOMException('refused', 'NotAllowedError')) : real(wanted);
       },
     });
-    await phone.tap(camera);
+    await phone.selectOption(camera, 'own');
     check('a refused camera: the phone says why', await says(phone, WORDS.blocked), await status(phone));
-    check('and the switch is off again', !(await phone.isChecked('#cam')));
+    check('and the switch is off again', !(await phone.inputValue('#cam')));
     await phone.tap('#tab-song');
     await phone.tap('#tab-sing');
     check('the reason stays when the page changes', (await status(phone)) === WORDS.blocked, await status(phone));
-    await pc.check('#cam');
+    await pc.selectOption('#cam', 'own');
     await comes(pc, () => document.getElementById('camView').videoWidth > 0);
     await record(pc, phone, 3);
     check('the voice arrives as always', await says(pc, 'Both voices play'), await status(pc));

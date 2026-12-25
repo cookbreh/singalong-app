@@ -1,10 +1,10 @@
 // A phone as the camera of a computer that has none. The computer plays the song and records the voice, and the phone only films.
 // The phone opens this app with a QR code. It gets the song's round and the computer's clock, and sends its video while it films.
-import { $, el, now, say, setText, state, toast } from './base.js?v=22';
+import { $, now, say, setText, state, toast } from './base.js?v=22';
 import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=22';
 import { stayAwake } from './recorder.js?v=22';
 import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=22';
-import { canFilmAlone, checkedVideo, filmAlone, picture, placeVideo, saveVideo, whyNot, WORDS } from './video.js?v=22';
+import { canFilmAlone, checkedVideo, filmAlone, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=22';
 import { newSecret, openLink } from './link.js?v=22';
 
 let link = null;
@@ -13,79 +13,85 @@ let linked = false;
 export const fetching = () => rounds.size > 0 || [...films.values()].some((film) => film.take && !film.kept);
 
 /* ---------- On the computer ---------- */
-// The class "camera" says that a phone is this computer's camera, also while the connection is broken
-const inUse = () => document.body.classList.contains('camera');
-const ticked = () => $('cam').checked;
+// A phone is this computer's camera, also while the connection is broken
+const inUse = () => $('cam').value === 'phone';
 const SCAN = $('camMsg').textContent;
 const COMING = 'The video is still coming from the phone…';
 const CAMERA_STOPPED = "The phone's camera stopped. Your voice is still recorded.";
 const films = new Map(); // by round: { parts, type, began, last } from the phone, { take, pieces } from the recording
 let secret;
-let shut = false; // "With video" was unticked: then a phone that comes back leaves its camera closed
+let shut = false; // something else was chosen: then a phone that comes back leaves its camera closed
 let gone = false; // the phone didn't come back in time
-let refused = false; // it is there, but its camera isn't
+let camera = null; // the phone's, once it told: { on, front }
+let sees = null; // its live picture
 let leaving = false; // it was disconnected while it was away, and has to hear it when it is back
 let goneSoon, told;
 
 const newCode = (code) => showCode('camera', (secret = code));
-// "With video" was ticked, and there is no camera here. Or someone wants the phone's
+// "Phone" was chosen, or there is no other. The window shows the code, and then what the phone sees
 export function usePhone() {
   if (state.song) state.source.pause(); // the window lies over the song's video
-  leaving = false;
-  if (secret) newCode(secret);
-  else connect(newSecret());
-  if ($('camView').hidden) document.body.classList.add('camera'); // or else this computer's camera stays until the phone is there
-  $('cam').checked = true;
+  leaving = shut = false;
+  if (!secret) connect(newSecret());
+  else if (!linked) newCode(secret);
+  $('cam').value = 'phone';
   setText($('camMsg'), gone ? 'The phone is gone. Wake it up, or scan the code again.' : SCAN);
+  draw();
   if (!$('camDlg').open) $('camDlg').showModal();
 }
+// Shows what the phone sees, in the window and on Sing
+function draw() {
+  const on = linked && inUse() && !!camera?.on;
+  $('camDlg').classList.toggle('sees', on);
+  showLive(on ? sees : null, camera?.front);
+  showLine();
+}
 $('camDlg').onclose = () => {
-  if (linked) return;
-  const own = !$('camView').hidden;
+  if (linked || gone) return;
   forget();
-  $('cam').checked = own;
-  if (!own) cameraSays('');
+  cameraSays('');
 };
+$('camGo').onclick = () => $('camDlg').close();
+$('camView').onclick = () => inUse() && !state.recording && usePhone();
 function forget() {
   clearTimeout(goneSoon);
-  shut = gone = refused = linked = false;
-  document.body.classList.remove('camera');
-  $('cam').checked = false;
-  $('camStill').hidden = true;
+  shut = gone = linked = false;
+  camera = null;
+  if (inUse()) $('cam').value = '';
+  draw();
 }
-function end() {
+$('camEnd').onclick = () => {
   if (fetching()) return toast("The phone's video is still coming. Try again in a moment.");
+  end();
+  $('camDlg').close();
+};
+function end() {
   leaving = !linked;
   link.say({ over: true });
   sessionStorage.removeItem('camera');
   forget();
   cameraSays('');
 }
-$('cam').addEventListener('change', () =>
+$('cam').addEventListener('change', () => {
   // after video.js
-  setTimeout(() => {
-    if (!inUse()) return;
-    shut = !ticked();
-    refused = false;
-    if (shut) $('camStill').hidden = true;
-    if (ticked() && !linked) usePhone();
-    else showLine();
-  }),
-);
+  if (inUse()) return usePhone();
+  shut = true;
+  draw();
+});
 // Also when Sing opens (main.js)
 export function showLine(onlyTrouble) {
   if (state.recording || state.view !== 'sing' || !state.song || !inUse()) return;
-  const button = { textContent: 'Disconnect', className: 'text film', onclick: end };
-  if (gone) ticked() && say('The phone is gone.', true, { textContent: 'Show the code', className: 'text film', onclick: usePhone });
-  else if (!ticked()) say("The phone's camera is closed.", false, button);
-  else if (refused) say("The phone's camera is off. Look at the phone.", true, button);
-  else if (linked && !onlyTrouble) say('Phone connected. Put on headphones.', false, button);
+  const button = (textContent) => ({ textContent, className: 'text film', onclick: usePhone });
+  if (gone) say('The phone is gone.', true, button('Show the code'));
+  else if (!linked) return;
+  else if (camera && !camera.on) say("The phone's camera is off. Look at the phone.", true);
+  else if (!onlyTrouble) say('Phone connected. Put on headphones.', false, button('Show the picture'));
 }
 
-const changes = () => [clock.epoch, clock.running, state.id, ticked()].join();
+const changes = () => [clock.epoch, clock.running, state.id, inUse()].join();
 function tell(asked) {
   told = changes();
-  const film = inUse() && ticked();
+  const film = inUse();
   if (film && state.id && !films.has(state.id)) {
     for (const [round, { take }] of films) if (!take) films.delete(round); // nothing was recorded there
     films.set(state.id, { parts: [] });
@@ -93,20 +99,17 @@ function tell(asked) {
   // A phone that was opened again doesn't film the same song a second time
   link?.say({ ...songNow(asked), round: film && !films.get(state.id)?.last ? state.id : null, film });
 }
-$('camStill').onload = ({ target }) => target.classList.toggle('tall', target.naturalHeight > target.naturalWidth);
 // A phone that comes while a song is recorded takes over afterwards
 function arrive() {
-  if (state.recording && !inUse()) return;
-  document.body.classList.add('camera');
-  $('cam').checked = !shut;
-  showLine();
+  if (!shut && !(state.recording && !inUse())) $('cam').value = 'phone';
+  draw();
 }
 setInterval(() => {
-  if (!inUse()) return linked && arrive();
-  if (changes() !== told) tell();
-  if (!hasPhone() || state.recording || fetching()) return;
+  if (linked && !inUse() && !shut) arrive();
+  if (changes() !== told && link) tell();
+  if (!linked || !hasPhone() || state.recording || fetching()) return;
   end();
-  toast('In a duet, the phone that sings can film too: tick "With video" there.');
+  toast('In a duet, the phone that sings can film too: choose "With video" there.');
 }, 50);
 
 async function connect(first) {
@@ -121,21 +124,20 @@ async function connect(first) {
         return link.say({ over: true });
       }
       if (linked) {
-        gone = refused = false;
+        gone = false;
         return arrive();
       }
-      $('camStill').hidden = true;
+      camera = sees = null;
+      draw();
       goneSoon = setTimeout(phoneGone, 5000); // often it is back at once
     },
     onMessage(news) {
       if (news.asked) tell(news.asked);
       checkVersion(news.version);
       if ('camera' in news) {
-        refused = !news.camera;
-        if (!refused && $('camDlg').open) $('camDlg').close();
-        if (refused) $('camStill').hidden = true;
-        if (refused && state.recording) toast(CAMERA_STOPPED);
-        showLine();
+        camera = { on: news.camera === true, front: news.front === true };
+        if (!camera.on && inUse() && state.recording) toast(CAMERA_STOPPED);
+        draw();
       }
       if (Array.isArray(news.sending)) {
         // What it neither films nor sends any more won't come
@@ -146,11 +148,10 @@ async function connect(first) {
           else toast(CAMERA_STOPPED);
         }
       }
-      if (typeof news.still === 'string' && news.still.length < 60000 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(news.still)) {
-        $('camStill').src = news.still;
-        $('camStill').classList.toggle('mirror', !!news.front);
-        $('camStill').hidden = !inUse() || !ticked();
-      }
+    },
+    onShow(stream) {
+      sees = stream;
+      draw();
     },
     // The pieces come in their order. After a break, one may come twice
     onFile(file, about) {
@@ -213,18 +214,16 @@ try {
 
 /* ---------- On the phone ---------- */
 const rounds = new Set(); // what it films or still sends
-const canvas = el('canvas');
 let lens = null; // the camera's stream
 let facing = 'user';
 let upright; // how the phone was held when the camera opened
 let opens = 0;
 let film = null; // the video of this round: { round, stop }
-let wanted = true; // "With video" is ticked on the computer
+let wanted = true; // it is chosen on the computer
 let why = ''; // there is no camera
 let problem = ''; // there is no connection
 let brokeAt; // when the connection ended
 let sent = false;
-let stills = 0;
 const STOPPED = 'The camera stopped.';
 const isUpright = () => innerHeight > innerWidth;
 const filming = () => document.body.classList.contains('filming');
@@ -249,6 +248,7 @@ export function filmFor(code) {
     if (why || link) return;
     say('Connecting to the computer…');
     link = await openLink(code, 'phone', { onState, onSecret, onMessage: follow });
+    if (lens) link.show(lens.getVideoTracks()[0]);
     setInterval(() => {
       link.say({ asked: now() });
       const { playing, time, duration } = sources.pc;
@@ -272,7 +272,7 @@ function onState(isLinked, reached) {
   if (linked) brokeAt = now();
   linked = isLinked;
   problem = linked ? '' : noConnection(reached);
-  if (linked) link.say({ version, ...((lens || why) && { camera: !why }), sending: [...rounds] });
+  if (linked) link.say({ version, ...((lens || why) && myCam()), sending: [...rounds] });
   showHere();
 }
 function follow(news) {
@@ -293,22 +293,16 @@ function follow(news) {
   if (round && lens && !film && Number.isFinite(pcAhead())) startFilm(round);
   if (!round && known) link.say({ sending: [...rounds] }); // also if it filmed nothing
   known = round;
-  if (news.asked && lens && $('lens').videoWidth && (!filming() || ++stills % 5 === 0)) sendStill(); // only after an answer, so they never pile up
 }
 let known = null; // the round that the computer told last
-function sendStill() {
-  const { videoWidth: w, videoHeight: h } = $('lens');
-  const size = 160 / Math.max(w, h);
-  Object.assign(canvas, { width: w * size, height: h * size });
-  canvas.getContext('2d').drawImage($('lens'), 0, 0, canvas.width, canvas.height);
-  link.say({ still: canvas.toDataURL('image/jpeg', 0.6), front: $('lens').classList.contains('mirror') });
-}
+const myCam = () => ({ camera: !why, front: $('lens').classList.contains('mirror') });
 
 function closeLens() {
   opens++;
   if (filming()) stopFilm();
   lens?.getTracks().forEach((track) => track.stop());
   lens = $('lens').srcObject = null;
+  link?.show(null);
   $('lens').hidden = $('lensTurn').hidden = true;
 }
 async function openLens() {
@@ -327,7 +321,8 @@ async function openLens() {
     $('lens').classList.toggle('mirror', (track.getSettings().facingMode || facing) === 'user');
     Object.assign($('lens'), { srcObject: stream, hidden: false });
     $('lensOn').hidden = true;
-    link?.say({ camera: true });
+    link?.say(myCam());
+    link?.show(track);
     showHere();
     const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(({ kind }) => kind === 'videoinput');
     setText($('lensTurn'), `Use the ${facing === 'user' ? 'back' : 'front'} camera`);
@@ -342,7 +337,7 @@ function noLens(text) {
   closeLens();
   why = text;
   $('lensOn').hidden = false;
-  link?.say({ camera: false });
+  link?.say(myCam());
   showHere();
 }
 // The phone was turned: the camera opens again in the new shape. A running video keeps its shape
@@ -384,7 +379,7 @@ function showHere() {
     return; // before the first connection
   else if (filming()) say('Filming. Press Stop on the computer when you are done.');
   else if (rounds.size) say('Sending the video… Keep this page open.');
-  else if (!wanted) say('The camera is closed. To open it, tick "With video" on the computer.');
+  else if (!wanted) say('The camera is closed. To open it, choose "Phone" on the computer.');
   else say(sent ? 'Ready for the next song.' : PLACE);
 }
 const LEAVE = { textContent: 'Leave', onclick: () => location.replace(location.pathname) };

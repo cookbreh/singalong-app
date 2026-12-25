@@ -9,7 +9,7 @@ import { nextLine } from './next.js?v=22';
 import { hasKey } from './search.js?v=22';
 import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=22';
 import { deleteTake, saveTake } from './storage.js?v=22';
-import { checkedVideo, endVideo, keepVideo, startVideo } from './video.js?v=22';
+import { checkedVideo, endVideo, keepVideo, showLive, startVideo } from './video.js?v=22';
 import { at16k, toBuffer } from './sound.js?v=22';
 import { newSecret, openLink } from './link.js?v=22';
 import { qrCode } from './qr.js?v=22';
@@ -29,6 +29,15 @@ export function cameraSays(text, warn, button) {
   if (mic) showStatus();
   else if (text) say(text, warn); // before Join
 }
+// On the phone: the computer shows live what its camera sees. track: null when it is closed
+let myCam = null;
+export function cameraToPc(track) {
+  if (!document.body.classList.contains('phone')) return;
+  myCam = track;
+  link?.show(track);
+  link?.say({ camera: !!track });
+}
+let phoneSees = null; // the live picture
 let waiting = false; // the phone has recorded a voice that isn't here yet
 let filmComing = false; // and a video of which only a part is here
 const FILM_COMING = 'The phone is sending its video…';
@@ -124,6 +133,7 @@ async function openDuet(secret) {
       document.body.classList.toggle('duet', linked);
       setText($('duetMsg'), 'The phone is gone. Scan the code again.');
       $('duetMsg').classList.add('warn');
+      if (!linked) showLive((phoneSees = null));
       if (linked) aboutPhone();
       else setTimeout(() => !hasPhone() && aboutPhone(), 4000); // often it is back at once
     },
@@ -131,6 +141,7 @@ async function openDuet(secret) {
       if (news.asked) tell(news.asked);
       if (typeof news.wish === 'string' && news.wish.trim()) wish(news.wish, news.by);
       if (news.press) press(news.press, news.key);
+      if ('camera' in news) showLive(news.camera ? phoneSees : null, true);
       if (news.nothing) {
         waiting = false;
         if (state.view === 'edit') say('The phone recorded nothing.', true);
@@ -142,6 +153,7 @@ async function openDuet(secret) {
       }
       checkVersion(news.version);
     },
+    onShow: (stream) => showLive((phoneSees = stream), true),
     onProgress(bytes, size, about) {
       if (filmComing || !about?.video || bytes >= size) return;
       filmComing = true;
@@ -266,7 +278,7 @@ function readyHere() {
 function onState(linked, reached) {
   setText($('nextMsg'), ''); // an answer that hasn't come won't come any more
   if (linked) {
-    link.say({ version, sending: sending > 0 || state.recording });
+    link.say({ version, sending: sending > 0 || state.recording, camera: !!myCam });
     problem = '';
   } else problem = noConnection(reached);
   showStatus();

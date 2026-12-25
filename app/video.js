@@ -8,7 +8,7 @@ import { loadFile, loadSound, loadTakes, saveDetails, saveFile, unsaved } from '
 export const WORDS = {
   on: 'Put on headphones. The video has no music.',
   blocked: 'The camera is blocked. Press the icon next to the web address, allow the camera, and try again.',
-  none: 'No camera found. In a duet, the phone can film: tick "With video" there.',
+  none: 'No camera found. In a duet, the phone can film: choose "With video" there.',
   nonePhone: 'No camera found on this phone.',
   busy: 'Another program is using the camera. Close it and try again.',
   cannot: "This browser can't record video, so only your voice is recorded.",
@@ -60,22 +60,38 @@ export const whyNot = (e, phone) =>
 const onPhone = () => document.body.classList.contains('phone'); // it joined a duet
 // A computer can let a phone film instead (camera.js). In a duet the phone has its own switch, and what has only a touchscreen has a camera
 const alone = () => !document.body.classList.contains('duet') && !onPhone() && !matchMedia('(hover:none)').matches;
-const instead = () => (alone() ? { textContent: 'Use a phone', className: 'text film', onclick: usePhone } : undefined);
 let cam = null; // the camera's stream
 let opening = false;
+let phone; // the choice "Phone"
+
+// What the camera sees, small on Sing. A phone's picture stands in the same place and is also in the window camDlg (camera.js)
+let live = null; // from a phone: { stream, front }
+export function showLive(stream, front) {
+  live = stream && { stream, front };
+  showPicture();
+}
+function showPicture() {
+  const stream = cam || live?.stream || null;
+  for (const view of [$('camView'), $('camLive')]) {
+    if (view.srcObject !== stream) view.srcObject = stream;
+    view.classList.toggle('mirror', !!cam || !!live?.front);
+  }
+  $('camView').hidden = !stream;
+}
 
 function closeCam() {
-  cam?.getTracks().forEach((t) => t.stop());
+  if (!cam) return;
+  cam.getTracks().forEach((t) => t.stop());
   cam = null;
-  $('camView').srcObject = null;
-  $('camView').hidden = true;
+  showPicture();
+  toPc(null);
 }
 function switchOff(why) {
-  $('cam').checked = false;
+  $('cam').value = '';
   closeCam();
   // While recording, the status line counts the seconds
   if (state.recording) toast(why);
-  else tell(why, true, instead());
+  else tell(why, true);
 }
 async function openCam() {
   if (cam || opening) return;
@@ -87,11 +103,12 @@ async function openCam() {
       if (film?.recorder.state === 'recording') film.recorder.stop(); // unplugged: what was filmed so far is kept
       switchOff(WORDS.stopped);
     };
-    if (!state.recording) tell(state.song ? WORDS.on : '', false, instead());
-    Object.assign($('camView'), { autoplay: true, srcObject: cam, hidden: false });
+    if (!state.recording) tell(state.song ? WORDS.on : '');
+    showPicture();
+    toPc(cam.getVideoTracks()[0]);
     if (voice) startVideo(voice); // Record was pressed while the browser asked for the camera
   } catch (e) {
-    if (e?.name === 'NotFoundError' && instead()) usePhone();
+    if (e?.name === 'NotFoundError' && alone()) usePhone();
     else switchOff(whyNot(e, onPhone()));
   }
   opening = false;
@@ -101,13 +118,16 @@ function followSwitch() {
   const is = (name) => document.body.classList.contains(name);
   const hearing = is('hearing') && !state.recording; // Record ends the listening
   $('cam').disabled = state.recording || hearing; // the video begins and ends with the voice
-  if ($('cam').checked && !is('camera') && document.body.dataset.view === 'sing' && !is('big') && !hearing) openCam();
+  if (alone() !== phone.isConnected) alone() ? $('cam').append(phone) : phone.remove(); // not every browser can hide it
+  if ($('cam').value === 'own' && document.body.dataset.view === 'sing' && !is('big') && !hearing) openCam();
   else if (!opening) closeCam();
 }
 function watchSwitch() {
-  $('cam').checked = false;
+  phone = $('cam').options[2];
+  $('cam').value = '';
+  if (matchMedia('(hover:none)').matches) $('cam').options[1].text = 'With video';
   $('cam').onchange = () => {
-    if (!$('cam').checked) tell(''); // the usual line again
+    if (!$('cam').value) tell(''); // the usual line again
     followSwitch();
   };
   new MutationObserver(followSwitch).observe(document.body, { attributes: true, attributeFilter: ['data-view', 'class'] });
@@ -316,9 +336,9 @@ async function download() {
 }
 
 /* ---------- The page ---------- */
-let clock, tell, usePhone; // from player.js, duet.js (cameraSays) and camera.js, handed over by main.js
+let clock, tell, usePhone, toPc; // from player.js, duet.js (cameraSays, cameraToPc) and camera.js, handed over by main.js
 export function setup(...parts) {
-  [clock, tell, usePhone] = parts;
+  [clock, tell, usePhone, toPc] = parts;
   watchSwitch();
   // An upright picture from a phone gets its room on Edit (style.css)
   $('film').onloadedmetadata = ({ target: film }) => {
