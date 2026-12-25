@@ -79,7 +79,7 @@ function wallClock() {
 }
 // The computer: no camera, and a microphone that hears a click every second. It is 0.1 s late, and says so.
 // How late the browser itself makes it is measured where the app gets the sound: heardAt has the moment of every click
-function computer({ camera, loud = 1 }) {
+function computer({ camera, loud = 1, deaf }) {
   const LATE = 0.1;
   const media = navigator.mediaDevices;
   const real = media.getUserMedia.bind(media);
@@ -88,6 +88,7 @@ function computer({ camera, loud = 1 }) {
     window.asked.push(wanted.video ? 'camera' : 'microphone');
     if (wanted.video && camera) return real(wanted);
     if (wanted.video) throw new DOMException('Requested device not found', 'NotFoundError');
+    if (deaf) throw new DOMException('Requested device not found', 'NotFoundError');
     const ctx = new AudioContext();
     await ctx.resume();
     const out = ctx.createMediaStreamDestination();
@@ -631,8 +632,46 @@ async function phoneVoice() {
   await close(pc, phone);
 }
 
+// A computer without a microphone: the voice of the phone is the only one
+async function onlyThePhoneHears() {
+  const pc = await openComputer({ deaf: true });
+  await pc.selectOption('#cam', 'phone');
+  const phone = await openPhone(await codeOf(pc), [computer, { loud: 0.5 }], [phoneCamera]);
+  await phone.tap('#lensOn');
+  await liveShows(pc);
+  await goOn(pc);
+  await pc.click('#rec');
+  check('its own microphone is chosen: the page says that there is none', await says(pc, 'No microphone found'), await status(pc));
+  await pc.click('#micBtn');
+  await pc.selectOption('#mic', 'phone');
+  await pc.click('#micDlg form button');
+  await comes(phone, () => window.asked.includes('microphone') && lensMic.hidden);
+  await says(pc, 'Phone connected');
+  await record(pc, phone, 6);
+  check('without a microphone, Record starts', await pc.evaluate(() => document.body.classList.contains('recording')), await status(pc));
+  await pc.click('#rec');
+  await filmed(pc, (take) => take.length > 5);
+  await comes(pc, async () => !(await import('./camera.js?v=' + document.querySelector('[name=singalong-version]').content)).fetching());
+  await sleep(500);
+  // The check looks up when each click was heard. Here only the phone knows
+  await pc.evaluate((clicks) => (window.heardAt = clicks), await phone.evaluate(() => window.heardAt));
+  const heard = await inStep('only the phone hears', pc);
+  check('the voice is there', heard.loudest > 0.3, heard.loudest);
+  check('and nothing complains', !/silent|heard/.test((await pc.textContent('#toast')) + (await status(pc))), await status(pc));
+  check('after a song, the phone says nothing more', (await tells(phone)) === '', await tells(phone));
+
+  await pc.click('#again');
+  await phone.evaluate(() => (window.ear.gain.value = 0));
+  await record(pc, phone, 2);
+  await phone.evaluate(() => (lensMic.hidden = false)); // as if it was lost during the song
+  check('while it films, the phone does not ask for the microphone', await phone.isHidden('#lensMic'));
+  await pc.click('#rec');
+  check('nobody heard anything: the page says it', await comes(pc, () => toast.textContent.includes('This recording is silent')));
+  await close(pc, phone);
+}
+
 // One after the other: the more runs at once, the less steady is the sound that is measured
-for (const part of [twoSongs, trouble, ownCamera, phoneVoice])
+for (const part of [twoSongs, trouble, ownCamera, phoneVoice, onlyThePhoneHears])
   // A page that never answers must not hold up everything: it is a failure, and this file says where
   await Promise.race([part(), sleep(180000).then(() => Promise.reject(Error('it hangs')))]).catch((e) =>
     check(`${part.name} runs to its end`, false, e.message.slice(0, 500)),

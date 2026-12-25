@@ -524,7 +524,7 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] nav,[data-view=camera]
 #lensOn{width:100%;min-height:72px;font-size:20px;flex:none}
 #v-camera .acts{flex:none}
 .filming{background:var(--shu);color:var(--sumi)}
-.filming #lensTurn{display:none}
+.filming :is(#lensTurn,#lensMic){display:none} /* not while it films: they are for the next recording */
 /* Only the lyrics on it: nothing else but the buttons, and what needs somebody. A red frame says that it films */
 .words main{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:12px}
 .words #v-sing{display:grid;height:auto;min-height:0}

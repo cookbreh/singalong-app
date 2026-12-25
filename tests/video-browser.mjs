@@ -82,11 +82,11 @@ const stored = (page) =>
 // #film now: where it is and where the song's clock wants it (seconds of the video)
 const film = (page) =>
   page.evaluate(async () => {
-    const { clock } = await import('./player.js?v=33');
-    const { state } = await import('./base.js?v=33');
+    const { clock } = await import('./player.js?v=34');
+    const { state } = await import('./base.js?v=34');
     const f = document.getElementById('film');
     const take = state.take;
-    const { pictureAt } = await import('./video.js?v=33');
+    const { pictureAt } = await import('./video.js?v=34');
     const due = take?.video ? pictureAt(take.video.parts, clock.time() - take.start - (take.fx?.shift || 0) / 1000).at : null;
     const shown = getComputedStyle(f).display !== 'none';
     return {
@@ -111,9 +111,9 @@ const gone = (page) =>
 // Watches every picture #film shows for some seconds: how far it is from the place the song's clock wants (seconds, + is early)
 const watch = (page, seconds) =>
   page.evaluate(async (seconds) => {
-    const { clock } = await import('./player.js?v=33');
-    const { state } = await import('./base.js?v=33');
-    const { pictureAt } = await import('./video.js?v=33');
+    const { clock } = await import('./player.js?v=34');
+    const { state } = await import('./base.js?v=34');
+    const { pictureAt } = await import('./video.js?v=34');
     const f = document.getElementById('film');
     const off = [];
     let on = true;
@@ -131,9 +131,9 @@ const watch = (page, seconds) =>
 // out how much later the sound begins in the file than the picture (up to 0.04 seconds), so it is never quite 0
 const soundBeside = (page) =>
   page.evaluate(async () => {
-    const { loadVideo } = await import('./video.js?v=33');
-    const { loadSound } = await import('./storage.js?v=33');
-    const { state } = await import('./base.js?v=33');
+    const { loadVideo } = await import('./video.js?v=34');
+    const { loadSound } = await import('./storage.js?v=34');
+    const { state } = await import('./base.js?v=34');
     const take = state.take;
     const voice = await loadSound(take.id);
     const sr = take.sr;
@@ -168,8 +168,8 @@ try {
   check('a song opens', await comes(page, () => document.body.dataset.view === 'sing' && !document.getElementById('rec').disabled));
   // The app's clock and what is open, for the checks below
   await page.evaluate(async () => {
-    const { pictureAt } = await import('./video.js?v=33');
-    window.app = { pictureAt, clock: (await import('./player.js?v=33')).clock, state: (await import('./base.js?v=33')).state };
+    const { pictureAt } = await import('./video.js?v=34');
+    window.app = { pictureAt, clock: (await import('./player.js?v=34')).clock, state: (await import('./base.js?v=34')).state };
   });
 
   /* ---------- Recording with the camera ---------- */
@@ -345,7 +345,7 @@ try {
     });
   const song = () =>
     singer.evaluate(async () => {
-      const { state } = await import('./base.js?v=33');
+      const { state } = await import('./base.js?v=34');
       const { take } = state;
       return { at: standIn.getCurrentTime(), from: take.start, to: take.start + take.length, plays: standIn.getPlayerState() === 1 };
     });
@@ -403,7 +403,7 @@ try {
   });
   await other.goto(APP);
   await other.evaluate(async () => {
-    const { MODEL } = await import('./model.js?v=33');
+    const { MODEL } = await import('./model.js?v=34');
     const dir = await (await navigator.storageBuckets.open('listener')).getDirectory();
     await dir.getFileHandle(MODEL.name, { create: true });
   });
@@ -411,7 +411,7 @@ try {
   await other.reload();
   const camOn = () => document.getElementById('camView').srcObject?.active === true;
   const camOff = () => !document.getElementById('camView').srcObject && document.getElementById('camView').hidden;
-  const hears = async () => (await import('./listener.js?v=33')).isListening();
+  const hears = async () => (await import('./listener.js?v=34')).isListening();
   await comes(other, () => /listen to the song$/.test(document.getElementById('finderBtn').textContent));
   await other.selectOption('#cam', 'own');
   check('before the listening the camera is on', await comes(other, camOn));
