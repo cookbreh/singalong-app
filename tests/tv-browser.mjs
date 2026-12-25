@@ -204,9 +204,10 @@ try {
   const second = 'shortSongTw';
   check('another song opens on the TV', await comes(tv, (id) => standIn.id === id, second), await status(pc));
   await says(pc, 'The TV plays this song');
-  await pc.evaluate(() =>
-    localStorage.setItem('sing.next', JSON.stringify([{ kind: 'yt', key: 'longSongOne', title: 'Song One', author: '' }])),
-  );
+  await pc.evaluate(() => {
+    localStorage.setItem('sing.next', JSON.stringify([{ kind: 'yt', key: 'longSongOne', title: 'Song One', author: '' }]));
+    dispatchEvent(new Event('storage'));
+  });
   await pc.click('#play');
   check('at its end the computer names the next one', await says(pc, 'The next song starts in a few seconds'), await status(pc));
   check('the TV too', (await shows(tv, 'next', 'Next: Song One')) && (await tv.evaluate(() => document.body.classList.contains('pause'))));
