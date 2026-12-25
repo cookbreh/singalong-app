@@ -2,7 +2,7 @@
 // A tone stands in for the singer: it sounds exactly while a line is sung, or not at all. It needs no internet.
 // Run it from the repository's folder: node tests/party-browser.mjs
 // Its name keeps it out of "node --test", which has to work without a browser.
-import { SHOTS, check, comes, finish, says, sleep, start, status, text, view } from './browser-help.mjs';
+import { APP, SHOTS, check, comes, finish, says, sleep, start, status, text, view } from './browser-help.mjs';
 
 const LINES = [0.6, 1.8, 3, 4.2, 5.4, 6.6]; // when they begin
 const lrc = LINES.map((t, i) => `[00:${t.toFixed(2).padStart(5, '0')}] ${i} is a line of this song`).join('\n');
@@ -114,6 +114,14 @@ async function names() {
   check('it counts the lines in time', await says(page, '3 of 3 lines in time', 9000), await status(page));
   check('and the lines in a row', (await page.locator('#streak').isVisible()) && +(await text(page, 'row')) >= 3, await text(page, 'row'));
   await shot(page, 'singing');
+  await page.click('#next summary');
+  await page.fill('#nextLink', 'https://youtu.be/longPlainAA');
+  await page.keyboard.press('Enter');
+  check(
+    'meanwhile somebody can add the next song',
+    await comes(page, () => /^Added/.test(document.getElementById('nextMsg').textContent), null, 5000),
+  );
+  check('and the singer goes on', await page.evaluate(() => document.body.classList.contains('recording') && window.standIn.state === 1));
   await comes(page, () => window.standIn.getCurrentTime() > 7.8);
   await page.click('#rec');
   check('after the song the points come', await judged(page));
@@ -133,8 +141,11 @@ async function names() {
   await judged(page);
   check('who sings nothing gets nothing', (await points(page)) === 0, await points(page));
   await page.keyboard.press('Escape');
-  check('Esc goes on too', (await view(page)) === 'song' && (await text(page, 'askSong')).startsWith('max,'), await text(page, 'askSong'));
+  check('Esc goes on too', (await text(page, 'askSong')).startsWith('max,'), await text(page, 'askSong'));
+  check('the added song opens for the next one', await says(page, 'max, press Sing', 5000), await status(page));
+  check('and waits for the singer', (await page.evaluate(() => `${window.standIn.id} ${window.standIn.state}`)) === 'longPlainAA 5');
 
+  await page.goto(APP);
   await page.reload();
   check('after a reload the party goes on', (await text(page, 'askSong')).startsWith('max,'), await text(page, 'askSong'));
   const kept = await page.evaluate(async () => {

@@ -1,16 +1,16 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
-import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=42';
-import { MOST, nextLine, nextSongs, playNext } from './next.js?v=42';
-import { isListening } from './listener.js?v=42';
-import { singer, singerKnown } from './lyrics.js?v=42';
-import { moreSongs } from './more.js?v=42';
-import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=42';
-import { linkedSongs } from './playlist.js?v=42';
-import { card, findVideos, hasKey, isLink, picture } from './search.js?v=42';
-import { sungSongs } from './sung.js?v=42';
-import { isBy, linkedList, linkedVideo } from './titles.js?v=42';
-import { readyText } from './duet.js?v=42';
+import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=43';
+import { MOST, nextLine, nextSongs, playNext } from './next.js?v=43';
+import { isListening } from './listener.js?v=43';
+import { singer, singerKnown } from './lyrics.js?v=43';
+import { moreSongs } from './more.js?v=43';
+import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=43';
+import { linkedSongs } from './playlist.js?v=43';
+import { card, findVideos, hasKey, isLink, picture } from './search.js?v=43';
+import { sungSongs } from './sung.js?v=43';
+import { isBy, linkedList, linkedVideo } from './titles.js?v=43';
+import { readyText } from './duet.js?v=43';
 
 export const list = nextSongs(settings);
 // What the app offers while the list is empty. It is forgotten when the page closes

@@ -6,45 +6,45 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="42">
+<meta name="singalong-version" content="43">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238e2f3c'/%3E%3Cpath fill='%23fff' d='M8 10.5h16a2 2 0 0 1 2 2c0 6.4-4.2 11-10 11s-10-4.6-10-11a2 2 0 0 1 2-2z'/%3E%3Cpath fill='%238e2f3c' d='M10.8 20.6c1.4-1.6 3.2-2.4 5.2-2.4s3.8.8 5.2 2.4c-1.4 1.3-3.2 2-5.2 2s-3.8-.7-5.2-2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=42">
-<link rel="stylesheet" href="big.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="big.css?v=43">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=42">
-<link rel="modulepreload" href="base.js?v=42">
-<link rel="modulepreload" href="storage.js?v=42">
-<link rel="modulepreload" href="player.js?v=42">
-<link rel="modulepreload" href="recorder.js?v=42">
-<link rel="modulepreload" href="sound.js?v=42">
-<link rel="modulepreload" href="wave.js?v=42">
-<link rel="modulepreload" href="lyrics.js?v=42">
-<link rel="modulepreload" href="listener.js?v=42">
-<link rel="modulepreload" href="hear.js?v=42">
-<link rel="modulepreload" href="match.js?v=42">
-<link rel="modulepreload" href="model.js?v=42">
-<link rel="modulepreload" href="titles.js?v=42">
-<link rel="modulepreload" href="edit.js?v=42">
-<link rel="modulepreload" href="files.js?v=42">
-<link rel="modulepreload" href="search.js?v=42">
-<link rel="modulepreload" href="upnext.js?v=42">
-<link rel="modulepreload" href="playlist.js?v=42">
-<link rel="modulepreload" href="more.js?v=42">
-<link rel="modulepreload" href="next.js?v=42">
-<link rel="modulepreload" href="sung.js?v=42">
-<link rel="modulepreload" href="share.js?v=42">
-<link rel="modulepreload" href="duet.js?v=42">
-<link rel="modulepreload" href="video.js?v=42">
-<link rel="modulepreload" href="join.js?v=42">
-<link rel="modulepreload" href="camera.js?v=42">
-<link rel="modulepreload" href="tv.js?v=42">
-<link rel="modulepreload" href="party.js?v=42">
-<link rel="modulepreload" href="points.js?v=42">
-<link rel="modulepreload" href="link.js?v=42">
-<link rel="modulepreload" href="introduce.js?v=42">
-<link rel="modulepreload" href="schnorr.js?v=42">
-<link rel="modulepreload" href="qr.js?v=42">
+<link rel="modulepreload" href="main.js?v=43">
+<link rel="modulepreload" href="base.js?v=43">
+<link rel="modulepreload" href="storage.js?v=43">
+<link rel="modulepreload" href="player.js?v=43">
+<link rel="modulepreload" href="recorder.js?v=43">
+<link rel="modulepreload" href="sound.js?v=43">
+<link rel="modulepreload" href="wave.js?v=43">
+<link rel="modulepreload" href="lyrics.js?v=43">
+<link rel="modulepreload" href="listener.js?v=43">
+<link rel="modulepreload" href="hear.js?v=43">
+<link rel="modulepreload" href="match.js?v=43">
+<link rel="modulepreload" href="model.js?v=43">
+<link rel="modulepreload" href="titles.js?v=43">
+<link rel="modulepreload" href="edit.js?v=43">
+<link rel="modulepreload" href="files.js?v=43">
+<link rel="modulepreload" href="search.js?v=43">
+<link rel="modulepreload" href="upnext.js?v=43">
+<link rel="modulepreload" href="playlist.js?v=43">
+<link rel="modulepreload" href="more.js?v=43">
+<link rel="modulepreload" href="next.js?v=43">
+<link rel="modulepreload" href="sung.js?v=43">
+<link rel="modulepreload" href="share.js?v=43">
+<link rel="modulepreload" href="duet.js?v=43">
+<link rel="modulepreload" href="video.js?v=43">
+<link rel="modulepreload" href="join.js?v=43">
+<link rel="modulepreload" href="camera.js?v=43">
+<link rel="modulepreload" href="tv.js?v=43">
+<link rel="modulepreload" href="party.js?v=43">
+<link rel="modulepreload" href="points.js?v=43">
+<link rel="modulepreload" href="link.js?v=43">
+<link rel="modulepreload" href="introduce.js?v=43">
+<link rel="modulepreload" href="schnorr.js?v=43">
+<link rel="modulepreload" href="qr.js?v=43">
 </head>
 <body data-view="song">
 <div id="room" aria-hidden="true"><i></i></div>
@@ -95,7 +95,7 @@
       <div id="controls">
         <div id="player"><button id="play" type="button" class="i">Play</button><button id="toStart" type="button" class="text i">Back to start</button><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song"><p id="time"><span id="now">0:00</span><span id="len"></span></p></div>
         <video id="camView" class="sing" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
-        <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
+        <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox"><span>Mostly lyrics<span id="onTv"> on the TV</span></span></label>
         <div class="acts sing band"><button id="rec" type="button" class="solid" title="Put on headphones first, or YouTube's sound gets recorded too"><i></i><span>Record</span></button><p id="streak" hidden><b id="row"></b> in a row</p><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
@@ -227,8 +227,12 @@
   <div class="part on">
     <h3>The TV is connected</h3>
     <p>Press OK on its remote once. Then choose a song here, and keep this page open.</p>
-    <label class="check"><input id="tvWords" type="checkbox"> <span>Only the lyrics on the TV<small>The song plays here. To record with headphones, or if the video stops on the TV.</small></span></label>
-    <p>With the song on the TV nothing is recorded: YouTube's sound must not be in a recording.</p>
+    <fieldset id="tvShow">
+      <legend>What the TV shows</legend>
+      <label class="check"><input id="tvVideo" type="radio" name="tvShow"> <span>Video and lyrics<small>The music comes from the TV.</small></span></label>
+      <label class="check"><input id="tvMostly" type="radio" name="tvShow"> <span>Mostly lyrics<small>The music comes from the TV. A small video stays, because YouTube wants it to be seen.</small></span></label>
+      <label class="check"><input id="tvWords" type="radio" name="tvShow"> <span>Only lyrics<small>The music comes from this device. Choose this to record with headphones.</small></span></label>
+    </fieldset>
     <button id="tvGo" class="solid" type="button">Continue</button>
     <button id="tvEnd" class="text" type="button">Disconnect the TV</button>
   </div>
@@ -365,6 +369,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=42" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=43" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

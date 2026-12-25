@@ -1,13 +1,13 @@
 // The song on a TV. This device chooses the songs, finds the lyrics and records, as always. Only the player is another one: the page
 // tv.html on the TV (tv-page.js) is used like YouTube's player here (player.js). So the rest of the app doesn't need to know about it.
-// "Only the lyrics" is the other way round: the song plays here, and the TV follows.
-import { $, median, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=42';
-import { clock, hearPc, mayWorkSoon, noPlayer, pcAhead, songEnds, songFails, sources, YT_ERRORS } from './player.js?v=42';
-import { lyricsNow } from './lyrics.js?v=42';
-import { nextLine } from './next.js?v=42';
-import { nextList } from './upnext.js?v=42';
-import { readyText } from './duet.js?v=42';
-import { openLink } from './link.js?v=42';
+// "Only lyrics" is the other way round: the song plays here, and the TV follows.
+import { $, median, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=43';
+import { clock, hearPc, mayWorkSoon, noPlayer, pcAhead, songEnds, songFails, sources, YT_ERRORS } from './player.js?v=43';
+import { lyricsNow } from './lyrics.js?v=43';
+import { nextLine } from './next.js?v=43';
+import { nextList } from './upnext.js?v=43';
+import { readyText } from './duet.js?v=43';
+import { openLink } from './link.js?v=43';
 
 const LOST = 'No connection to the TV. Trying again…';
 let link = null; // { say, slow, close }
@@ -27,7 +27,7 @@ sources.tv = {
     follow({});
     return new Promise((ok, no) => {
       opening = { ok, no };
-      setTimeout(no, 30000, mayWorkSoon("The TV doesn't answer."));
+      setTimeout(no, 60000, mayWorkSoon("The TV doesn't answer."));
     });
   },
   play: () => tell({ act: 'play' }),
@@ -36,9 +36,7 @@ sources.tv = {
   playing: () => !!news.plays, // also during an ad
   rests: () => !news.plays,
   ready: () =>
-    news.waits
-      ? "Press OK on the TV's remote."
-      : !state.singer && 'The TV plays this song. Press Play. To record, press TV and choose "Only the lyrics".',
+    news.waits ? "Press OK on the TV's remote." : !state.singer && 'The TV plays this song. To record, press TV and choose "Only lyrics".',
 };
 export const onTv = () => state.source === sources.tv;
 // What plays a song. here: this device, although there is a TV
@@ -75,9 +73,9 @@ function videoFails(code) {
     const e = Error(YT_ERRORS[code] || `YouTube reported a problem (${code}).`);
     return was ? was.no(e) : songFails(e);
   }
-  onlyWords(true);
-  if (was) return was.no(mayWorkSoon('YouTube does not play on this TV. Now the song plays here, and the TV shows the lyrics.'));
-  toast('YouTube stopped on this TV. Press Play: now the song plays here, and the TV shows the lyrics.');
+  $('tvWords').checked = true; // until the next time it connects
+  if (was) return was.no(mayWorkSoon("YouTube's player doesn't start on this TV. Now the song plays here, and the TV shows the lyrics."));
+  toast("YouTube's player stopped on this TV. Press Play: now the song plays here, and the TV shows the lyrics.");
   move();
 }
 
@@ -105,6 +103,7 @@ setInterval(() => {
     song: here ? { key: song.key, title: niceTitle(song.title) } : onTv() ? playing : null,
     lines: lyrics?.lines[0]?.t >= 0 ? lyrics.lines.map(({ t, text }) => [t + lyrics.offset, text]) : [], // not before they have times
     next: next ? 'Next: ' + nextLine(next) : '',
+    mostly: $('mostly').checked,
   });
   if (show !== sent) page++;
   else if (page === pageThere || now() - sentAt < 4) return; // or else it got lost on the way
@@ -126,14 +125,16 @@ function remember(on) {
 }
 function use(on) {
   connected = on;
-  remember(on);
+  remember(on && ($('tvWords').checked ? 'words' : 'video'));
   document.body.classList.toggle('tv', on);
+  markShow();
   message('');
   move();
 }
 function leave() {
   link?.close();
   link = sent = pageThere = null;
+  $('tvWords').checked = false;
   if (connected) use(false);
 }
 // secret: the letters on the TV, or what both kept from the last time
@@ -176,14 +177,18 @@ $('tvEnd').onclick = () => {
   link.say({ over: true });
   setTimeout(leave, 500);
 };
-const onlyWords = (on) => settings.set('tvWords', ($('tvWords').checked = on));
-$('tvWords').checked = settings.get('tvWords', false);
-$('tvWords').onchange = () => {
-  onlyWords($('tvWords').checked);
-  move();
+// What the TV shows. "Mostly lyrics" is the one on Sing. A new connection begins with the music on the TV
+const markShow = () => $('tvWords').checked || ($($('mostly').checked ? 'tvMostly' : 'tvVideo').checked = true);
+$('tvShow').onchange = () => {
+  if (!$('tvWords').checked && $('mostly').checked !== $('tvMostly').checked) $('mostly').click();
+  remember($('tvWords').checked ? 'words' : 'video');
+  if (onTv() === $('tvWords').checked) move();
 };
+$('mostly').addEventListener('change', markShow);
 try {
-  if (sessionStorage.getItem('tv')) again();
+  const was = sessionStorage.getItem('tv');
+  if (was) again();
+  $('tvWords').checked = was === 'words';
 } catch {
   /* see above */
 }

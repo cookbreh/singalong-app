@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong on the TV</title>
-<link rel="stylesheet" href="tv.css?v=42">
+<link rel="stylesheet" href="tv.css?v=43">
 </head>
 <body>
 <div id="light"></div>
@@ -20,9 +20,7 @@
   </div>
 </section>
 <section id="stage" hidden>
-  <div id="video"><div id="player"></div></div>
-  <p id="title"></p>
-  <p id="next"></p>
+  <div id="song"><div id="video"><div id="player"></div></div><p id="title"></p><p id="next"></p></div>
   <div id="words"><div id="lines"></div></div>
 </section>
 <script>
@@ -33,6 +31,6 @@ function tooOld() {
 window.onload = function () { setTimeout(tooOld, 15000); };
 </script>
 <script nomodule>tooOld();</script>
-<script type="module" src="tv-page.js?v=42"></script>
+<script type="module" src="tv-page.js?v=43"></script>
 </body>
 </html>
