@@ -30,7 +30,22 @@ const places = (page) =>
       const { left, top, right, bottom } = e.getBoundingClientRect();
       return e.checkVisibility() && right > left ? [left, top, right, bottom].map(Math.round) : null;
     };
-    const ids = ['film', 'screen', 'lines', 'wave', 'tools', 'editBar', 'rest', 'dl', 'send', 'next', 'dlSound', 'lyrBar', 'finder'];
+    const ids = [
+      'film',
+      'screen',
+      'lines',
+      'wave',
+      'tools',
+      'editBar',
+      'rest',
+      'dl',
+      'send',
+      'next',
+      'dlSound',
+      'lyrBar',
+      'finder',
+      'withSong',
+    ];
     const strip = document.querySelector('#v-edit .band').getBoundingClientRect(); // stays at the bottom, the rest may scroll
     const all = { ...Object.fromEntries(ids.map((id) => [id, box(id)])), wide: document.documentElement.scrollWidth };
     all.strip = [strip.left, strip.top, strip.right, strip.bottom].map(Math.round);
@@ -68,6 +83,7 @@ async function look(page, name) {
       JSON.stringify(p),
     );
     check(`${at}: it takes half of the strip or more`, width(p.wave) >= width(p.strip) * 0.5, JSON.stringify(p));
+    check(`${at}: "With the song" is seen at once`, p.withSong[3] <= p.strip[1] || w > h || name.includes('upright') || (p.film && p.screen), JSON.stringify(p)); // prettier-ignore
     check(`${at}: nothing stays behind the strip`, p.end <= p.strip[1], JSON.stringify(p));
     check(`${at}: the lyrics have room for some lines`, p.lines && height(p.lines) >= 120 && width(p.lines) >= 200, JSON.stringify(p));
     check(`${at}: nothing sticks out at the side`, p.wide <= w, p.wide);

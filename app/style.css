@@ -265,13 +265,13 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #more .plus.on::before{content:"";width:8px;height:16px;margin-top:-5px;border:solid;border-width:0 2.5px 2.5px 0;rotate:42deg}
 #moreMsg{position:sticky;bottom:0;padding:10px 0;background:var(--paper)}
 #moreLoad{margin-left:-12px}
-#more:has(.busy):not(:has(.lister)){padding-bottom:212px} /* room for the small player, so nothing jumps when it comes and goes */
+#more:has(.busy):not(:has(.lister)){padding-bottom:224px} /* room for the small player, so nothing jumps when it comes and goes */
 :is(.big,[data-view=edit]) :is(#more:not(:has(.lister)),#more>:not(.lister)),.big:not(.file) #player,.big :is(#nextPic,#camBox),:is(.big,.phone) #mostlyBox{display:none} /* only "Next: …", and the small player */
 
 /* The lyrics */
 #v-sing{position:relative;display:grid;grid-template-rows:minmax(0,1fr);gap:16px;min-height:0}
 #lines{--mark:min(26px,var(--pad));container-type:inline-size;position:relative;height:100%;min-height:0;margin-left:calc(-1*var(--mark));padding-left:var(--mark);overflow-y:auto;scroll-behavior:smooth;scrollbar-width:none;outline-offset:-3px}
-#lines.moving{-webkit-mask:linear-gradient(#0000,#000 var(--fade,48px) calc(100% - 88px),#0000);mask:linear-gradient(#0000,#000 var(--fade,48px) calc(100% - 88px),#0000)}
+#lines.moving{-webkit-mask:linear-gradient(#0000,#000 var(--fade,48px) calc(100% - var(--out,88px)),#0000);mask:linear-gradient(#0000,#000 var(--fade,48px) calc(100% - var(--out,88px)),#0000)}
 #lines.moving:not(:has(.past)){--fade:0px}
 #lines.moving{padding-top:12px}
 #lines.moving::after{content:"";display:block;height:60%}
@@ -381,7 +381,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
   & #mostlyBox{grid-area:3/2}
   & main:has(#camView:not([hidden])) #mostlyBox{grid-area:4/1;justify-self:start}
   & #camView{grid-area:3/2/span 2!important;max-width:44vw;height:92px;margin-top:10px}
-  & #more[open]>.lister{position:static;width:356px}
+  & #more[open]>.lister{position:static;width:min(356px,var(--inner));margin-top:12px}
   & .lister{width:min(356px,var(--inner));right:auto;left:calc(var(--rail) + (100vw - var(--rail) - min(356px,var(--inner)))/2)}
   &.recording{height:100dvh;overflow:hidden;
    & #page{height:100dvh}
@@ -448,6 +448,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
  [data-view=sing]:not(.big,.phone){--top:12px;& #toStart{width:48px;font-size:0;&::before{width:24px;height:24px}}& #controls>[data-status]{grid-area:4/1/auto/-1;padding:4px 0;min-height:0}& #mostlyBox{grid-area:3/1!important;justify-self:start}& #camView{grid-area:3/2!important;height:52px!important;margin-top:6px}& #next{grid-area:5/1/auto/-1!important;& summary{margin:0}}& #nextNow{position:static;margin-top:4px}& #more{grid-area:6/1/auto/-1!important}& #lyrBar label{font-size:0;gap:0;& input{font-size:16px}}}
  .band>.solid{height:48px;min-width:128px;border-radius:13px}
 }
+@media(orientation:portrait) and (max-width:370px){.band>.solid{min-width:124px}.band #extras :is(#micBtn,#bigBtn,#camBox,#cam){font-size:12px}}
 @media(max-width:719px){#nextForm input,#nextForm #nextBy{flex:1 1 100%}#nextForm button{flex:1}}
 ::view-transition-group(player){animation-duration:.42s;animation-timing-function:var(--glide)}
 ::view-transition-old(player),::view-transition-new(player){width:100%;height:100%;object-fit:cover;overflow:clip}
@@ -543,8 +544,9 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
  [data-view=edit]{
   & main{grid-template-columns:minmax(0,1fr)!important}
   & #editBar{flex-wrap:wrap;gap:10px;& #takeTitle{flex:1 0 100%}& #voices{flex:1 0 100%;& button{flex:1}}&>button{flex:1 1 auto}}
-  & #v-sing{height:150px}
-  & #tools{grid-area:5/1!important;gap:4px 8px;& .check{flex:1;justify-content:center;padding:0 10px}}
+  & #v-sing{height:clamp(74px,100dvh - 566px,150px)}
+  & #lines{--fade:12px;--out:34px}
+  & #tools{grid-area:5/1!important;gap:4px 8px;& .fx{order:1} /* "With the song" is seen without scrolling */& .check{flex:1;justify-content:center;padding:0 10px}}
   & #next{grid-row:6}
   & #rest{grid-area:7/1}
  }
