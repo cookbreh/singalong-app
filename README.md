@@ -4,7 +4,7 @@ Sing along to songs on YouTube, record your voice, and hear it with the song. It
 
 **[Open Singalong](https://cookbreh.github.io/singalong-app/)** in Chrome or Edge, or [run it on your own computer](#run-it-on-your-own-computer).
 
-[![An 18-second tour: paste a link, sing while the lyrics follow, sing together with a phone, listen to yourself, and the next song comes by itself](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
+[![An 18-second tour: paste a link, sing while the lyrics follow, sing together with a phone, listen to yourself, and sing on the big screen](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
 
 This preview has no sound. [Watch it with sound](https://cookbreh.github.io/singalong-app/docs/singalong.mp4).
 
