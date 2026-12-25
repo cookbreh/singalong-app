@@ -77,7 +77,7 @@ try {
   {
     const page = await start({ phone: false, address: '#song=songOneAAAA' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await comes(page, () => document.body.dataset.view === 'sing');
+    await page.waitForFunction(() => document.body.dataset.view === 'sing');
     await page.click('#home');
     check('a click on the name opens the Song page', await page.locator('#link').isVisible());
     await page.locator('#resume i').waitFor();

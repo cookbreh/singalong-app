@@ -504,7 +504,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
  & main:has(#film:not([hidden])) #screen{display:none}
  & #v-sing{grid-area:3/2;margin-bottom:12px}
  & #v-sing>:not(#lines){display:none}
- & #lines{--mark:0px;--fade:28px;--text:clamp(18px,12px + 2cqw,26px)}
+ & #lines{--mark:0px;--fade:28px;--text:clamp(max(18px,1.12vw),12px + 2cqw,26px)}
  & #lines .waiting::before{display:none}
  & #tools{grid-area:4/2;align-content:end}
  &:not(:has(#nextNow:not([hidden]))) #next{display:none}
@@ -515,9 +515,10 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 }
 /* Beside the singers' own video: the lyrics on the left, YouTube's player on the right, and the sliders below both. It wants at least 200 by 200 */
 [data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked){--song:212px;& #screen{display:grid;grid-area:2/2;width:min(100%,356px);height:200px}}
-@media(orientation:landscape) and (min-height:501px){
+@media(orientation:landscape) and (min-height:501px) and (min-width:1100px){
+ [data-view=edit]:not(.file) main:has(#film:not([hidden])){--side:max(480px,40vw)} /* also without the song, so "With the song" never moves away from the mouse */
  [data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked){
-  --song:0px;--side:max(440px,42vw);grid-template-columns:max(var(--stage)*var(--ratio),min(24em,var(--inner) - var(--gap) - var(--side))) minmax(0,1fr) clamp(200px,21vw,440px);
+  --song:0px;grid-template-columns:max(var(--stage)*var(--ratio),min(26em,var(--inner) - var(--gap) - var(--side))) minmax(0,1fr) clamp(200px,20vw,440px);
   & #screen{grid-area:3/3;width:auto;height:auto;justify-self:stretch;aspect-ratio:16/9;min-height:200px}
   & #tools{grid-column:2/-1}
  }

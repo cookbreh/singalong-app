@@ -99,6 +99,7 @@ async function letters(page) {
 }
 const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); // a folder, if pictures are wanted
 const quiet = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const canRecord = (page) => comes(page, () => !document.getElementById('rec').disabled); // never while the song plays on the TV
 async function type(page, code) {
   if (!(await page.isVisible('#tvDlg'))) await page.click('#tvBtn');
   await page.fill('#tvCode', code.toLowerCase());
@@ -114,7 +115,7 @@ try {
   check('the TV shows four letters and a code to scan', code && (await tv.isVisible('#qr svg')), code);
   await shot(tv, 'tv-letters');
   await pc.goto(APP + '#song=longSongOne');
-  await says(pc, 'press Record');
+  await canRecord(pc);
   check('TV stands beside Duet', await pc.evaluate(() => duetBtn.nextElementSibling === tvBtn));
   await pc.evaluate(() => standIn.playVideo());
   await comes(pc, () => standIn.getCurrentTime() > 1);
@@ -179,7 +180,7 @@ try {
   await pc.click('#tvBtn');
   await pc.check('#tvWords');
   await pc.click('#tvGo');
-  check('Only the lyrics: the song comes back here', await says(pc, 'press Record'), await status(pc));
+  check('Only the lyrics: the song comes back here', await canRecord(pc), await status(pc));
   check(
     'and its video leaves the TV',
     await comes(tv, () => !document.getElementById('player')?.offsetParent && !standIn.box.offsetParent),
@@ -217,11 +218,7 @@ try {
 
   /* ---------- A TV that can't play YouTube's videos for long ---------- */
   await tv.evaluate(() => standIn.fail(5));
-  check(
-    'YouTube stops on the TV: the song comes here',
-    (await says(pc, 'press Record')) && (await pc.isChecked('#tvWords')),
-    await status(pc),
-  );
+  check('YouTube stops on the TV: the song comes here', (await canRecord(pc)) && (await pc.isChecked('#tvWords')), await status(pc));
   check('and the TV keeps the lyrics', await comes(tv, () => document.body.classList.contains('words')));
 
   /* ---------- The end ---------- */
@@ -301,7 +298,7 @@ try {
   });
   const screen = await chooser.context().newPage();
   await chooser.goto(APP + '#song=longSongOne');
-  await says(chooser, 'press Record');
+  await canRecord(chooser);
   await chooser.click('#tvBtn');
   await chooser.click('#tvChoose');
   await screen.goto(APP + 'tv.html');

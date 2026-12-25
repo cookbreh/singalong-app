@@ -33,7 +33,7 @@ Sing
      the saved file into a chat there.
 
 Sing with someone in the same room, with a phone
-  1. Press "More", then "Duet". Scan the code with the phone's camera, press
+  1. Press "Duet", at the bottom left. Scan the code with the phone's camera, press
      "Join" on the phone and allow the microphone. Both devices need the same
      Wi-Fi. A guest Wi-Fi often doesn't work.
   2. Share one pair of headphones, one ear each. Don't use loudspeakers, or
@@ -74,7 +74,7 @@ Film yourself
   "Microphone" on the computer.
 
 From YouTube to Singalong with one click
-  Press "More", then "One-click YouTube". Pull the button "Sing
+  Press "One-click YouTube", at the bottom left. Pull the button "Sing
   this" up into the bookmarks bar of your browser. No bar there? Press
   Ctrl+Shift+B (Mac: Cmd+Shift+B). Then one click on "Sing this" opens the
   song from YouTube in Singalong.

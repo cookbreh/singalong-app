@@ -5,7 +5,7 @@ import { check, comes, finish, later, LISTS, listed, moves, opened, openNext, pl
 import { setList, song, start, status, text, titleIs, toTheEnd, toTheWait, WAITING } from './browser-help.mjs';
 
 const LONG = 'longDugmeAA'; // 5 minutes, by Bijelo Dugme
-const NOTHING = 'No more songs from YouTube right now. You can add one above.';
+const NOTHING = 'No more songs from YouTube right now.';
 const begin = (options) => start({ id: LONG, lists: LISTS, ...options });
 const press = (page) => page.click('#more > summary');
 const rows = (page) => page.locator('#moreSongs b').allTextContents();
