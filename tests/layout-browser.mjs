@@ -217,6 +217,9 @@ try {
       await tell(page, wait, false, 'Stop');
       await still('only while the next song is about to start, it is named', false, height > 710);
       await tell(page, usual);
+      // On a slow computer the buttons may be gone by now. A real movement brings them back, see `touched` in main.js
+      for (const step of [-9, 0]) await page.mouse.move(x + w / 2 + step, y + h / 2);
+      await page.waitForFunction(() => !document.body.classList.contains('quiet'));
       await page.mouse.down();
       await page.mouse.up();
       check(`${at}: after a click on Layout, the keys are for the song`, await page.evaluate(() => document.activeElement.id === 'lines'));
@@ -350,7 +353,7 @@ try {
           ['#bigBtn', '#layoutBtn', '#lyrBar'].filter((s) => !document.querySelector(s).checkVisibility({ visibilityProperty: true }))
             .length,
       );
-    check('no room and no light on the Sing page', !(await page.isVisible('#room')));
+    check('on the Sing page the song lights the page only a little', await page.evaluate(() => parseFloat(getComputedStyle(document.body).getPropertyValue('--veil')) >= 84 || !matchMedia('(prefers-color-scheme:dark)').matches)); // prettier-ignore
     await page.click('#bigBtn');
     await page.waitForFunction(() => document.querySelector('#room i').style.backgroundImage.includes('/longSongAAA/'));
     check(

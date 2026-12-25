@@ -1,14 +1,14 @@
 // Lyrics without line times: the strip that asks for a few taps. And if you turn it on in Settings, a small speech model
 // listens to the song you sang, or to the song itself while it plays, on this computer, and finds the times.
-import { $, animate, now, setText, state, toast, until } from './base.js?v=40';
-import { newestSound, recordedSeconds } from './recorder.js?v=40';
-import { loadSound } from './storage.js?v=40';
-import { at16k, toBuffer } from './sound.js?v=40';
-import { MODEL, deleteModel, hasModel } from './model.js?v=40';
-import { tapsNeeded } from './titles.js?v=40';
-import { clock } from './player.js?v=40';
-import { canHear as canHearTab, hearSong } from './hear.js?v=40';
-import { comingLines } from './match.js?v=40';
+import { $, animate, now, setText, state, toast, until } from './base.js?v=45';
+import { newestSound, recordedSeconds } from './recorder.js?v=45';
+import { loadSound } from './storage.js?v=45';
+import { at16k, toBuffer } from './sound.js?v=45';
+import { MODEL, deleteModel, hasModel } from './model.js?v=45';
+import { tapsNeeded } from './titles.js?v=45';
+import { clock } from './player.js?v=45';
+import { canHear as canHearTab, hearSong } from './hear.js?v=45';
+import { comingLines } from './match.js?v=45';
 
 let wanted = null; // the lyrics on the screen, if they came without times (see lyrics.js)
 let guess; // gives the guessed time of each of their lines
@@ -23,7 +23,7 @@ let turn = 0; // goes up when the lyrics change or listening starts anew: what i
 function start(work, onStep) {
   job?.stop();
   return new Promise((ok, no) => {
-    const worker = new Worker('listener-worker.js?v=40', { type: 'module' });
+    const worker = new Worker('listener-worker.js?v=45', { type: 'module' });
     const end = (tell, result) => {
       worker.terminate();
       job = null;

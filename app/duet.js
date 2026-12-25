@@ -1,18 +1,18 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=40';
-import { clock, hearPc, songNow, sources } from './player.js?v=40';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=40';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=40';
-import { nextLine } from './next.js?v=40';
-import { hasKey } from './search.js?v=40';
-import { askFor, drawNext, nextList, newest, showAnswer, typed } from './upnext.js?v=40';
-import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=40';
-import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=40';
-import { at16k, toBuffer } from './sound.js?v=40';
-import { newSecret, openLink } from './link.js?v=40';
-import { qrCode } from './qr.js?v=40';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=45';
+import { clock, hearPc, songNow, sources } from './player.js?v=45';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=45';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=45';
+import { nextLine } from './next.js?v=45';
+import { hasKey } from './search.js?v=45';
+import { askFor, drawNext, nextList, newest, showAnswer, typed } from './upnext.js?v=45';
+import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=45';
+import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=45';
+import { at16k, toBuffer } from './sound.js?v=45';
+import { newSecret, openLink } from './link.js?v=45';
+import { qrCode } from './qr.js?v=45';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 export const version = document.querySelector('[name=singalong-version]').content;
@@ -21,7 +21,8 @@ let link = null;
 /* ---------- On the PC ---------- */
 export const hasPhone = () => document.body.classList.contains('duet');
 export const readyText = () =>
-  hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : 'Put on headphones, then press Record.';
+  state.source?.ready?.() || // a TV, see tv.js
+  (hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : ''); // nothing to say: the button says what to do
 // What the camera has to say (video.js), or with no text the usual line again. The phone has its own status line, without the button
 export function cameraSays(text, warn, button) {
   if (!document.body.classList.contains('phone')) return text ? say(text, warn, button) : state.song && say(readyText());
@@ -229,7 +230,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=40', { type: 'module' });
+  const worker = new Worker('together.js?v=45', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);

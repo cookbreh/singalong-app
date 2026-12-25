@@ -1,8 +1,8 @@
 // A video of the singers: the camera films the room while the voice is recorded, and Edit shows it in step with the song.
 // Nothing of YouTube is in it. The file knows the page only inside `setup`, so the rest can be tested alone (tests/video.test.js).
-import { $, clamp, el, now, state, toast } from './base.js?v=40';
-import { join } from './join.js?v=40';
-import { loadFile, loadSound, loadTakes, moveToDisk, saveDetails, saveFile, unsaved } from './storage.js?v=40';
+import { $, clamp, el, now, state, toast } from './base.js?v=45';
+import { join } from './join.js?v=45';
+import { loadFile, loadSound, loadTakes, moveToDisk, saveDetails, saveFile, unsaved } from './storage.js?v=45';
 
 /* ---------- Words ---------- */
 export const WORDS = {
@@ -359,7 +359,9 @@ export function setup(...parts) {
   watchSwitch();
   // An upright picture from a phone gets its room on Edit (style.css)
   $('film').onloadedmetadata = ({ target: film }) => {
-    film.closest('main').style.setProperty('--filmed', film.videoWidth / film.videoHeight);
+    const main = film.closest('main');
+    main.style.setProperty('--filmed', film.videoWidth / film.videoHeight);
+    main.classList.toggle('upright', film.videoWidth < film.videoHeight);
   };
   setInterval(followSong, 40);
 }
