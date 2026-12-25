@@ -157,6 +157,8 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 .recording #rec{background:var(--shu);border-color:var(--shu);color:var(--sumi)}
 .recording #rec i{border-radius:0;background:var(--sumi)}
 .recording :is(#lyrBar,nav){visibility:hidden}.recording :is(#play,#toStart,#extras){display:none}
+.recording #controls{align-content:start} /* "Stop" stays where "Record" was */
+@media(min-width:641px) and (max-width:999px) and (min-height:800px){.recording #controls{min-height:260px}} /* and the video as large as it was */
 .meter{height:2px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
 #deck .meter{visibility:hidden}.recording #deck .meter{visibility:visible}
