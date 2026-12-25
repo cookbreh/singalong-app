@@ -149,6 +149,12 @@ const tell = (page, text, mark, button, className = 'text') =>
     },
     [text, mark, button, className],
   );
+// A message with a button, one of the longest
+const message = (page) =>
+  page.evaluate(async () => {
+    const { toast } = await import('./base.js' + new URL(document.querySelector('script[type=module]').src).search);
+    toast('These lyrics are for a version 12 s longer. Use − and + below them if they don’t match.', { label: 'Undo', act() {} });
+  });
 const BLOCKED = "This video's owner only allows it on YouTube itself.";
 const seen = (p) => p.inside && !p.covers.length && Math.min(...p.size) >= 200;
 const middle = (distance) => Math.abs(distance) <= 2;
@@ -185,10 +191,7 @@ try {
         return now;
       };
       await still('the video is in the middle, and all is seen', true);
-      await page.evaluate(async () => {
-        const { toast } = await import('./base.js' + new URL(document.querySelector('script[type=module]').src).search);
-        toast('These lyrics are for a version 12 s longer. Use − and + below them if they don’t match.', { label: 'Undo', act() {} });
-      });
+      await message(page);
       const now = await look(page);
       check(`${at}: a message covers nothing`, seen(now) && !now.over.length && now.buttons === buttons, now);
       await page.evaluate(() => (document.getElementById('toast').hidden = true));
@@ -285,6 +288,44 @@ try {
     check('844 on its side: the video and the way back are seen', seen(now) && !now.over.length && bottom <= 390, { ...now, bottom });
     await page.context().close();
   }
+  // Small windows: a message and YouTube's small player have less room there
+  const small = async ([width, height, lyrics, name]) => {
+    const page = await start(width, height, lyrics);
+    await page.evaluate((name) => (document.body.dataset.layout = name) && standIn.seekTo(20), name);
+    await page.click('#bigBtn');
+    await page.waitForTimeout(400);
+    const { buttons } = await look(page);
+    const at = `${width}x${height} ${lyrics ? name : 'without lyrics'}`;
+    const still = async (what) => {
+      await page.waitForTimeout(400); // the lyrics glide to their new place
+      const now = await look(page);
+      const whole = await page.evaluate(() => {
+        const [line, lines] = [
+          document.querySelector('#lines .cur') || document.querySelector('#lines button'),
+          document.getElementById('lines'),
+        ];
+        const [a, b] = [line, lines].map((e) => e.getBoundingClientRect());
+        return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      });
+      check(`${at}: ${what}`, seen(now) && !now.over.length && whole && now.buttons === buttons, { ...now, whole, buttonsBefore: buttons });
+    };
+    await message(page);
+    await still('a message covers nothing');
+    await page.evaluate(() => (document.getElementById('toast').hidden = true));
+    await smallPlayer(page, '#more');
+    await still('the small player covers nothing, and the line is whole');
+    await page.context().close();
+  };
+  await Promise.all(
+    [
+      [390, 844, true, 'lyrics'],
+      [844, 390, true, 'lyrics'],
+      [1000, 700, true, 'lyrics'],
+      [1000, 700, true, 'video'],
+      [844, 390, false, 'lyrics'],
+      [800, 600, false, 'lyrics'],
+    ].map(small),
+  );
   check('no errors in the pages', !errors.length, errors);
 } finally {
   await browser.close();

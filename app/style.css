@@ -564,12 +564,14 @@ body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
  .no-lyrics #lines{height:auto}
 }
 @media(max-height:710px){.big #next{display:none}} /* no room */
-@media(max-height:500px){.big #deck{gap:4px}.big #controls{gap:0;padding-bottom:44px}.big #controls [data-status]{font-size:15px}}
+@media(max-height:500px){.big:has(.lister) #lyrBar{display:none}.big #deck{gap:4px}.big #controls{gap:0;padding-bottom:44px}.big #controls [data-status]{font-size:15px}} /* there is no room for both */
 @media(max-aspect-ratio:1),(max-height:500px){.big #layoutBtn{display:none}}
 /* The others have three, and "Layout" changes them. Without lyrics it is always the third one, with the video in the middle of the screen */
 @media(min-aspect-ratio:1){
- .big #toast{left:auto;right:max(3vw,20px);max-width:27vw} /* never over the video */
+ .big #toast{left:auto;right:max(3vw,20px);max-width:min(63vw - 122px,91vw - 402px)} /* as wide as the lyrics, never over the video */
 }
+@media(max-width:1199px),(max-aspect-ratio:1){.big:not(.no-lyrics):has(>#toast:not([hidden])) #lyrBar{margin-top:var(--toast,120px)}} /* the lyrics make room for a message */
+@media(min-aspect-ratio:1) and (max-width:1199px) and (min-height:501px){.big[data-layout=video]:not(.no-lyrics){--toast:152px}.big[data-layout=video] #toast{max-width:30vw}}
 @media(min-aspect-ratio:1) and (min-width:1200px) and (min-height:501px){ /* room between the buttons and "Lyrics start at": over nothing */
  .big #toast{left:max(22vw,350px);right:max(21vw,330px);bottom:calc(4vh - 8px);margin-inline:auto;width:fit-content;max-width:none}
 }
@@ -588,6 +590,7 @@ body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
   --side:calc((94vw - 112px - var(--video))/2 - 2vw);
   & main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
   & #deck{grid-template:auto/minmax(0,1fr) var(--video) minmax(0,1fr)}
+  &:has(.lister) #deck{grid-template-columns:minmax(200px,1fr) var(--video) minmax(0,1fr)} /* in a small window the video moves aside for it */
   & #screen{grid-area:1/2}
   & #controls{position:absolute;z-index:1;left:0;bottom:0;width:var(--side)} /* a message grows upwards from the buttons, beside the video */
   & :is(#more,#controls>.lister){position:static;width:100%;max-width:none}
