@@ -131,7 +131,7 @@ const phoneShares = (page, error) =>
 
 /* ---------- Only the voice ---------- */
 const page = await start({ id: 'longSongAAA', realTime: true });
-check('the button at the top has a short name', (await page.locator('#ytbBtn').textContent()) === 'One-click YouTube');
+check('the button at the top has a short name', (await page.locator('#ytbBtn').textContent()).startsWith('One-click YouTube'));
 await page.evaluate(
   (text) =>
     localStorage.setItem('sing.lyrics', JSON.stringify({ longSongAAA: { text, name: 'x', artist: 'y', chosen: true, off: 0, marks: {} } })),

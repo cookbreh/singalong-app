@@ -109,8 +109,8 @@ nav button[aria-current]{background:var(--ink)!important;color:var(--paper)!impo
 @supports(top:anchor(--more top)){@media(min-height:560px){#foot{top:anchor(--more top,200px);bottom:auto}}} /* beside "More" */
 #foot:popover-open{gap:0;animation:come .2s var(--glide)}
 #foot button{flex-direction:row;justify-content:start;gap:14px;min-height:60px;padding:8px 20px 8px 14px;color:var(--ink);font-size:17px;font-weight:650;text-align:left;& small{font-size:14px}}
-#foot :is(svg,button.i::before){flex:none;width:24px;height:24px}
-#foot svg{padding:2px;fill:currentColor;fill-rule:evenodd;shape-rendering:crispEdges}
+#foot button.i::before{width:24px;height:24px}
+#foot svg{flex:none;width:24px;padding:2px;fill:currentColor;fill-rule:evenodd;shape-rendering:crispEdges}
 :is(.duet #duetBtn,.tv #tvBtn),:is(.duet,.tv) #moreBtn{color:var(--ink);background:var(--soft)} /* a phone or a TV is there */
 .recording nav button:not([aria-current]){opacity:0;visibility:hidden} /* while you sing, what you don't need steps back */
 @media(max-width:999px){:root{--rail:96px}#obi{padding-inline:6px}}
@@ -177,7 +177,7 @@ small:empty{display:none}
 #resume{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& :is(.pic,.chip){grid-area:1/1}}
 #resume>span:not(.chip){padding:11px 2px 0;& b{font-size:clamp(20px,1.6vw,27px);letter-spacing:-.02em}}
 .chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#2a211d;font-weight:650}
-#takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:12px clamp(20px,3cqw,44px)}
+#takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(430px,40%)),1fr));gap:12px clamp(20px,3cqw,44px)}
 .take{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;position:relative}
 #takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& .pic{--w:100%;border-radius:9px}& b{-webkit-line-clamp:1}}
 #takes:not(.all) .take:nth-child(n+7){display:none}
@@ -582,7 +582,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 .phone .band[hidden]>#rec{display:none}
 .phone:not(.recording) .band:not([hidden]) #extras,.phone #next:not([hidden])~#deck #camView{display:none}
 .phone #camView{order:-1;height:72px}
-/* While both sing, the strip is yellow and shows the voice */
+/* While both sing, the strip is white and shows the voice */
 .phone.recording #deck{background:var(--card)}
 .phone.recording .band[hidden]{flex:2 1 6em}
 .phone.recording #deck [data-status]:not(.warn){font-weight:700;font-variant-numeric:tabular-nums}
@@ -599,7 +599,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 }
 
 /* ---------- A phone that is only the camera: what it sees, and as little as possible beside it ---------- */
-/* While it films, the whole page is red: that is seen from where you sing. Yellow is only for a voice */
+/* While it films, the whole page is red: that is seen from where you sing. The colour of a voice is another one */
 [data-view=camera]{--rail:0px;--tabs:0px;--film:#cf2338;height:100dvh;overflow:hidden;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding:0}
 body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,#open),[data-view=camera]:not(.words) main>:not(#v-camera),.words main>:not(#v-camera,#v-sing){display:none}
 [data-view=camera] #obi{display:contents}
