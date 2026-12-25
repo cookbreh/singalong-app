@@ -62,11 +62,13 @@ async function device(name, options, before = () => {}) {
   return page;
 }
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const comes = (page, test, arg, timeout = 15000) =>
-  page.waitForFunction(test, arg, { timeout, polling: 50 }).then(
-    () => true,
-    () => false,
-  );
+// waitForFunction doesn't wait for a test that is async: it takes the promise for a yes
+const comes = async (page, test, arg, timeout = 15000) => {
+  for (const end = Date.now() + timeout; Date.now() < end; await sleep(50)) {
+    if (await page.evaluate(test, arg).catch(() => false)) return true;
+  }
+  return false;
+};
 const status = (page) => page.textContent('#controls [data-status]');
 const says = (page, text, timeout) =>
   comes(page, (t) => document.querySelector('#controls [data-status]').textContent.includes(t), text, timeout);
