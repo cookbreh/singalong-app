@@ -59,6 +59,7 @@ let running = false; // false during ads, loading and pauses, as in player.js
 let from = 0; // before OK a jump only says where the song will begin
 const plays = () => ready && [1, 3].indexOf(yt.getPlayerState()) >= 0; // 3: it loads, and goes on by itself
 let tries = 0; // some TVs need a second one
+let goes = false; // it should play: after an error YouTube doesn't know it any more
 const noPlayer = () => {
   if (!window.YT || !window.YT.Player) window.YT = api = undefined;
   if (tries++) return say({ failed: 'noPlayer' });
@@ -94,6 +95,7 @@ async function open() {
       onStateChange({ data }) {
         if (!song || !song.turn) return;
         if (data === 0) say({ ended: song.turn });
+        if (data !== -1) goes = data === 1 || data === 3;
         show();
         if (data !== 5 || ready || yt.getVideoData().video_id !== song.key) return;
         ready = true;
@@ -102,7 +104,7 @@ async function open() {
       onError({ data }) {
         if (!song || !song.turn) return;
         if (data !== 5 || tries++) return say({ failed: data });
-        if (told.plays) yt.loadVideoById(song.key, last);
+        if (goes) yt.loadVideoById(song.key, last);
         else yt.cueVideoById(song.key, last);
       },
       onAutoplayBlocked() {
@@ -205,7 +207,10 @@ function hear(news) {
   if (news.asked) tell(news.asked);
   if (!ready) return;
   if (!pressed) return void (from = news.seek || from);
-  if (news.act === 'play') yt.playVideo();
+  if (news.act === 'play') {
+    goes = true;
+    yt.playVideo();
+  }
   if (news.act === 'pause') yt.pauseVideo();
   if ('seek' in news) yt.seekTo(news.seek, true);
 }
