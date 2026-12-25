@@ -153,3 +153,17 @@ export function points({ lines, row }, words) {
     1000 * ((1 - ROW) * Math.min(1, share / (byWords ? ALL : 1)) + ROW * Math.min(1, best / Math.min(LONG, counted.length))),
   );
 }
+
+/* ---------- The party ---------- */
+// players: [{ name, points: [one number for each song] }]
+export const ROUNDS = 3;
+// Whose turn is it? The first one with the fewest songs, so somebody may come later or leave. null: everybody sang in all rounds
+export function turnOf(players) {
+  const fewest = Math.min(...players.map(({ points }) => points.length));
+  return fewest < ROUNDS ? { player: players.find(({ points }) => points.length === fewest), round: fewest + 1 } : null;
+}
+// Everybody with all points and the place, the best first. Who has the same points has the same place
+export function standing(players) {
+  const all = players.map((player) => ({ player, total: player.points.reduce((sum, v) => sum + v, 0) }));
+  return all.sort((a, b) => b.total - a.total).map((one) => ({ ...one, place: 1 + all.filter(({ total }) => total > one.total).length }));
+}

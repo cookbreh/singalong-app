@@ -1,7 +1,7 @@
 // Points for Party mode. Run with: node --test
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { flow, hearLoudness, ownLevel, points, sungWords } from '../app/points.js';
+import { flow, hearLoudness, ownLevel, points, standing, sungWords, turnOf } from '../app/points.js';
 import { readPieces } from '../app/match.js';
 
 /* ---------- Flow ---------- */
@@ -152,4 +152,29 @@ test('words only count where the singer was heard', () => {
   assert.ok(points(silent, words) <= 100);
   const first = { ...silent, lines: silent.lines.map((line, i) => ({ ...line, sung: !i })) };
   assert.ok(points(first, words) < 500);
+});
+
+/* ---------- The party ---------- */
+const named = (name, ...points) => ({ name, points });
+test('everybody sings one song in each round, in the same order', () => {
+  const players = [named('Ana'), named('Max'), named('Mia')];
+  const turns = [];
+  for (let turn; (turn = turnOf(players)); turn.player.points.push(1)) turns.push(turn.player.name + turn.round);
+  assert.equal(turns.join(' '), 'Ana1 Max1 Mia1 Ana2 Max2 Mia2 Ana3 Max3 Mia3');
+});
+test('who comes later sings until they have as many songs as the others', () => {
+  assert.equal(turnOf([named('Ana', 5, 5), named('Max', 5), named('Mia')]).player.name, 'Mia');
+  assert.equal(turnOf([named('Ana', 5, 5, 5)]), null);
+});
+test('the best is first, and the same points give the same place', () => {
+  const places = standing([named('Ana', 100, 200), named('Max', 900), named('Mia', 300), named('Tom')]);
+  assert.deepEqual(
+    places.map(({ player, total, place }) => [player.name, total, place]),
+    [
+      ['Max', 900, 1],
+      ['Ana', 300, 2],
+      ['Mia', 300, 2],
+      ['Tom', 0, 4],
+    ],
+  );
 });
