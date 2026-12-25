@@ -204,6 +204,32 @@ async function own() {
   await page.goto(APP);
   await sleep(1000);
   check('the next start finds nothing unfinished', (await list(page)) === 2 && (await page.locator('#toast').isHidden()));
+
+  // YouTube reports an error while the voice is recorded, and once in the moment after Stop
+  for (const [when, stop] of [
+    ['while you record', false],
+    ['right after Stop', true],
+  ]) {
+    await page.goto(APP);
+    await openSong(page);
+    const before = await list(page);
+    await page.click('#rec');
+    await counts(page, 'Recording, 0:02');
+    await page.evaluate((press) => {
+      if (press) document.getElementById('rec').click();
+      window.standIn.fail(100);
+    }, stop);
+    const ended = await comes(
+      page,
+      () => document.body.dataset.view === 'edit' && !document.body.classList.contains('recording'),
+      null,
+      5000,
+    );
+    const { parts: left } = await settled(page, ({ parts: some }) => !some);
+    const more = (await list(page)) - before;
+    check(`YouTube fails ${when}: the recording ends and is saved once`, ended && more === 1 && !left, { ended, more, left });
+  }
+
   const { takes: both } = await kept(page);
   await page.evaluate(async (id) => {
     const { deleteTake, savePart } = await import('./storage.js?v=28');

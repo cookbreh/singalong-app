@@ -139,7 +139,7 @@ const sayWithRetry = (e, again) => say(e.message, true, e.again && { textContent
 onSongFail((e) => {
   const { song } = state;
   if (!song) return; // it still loads: openSong tells it
-  stopRecording();
+  if (state.recording) endOfRecording();
   if (nextComes(e.message)) return;
   if (state.view === 'sing') songFailed(song, e);
   else say(e.message, true); // what you sang stays open
@@ -235,9 +235,13 @@ let stopping = false;
 async function stopRecording() {
   if (!state.recording || stopping) return;
   stopping = true;
+  const { id } = state;
   // First everything goes to the disk, and only then the song stops: some browsers close when a long video stops
   await Promise.race([Promise.all([saveSound(), saveFilmed()]), new Promise((ok) => setTimeout(ok, 700))]);
   stopping = false;
+  if (state.id === id) endOfRecording(); // or else the song failed meanwhile, and it has ended already
+}
+function endOfRecording() {
   state.source.pause();
   const film = endVideo(); // before the microphone closes
   const result = endRecording();
