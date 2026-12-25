@@ -379,7 +379,8 @@ $('withSong').onchange = () => {
   const time = source.time();
   const playing = source.playing();
   source.pause(); // also a video that is still loading
-  if (!playing) return; // the next Listen takes the other player
+  // Nothing plays: the next Listen takes the other player. If the video was on its way, the voice goes on alone
+  if (!playing) return void (asked && start());
   chooseSource();
   asked = withSong && player().rests();
   state.source.seek(time);
