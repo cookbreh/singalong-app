@@ -8,7 +8,7 @@ import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=27';
 import { nextLine } from './next.js?v=27';
 import { hasKey } from './search.js?v=27';
 import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=27';
-import { deleteTake, saveTake } from './storage.js?v=27';
+import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=27';
 import { checkedVideo, endVideo, keepVideo, showLive, startVideo } from './video.js?v=27';
 import { at16k, toBuffer } from './sound.js?v=27';
 import { newSecret, openLink } from './link.js?v=27';
@@ -311,7 +311,7 @@ function onMessage(news) {
     camNote = null;
     if (sending) toast('The rest of your last recording is sent after this song.');
     showPage('sing');
-    beginRecording(mic);
+    beginRecording(mic, crypto.randomUUID(), { song: state.song });
     startVideo(mic);
   }
   drawButtons();
@@ -401,9 +401,11 @@ function askPc(text) {
 
 async function sendVoice() {
   const { round, song } = state;
+  const { id } = mic;
   const film = endVideo(); // before the voice, as on the computer
   const result = endRecording(true);
   if (!result) {
+    dropParts(id);
     link.say({ nothing: true });
     return showStatus();
   }
@@ -411,13 +413,14 @@ async function sendVoice() {
   sending++;
   showStatus();
   // The phone keeps it until the PC has it. If this page closes before, it is in the phone's own list of recordings.
-  const take = { ...voice, id: crypto.randomUUID(), length: pcm.length / voice.sr, made: Date.now(), song, fx: {} };
+  const take = { ...voice, id, length: pcm.length / voice.sr, made: Date.now(), song, fx: {} };
   await saveTake(take, pcm).catch(() => {});
   const kept = keepVideo(take, pieces, film).catch(() => {}); // the voice doesn't wait for it
   await link.sendFile(new Blob([new Int16Array(pcm.map((v) => clamp(v, -1, 1) * 32767))]), { voice, song, round, loudest });
   // The video is a second file without a song: a computer with an older version would leave it alone.
   // One that doesn't know videos at all keeps none: then the recording stays in this phone's own list, with its video
   const video = await kept;
+  tidy(id);
   const taken = video && takesVideo; // read once: the computer's page may be another one afterwards
   if (taken) await link.sendFile(video, { video: take.video, round });
   if (!video || taken) deleteTake(take.id);

@@ -2,7 +2,7 @@
 // Nothing of YouTube is in it. The file knows the page only inside `setup`, so the rest can be tested alone (tests/video.test.js).
 import { $, clamp, el, niceTitle, now, state, toast } from './base.js?v=27';
 import { join } from './join.js?v=27';
-import { loadFile, loadSound, loadTakes, saveDetails, saveFile, unsaved } from './storage.js?v=27';
+import { loadFile, loadSound, loadTakes, moveToDisk, saveDetails, saveFile, unsaved } from './storage.js?v=27';
 
 /* ---------- Words ---------- */
 export const WORDS = {
@@ -138,7 +138,7 @@ function watchSwitch() {
 // Starts with the voice if the switch is on. `mic` is what openMic gives: its `stream` holds the microphone.
 // A failure here must never reach the voice recording, so nothing is thrown.
 let voice = null; // the microphone of the running recording
-let film = null; // the running video: { recorder, done }
+let film = null; // the running video: { recorder, done, saving }
 export function startVideo(mic) {
   voice = mic;
   if (!cam) return;
@@ -149,15 +149,36 @@ export function startVideo(mic) {
       ...QUALITY,
     });
     const parts = [];
-    recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    const { id } = mic;
     recorder.onerror = () => toast(WORDS.broke); // it stops by itself, and what was filmed so far is kept
     recorder.start(1000); // a piece every second, so little is lost if the camera breaks
     const began = mic.ctx.currentTime; // now, not at the "start" event: that comes 0.05 to 0.09 s later
     const done = new Promise((ok) => (recorder.onstop = () => ok({ blob: new Blob(parts, { type }), began })));
-    film = { recorder, done };
+    const running = (film = { recorder, done, saving: null });
+    recorder.ondataavailable = ({ data }) => {
+      if (data.size) running.saving = keepPart(id, parts, data, { type, began });
+    };
   } catch {
     toast(WORDS.broke);
   }
+}
+// On the disk, so that a video of any length needs no memory and is still there if the browser closes. If it doesn't fit, it stays in memory
+export async function keepPart(id, parts, file, about) {
+  const n = parts.push(file) - 1;
+  await moveToDisk(id, n, { file, ...about }).then(
+    (moved) => (parts[n] = moved),
+    () => {},
+  );
+}
+// What was filmed until this moment goes to the disk
+export async function saveFilmed() {
+  const running = film;
+  if (running?.recorder.state !== 'recording') return;
+  await new Promise((ok) => {
+    running.recorder.addEventListener('dataavailable', ok, { once: true });
+    running.recorder.requestData();
+  });
+  await running.saving;
 }
 // Ends the video. Gives a promise of { blob, began }, or null if nothing was filmed.
 export function endVideo() {

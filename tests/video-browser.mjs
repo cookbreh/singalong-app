@@ -71,11 +71,13 @@ const view = (page, name) => comes(page, (v) => document.body.dataset.view === v
 const stored = (page) =>
   page.evaluate(async () => {
     const db = await new Promise((ok) => (indexedDB.open('singalong').onsuccess = (e) => ok(e.target.result)));
-    const all = (store, what) =>
-      new Promise((ok) => (db.transaction(store).objectStore(store)[what]().onsuccess = (e) => ok(e.target.result)));
-    const [keys, files, takes] = [await all('files', 'getAllKeys'), await all('files', 'getAll'), await all('takes', 'getAll')];
+    const stores = db.transaction(['files', 'takes']); // one look at everything, while the app may be tidying up
+    const all = (store, what) => new Promise((ok) => (stores.objectStore(store)[what]().onsuccess = (e) => ok(e.target.result)));
+    const found = await Promise.all([all('files', 'getAllKeys'), all('files', 'getAll'), all('takes', 'getAll')]);
     db.close();
-    return { takes: takes.filter((t) => !t.deleted), files: keys.map((key, i) => ({ key, type: files[i].type, size: files[i].size })) };
+    const [names, values, takes] = found;
+    const whole = names.map((key, i) => [key, values[i]]).filter(([key]) => !Array.isArray(key)); // not the parts of a running recording
+    return { takes: takes.filter((t) => !t.deleted), files: whole.map(([key, { type, size }]) => ({ key, type, size })) };
   });
 // #film now: where it is and where the song's clock wants it (seconds of the video)
 const film = (page) =>

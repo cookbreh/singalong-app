@@ -2,6 +2,7 @@
 import { $, clamp, el, median, now, settings, state } from './base.js?v=27';
 import { clock } from './player.js?v=27';
 import { audioContext } from './sound.js?v=27';
+import { claim, savePart } from './storage.js?v=27';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
@@ -98,7 +99,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- Recording: every piece is tied to its place in the song ---------- */
-let mic, pieces;
+let mic, pieces, saver;
 export const micStopped = () => mic.off(); // unplugged, or taken by a phone call
 export const recordedSeconds = () => pieces.reduce((sum, p) => sum + p.n, 0) / mic.ctx.sampleRate;
 
@@ -106,11 +107,47 @@ function setRecording(on) {
   state.recording = on;
   document.body.classList.toggle('recording', on);
 }
-export function beginRecording(openedMic) {
+// about: { song, sungWith }, for the case that the browser closes before the recording is saved under this id
+export function beginRecording(openedMic, id, about) {
   mic = openedMic;
+  mic.id = id;
   ({ pieces, hear: mic.onSound } = songPieces(mic.ctx, mic.delay, 0.4));
   mic.loudest = 0;
   setRecording(true);
+  claim(id);
+  savePart(id, 'about', 0, { ...about, made: Date.now() }).catch(() => {}); // a full disk: the recording goes on in memory
+  saver = setInterval(saveSound, 1000);
+}
+// Puts what was sung since the last time on the disk
+let saving = Promise.resolve();
+let saves = 0;
+export function saveSound() {
+  const { id } = mic;
+  const all = pieces;
+  const save = async () => {
+    const until = all.map((piece) => piece.parts.length);
+    const news = all
+      .map(({ starts, whens, parts, saved = 0, ...piece }, i) => {
+        const rest = (list) => list.slice(saved, until[i]);
+        return { ...piece, i, starts: rest(starts), whens: rest(whens), parts: rest(parts) };
+      })
+      .filter(({ parts }) => parts.length);
+    if (!news.length) return;
+    await savePart(id, 'sound', saves++, news);
+    all.forEach((piece, i) => (piece.saved = until[i])); // only now: what didn't fit is tried again
+  };
+  return (saving = saving.then(save).catch(() => {}));
+}
+// The pieces again, from the disk
+export function savedPieces(parts) {
+  const all = [];
+  for (const { i, starts, whens, parts: sound, ...piece } of parts.flat()) {
+    const into = Object.assign((all[i] ||= { starts: [], whens: [], parts: [] }), piece);
+    into.starts.push(...starts);
+    into.whens.push(...whens);
+    into.parts.push(...sound);
+  }
+  return all.filter(Boolean);
 }
 // Sorts sound into pieces without a break in the song. hear.js uses it too, for the song's own sound.
 // `delay`: so much later the sound gets here. `after`: so much sound still counts after the last time the player reported.
@@ -170,11 +207,16 @@ export function newestSound(seconds) {
 // `heard` is the moment of their first sound on the sound card's clock, `when` the same on now()
 export function endRecording(keepMic) {
   mic.onSound = null;
+  clearInterval(saver);
   if (!keepMic) mic.close();
   setRecording(false);
-  const sr = mic.ctx.sampleRate;
-  const sung = pieces.map(placed).filter((p) => p.n > sr * 0.1);
+  const result = joinPieces(pieces);
   pieces = []; // frees the memory
+  return result && { ...result, loudest: mic.loudest };
+}
+export function joinPieces(pieces) {
+  const sr = pieces[0]?.rate;
+  const sung = pieces.map(placed).filter((p) => p.n > sr * 0.1);
   if (!sung.length) return null;
 
   const start = Math.min(...sung.map((p) => p.start));
@@ -193,7 +235,7 @@ export function endRecording(keepMic) {
     }
   }
   const placedAt = sung.map((p) => ({ from: p.start, to: p.start + p.n / sr, heard: p.heard, when: p.when }));
-  return { start, sr, pcm, loudest: mic.loudest, pieces: placedAt };
+  return { start, sr, pcm, pieces: placedAt };
 }
 
 /* ---------- Microphone window ---------- */

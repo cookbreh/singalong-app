@@ -5,8 +5,9 @@ import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=27';
 import { stayAwake } from './recorder.js?v=27';
 import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=27';
 import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=27';
-import { canFilmAlone, checkedVideo, filmAlone, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=27';
+import { canFilmAlone, checkedVideo, filmAlone, keepPart, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=27';
 import { newSecret, openLink } from './link.js?v=27';
+import { tidy } from './storage.js?v=27';
 
 let link = null;
 let linked = false;
@@ -163,10 +164,11 @@ async function connect(first) {
       if (!n)
         Object.assign(film, { type, began, at: clamp(began, film.asked, now()) }); // it can't have begun before
       else if (began !== film.began) return; // the phone was opened again, and films a second time
-      film.parts.push(file);
+      const saved = keepPart(round, film.parts, file, { type, began, at: film.at });
       film.last = last === true;
       film.kept = false;
       if (film.take && film.last) keep(film);
+      return saved; // only then the phone may forget it
     },
   });
 }
@@ -184,20 +186,30 @@ function keep(film, why = film.why) {
   if (film.last) films.delete(take.id);
   const whole = new Blob(parts);
   const some = whole.size > 4000; // less is only the beginning of a file, without a picture
+  let saved;
   if (some) {
     const places = placeVideo(
       pieces.map((piece) => ({ ...piece, heard: piece.when })),
       at,
       take.start,
     );
-    saveVideo(take, { type, parts: places, alone: true }, whole);
+    saved = saveVideo(take, { type, parts: places, alone: true }, whole);
   }
+  if (film.last) Promise.resolve(saved).then(() => tidy(take.id));
   const said = $('controls').querySelector('[data-status]').textContent;
   const text = some ? why && why + '. The video ends early.' : (why || 'The phone did not film') + ', so this recording has no video.';
   if (text && (state.view !== 'edit' || state.take !== take)) toast(text);
   else if (text) say(text, true);
   else if (said === COMING || said === film.said) say('');
   film.said = text;
+}
+export const filmComes = (id) => films.has(id);
+// The browser closed while this was filmed. What was here is saved, and a phone that still has the rest can send it
+export function bringFilmBack(take, pieces, parts) {
+  const { type, began, at } = parts[0];
+  const film = { type, began, at, take, pieces, parts: parts.map(({ file }) => file) };
+  films.set(take.id, film);
+  keep(film, 'The page closed');
 }
 // The recording is over, and the video of its round belongs to it
 export function keepFilm(take, pieces) {
@@ -208,11 +220,14 @@ export function keepFilm(take, pieces) {
   else if (gone) keep(film, 'The phone is gone');
   else say(COMING);
 }
-try {
-  const earlier = sessionStorage.getItem('camera');
-  if (earlier) connect(earlier);
-} catch {
-  /* see above */
+// The page was opened again. main.js calls this when it knows which film the phone may go on with
+export function connectAgain() {
+  try {
+    const earlier = sessionStorage.getItem('camera');
+    if (earlier && !link && !secret) connect(earlier);
+  } catch {
+    /* see above */
+  }
 }
 
 /* ---------- On the phone ---------- */

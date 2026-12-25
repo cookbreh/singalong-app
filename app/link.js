@@ -194,9 +194,12 @@ export async function openLink(
     coming.have += data.byteLength;
     onProgress(coming.have, coming.size, coming.about);
     if (coming.have < coming.size) return;
-    talk.send(JSON.stringify({ got: coming.id }));
-    onFile(new Blob(coming.parts), coming.about);
+    const { id, parts, about } = coming;
+    const line = talk;
     coming = null;
+    // The other page forgets the file now. onFile may take a moment to save it first
+    const got = () => line.readyState === 'open' && line.send(JSON.stringify({ got: id }));
+    Promise.resolve(onFile(new Blob(parts), about)).then(got, got);
   }
   function sendFiles() {
     const [file] = unsent;

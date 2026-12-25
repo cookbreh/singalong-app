@@ -107,6 +107,8 @@ Good to know
   When Singalong listens to a song, it hears the sound of its own tab, only
   to find the line times. That sound is not kept and not sent anywhere.
   Recordings still hold only your voice.
+  While you record, everything is saved every second. If the browser closes,
+  what you sang until then is in the list of recordings at the next start.
   Recordings stay on this computer, in the browser you used. Only in a duet,
   the phone sends its recording to the computer, directly and encrypted.
   A video stays on the device that made it. Only a phone in a duet, or one
