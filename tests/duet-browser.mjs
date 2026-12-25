@@ -137,7 +137,13 @@ try {
   const far = [await apart(), await apart(), await apart()].sort()[1];
   check('both songs stand at the same moment', far < 0.05, far);
   const line = (page) => page.evaluate(() => document.querySelector('#lines .cur')?.textContent);
-  check('and both show the same line', (await line(pc)) && (await line(pc)) === (await line(phone)), [await line(pc), await line(phone)]);
+  // They go to the next line up to 0.02 s apart, so look again if it was just then. Each line stays for longer than this
+  let lines;
+  for (let i = 0; i < 5 && !(lines?.[0] && lines[0] === lines[1]); i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, 200));
+    lines = await Promise.all([line(pc), line(phone)]);
+  }
+  check('and both show the same line', lines[0] && lines[0] === lines[1], lines);
   await phone.tap('#tab-song');
   await phone.tap('#rec');
   check(
