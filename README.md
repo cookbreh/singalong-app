@@ -47,7 +47,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 
 - Some videos may only be played on YouTube itself. Another upload of the song usually works.
 - With YouTube you can download only your voice, not the music. Use headphones: with loudspeakers, the microphone would record YouTube's sound too, and YouTube doesn't allow that.
-- On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". "Layout" there changes the size of the video and the lyrics. Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
+- On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". "Layout" there changes the size of the video and the lyrics. The buttons hide while the song plays: move the mouse or tap, and they are back. Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
 - When Singalong listens to a song to find its line times, it only hears it. The sound is not kept, not sent anywhere, and never put into a recording or a download.
 - A video holds your picture and your voice, not the music: with headphones, the microphone hears only you. It stays in the browser that made it, like the recordings. Only a phone that films for the computer sends its video there, directly and encrypted, and keeps nothing.
 - A duet with a phone, or a phone as the camera, works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.

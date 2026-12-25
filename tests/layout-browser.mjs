@@ -1,6 +1,6 @@
 // Tries the layouts of the big screen in a real browser, with a stand-in for YouTube's player (youtube-stand-in.js).
 // It measures that the video stands in the middle, that nothing lies over anything, that the two buttons never move,
-// and that another layout doesn't start the video again.
+// that another layout doesn't start the video again, and what moves there: the words, the lamps, the buttons that hide.
 // It needs no internet. Run it from the repository's folder: node tests/layout-browser.mjs
 // Its name keeps it out of "node --test", which has to work without a browser.
 import { createServer } from 'node:http';
@@ -44,16 +44,25 @@ function check(name, ok, seen = '') {
 
 const browser = await chromium.launch();
 const errors = [];
-// A new page with a song on the Sing page. lyrics: false if none are found
-async function start(width, height, lyrics = true) {
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+// A new page with a song on the Sing page. lyrics: false if none are found, or other ones. pictures: every video has one
+async function start(width, height, lyrics = true, { reducedMotion = 'reduce', pictures } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => {
     const url = new URL(route.request().url());
     if (url.href.startsWith('https://www.youtube.com/iframe_api')) return route.fulfill({ contentType: 'text/javascript', body: player });
     if (url.href.startsWith('https://www.youtube.com/oembed'))
       return json(route, 200, { title: 'A Singer - A Song', author_name: 'A Singer' });
     if (url.hostname === 'lrclib.net')
-      return json(route, 200, lyrics ? [{ trackName: 'A Song', artistName: 'A Singer', syncedLyrics: LYRICS.join('\n') }] : []);
+      return json(
+        route,
+        200,
+        lyrics ? [{ trackName: 'A Song', artistName: 'A Singer', syncedLyrics: lyrics.text || LYRICS.join('\n') }] : [],
+      );
+    if (url.hostname === 'i.ytimg.com' && pictures)
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><path fill="#fff" d="M0 0h320v180H0z"/></svg>',
+      });
     route.abort();
   });
   await context.addInitScript((next) => localStorage.setItem('sing.next', JSON.stringify(next)), NEXT);
@@ -179,7 +188,7 @@ try {
     const { buttons } = await look(page); // where they stand from now on
     const { x, y, width: w, height: h } = await page.locator('#layoutBtn').boundingBox();
     await page.mouse.move(x + w / 2, y + h / 2); // and there the mouse stays
-    for (const name of ['lyrics', 'video', 'below']) {
+    for (const name of ['below', 'lyrics', 'video']) {
       const at = `${width} ${name}`;
       check(`${at}: is the layout now`, (await layout(page)) === name, await layout(page));
       // Nothing covers anything, and the buttons are where they were
@@ -212,7 +221,7 @@ try {
       await page.mouse.up();
       check(`${at}: after a click on Layout, the keys are for the song`, await page.evaluate(() => document.activeElement.id === 'lines'));
     }
-    check(`${width}: three clicks on the same spot lead back to the first layout`, (await layout(page)) === 'lyrics', await layout(page));
+    check(`${width}: three clicks on the same spot lead back to the first layout`, (await layout(page)) === 'below', await layout(page));
     const played = await page.evaluate(() => ({
       moved,
       same: first === standIn,
@@ -247,11 +256,11 @@ try {
     await page.keyboard.press('Enter');
     check(
       'the keyboard changes the layout and stays on the button',
-      await page.evaluate(() => document.body.dataset.layout === 'video' && document.activeElement.id === 'layoutBtn'),
+      await page.evaluate(() => document.body.dataset.layout === 'lyrics' && document.activeElement.id === 'layoutBtn'),
     );
     await page.reload();
     await ready(page);
-    check('the choice is still there after a reload', (await layout(page)) === 'video', await layout(page));
+    check('the choice is still there after a reload', (await layout(page)) === 'lyrics', await layout(page));
     await page.context().close();
   }
   for (const [width, height, lyrics] of [
@@ -326,6 +335,98 @@ try {
       [800, 600, false, 'lyrics'],
     ].map(small),
   );
+  {
+    // A line, a break until second 12, and a long line
+    const text = '[00:01.00] La la la la\n[00:05.00]\n[00:12.00] A long line that needs more room\n[00:16.00] The end';
+    const page = await start(1366, 768, { text }, { reducedMotion: 'no-preference', pictures: true });
+    const at = (seconds, plays) =>
+      page.evaluate(([t, plays]) => standIn.seekTo(t) || (plays ? standIn.playVideo() : standIn.pauseVideo()), [seconds, plays]);
+    const words = () =>
+      page.evaluate(() => [...document.querySelectorAll('#lines .cur span')].map((e) => +getComputedStyle(e, '::after').opacity));
+    const large = () => page.evaluate(() => document.querySelector('#lines .on').textContent.trim());
+    const hidden = () =>
+      page.evaluate(
+        () =>
+          ['#bigBtn', '#layoutBtn', '#lyrBar'].filter((s) => !document.querySelector(s).checkVisibility({ visibilityProperty: true }))
+            .length,
+      );
+    check('no room and no light on the Sing page', !(await page.isVisible('#room')));
+    await page.click('#bigBtn');
+    await page.waitForFunction(() => document.querySelector('#room i').style.backgroundImage.includes('/longSongAAA/'));
+    check(
+      "the song's picture lights the room, behind everything",
+      (await look(page)).covers.length === 0 && (await page.isVisible('#room')),
+    );
+    await page.waitForSelector('#lines .on');
+    check('before the song, its first line is the large one', (await large()) === 'La la la la' && !(await words()).length, await large());
+    await at(1.9, true);
+    await page.waitForFunction(() => document.querySelectorAll('#lines .cur span').length);
+    await page.waitForTimeout(300);
+    const first = await words();
+    check('the words light up one after the other', first.length === 4 && first[0] === 1 && first[3] === 0, first);
+    await page.waitForTimeout(1500);
+    check(
+      'all of them by the end',
+      (await words()).every((o) => o === 1),
+      await words(),
+    );
+    check('the buttons are still there', (await hidden()) === 0);
+    await page.waitForFunction(() => document.body.classList.contains('quiet'), null, { timeout: 5000 });
+    await page.waitForTimeout(1200);
+    check('after a while they hide, and the video and the lyrics stay', (await hidden()) === 3 && seen(await look(page)), await hidden());
+    check(
+      'in the break the next line is the large one',
+      (await large()).startsWith('A long line') && !(await words()).length,
+      await large(),
+    );
+    await page.mouse.move(300, 300);
+    await page.mouse.move(340, 340);
+    check('the mouse brings the buttons back', (await hidden()) === 0, await hidden());
+    await at(9.8, true);
+    await page.waitForFunction(() => document.querySelectorAll('#cue i').length === 1);
+    const cue = await page.evaluate(() => {
+      const [cue, line] = ['#cue', '#lines .on'].map((s) => document.querySelector(s).getBoundingClientRect());
+      return cue.bottom <= line.top + 1 && Math.abs(cue.x + cue.width / 2 - innerWidth / 2) < 2;
+    });
+    check('three lamps go out one by one, above the line that comes', cue);
+    await at(12.8, true);
+    await page.waitForFunction(() => document.querySelectorAll('#lines .cur span').length === 7);
+    await at(12.8, false);
+    await page.waitForTimeout(300);
+    const still = await words();
+    await page.waitForTimeout(500);
+    check('a pause stops the words', still[0] === 1 && still.at(-1) === 0 && still.join() === (await words()).join(), [
+      still,
+      await words(),
+    ]);
+    await page.waitForTimeout(3000);
+    check('and the buttons stay while the song rests', (await hidden()) === 0);
+    await at(15.4, false);
+    await page.click('#bigBtn');
+    await page.waitForTimeout(300);
+    await page.click('#bigBtn');
+    await page.waitForTimeout(300);
+    const again = await words();
+    check(
+      'left and entered again in the middle of a line: its words are lit up to where the song is',
+      again.length === 7 && again[5] === 1,
+      again,
+    );
+    await page.context().close();
+  }
+  {
+    const page = await start(1366, 768, { text: 'La la la la\nA long line that needs more room\nThe end' });
+    await page.click('#bigBtn');
+    await page.evaluate(() => standIn.seekTo(150) || standIn.playVideo());
+    await page.waitForFunction(() => document.querySelector('#lines .cur'));
+    await page.waitForTimeout(300);
+    check('lyrics without times: no word lights up', (await page.locator('#lines span').count()) === 0);
+    check(
+      'a room without a picture has its own light',
+      await page.evaluate(() => getComputedStyle(document.querySelector('#room i')).backgroundImage.startsWith('radial')),
+    );
+    await page.context().close();
+  }
   check('no errors in the pages', !errors.length, errors);
 } finally {
   await browser.close();

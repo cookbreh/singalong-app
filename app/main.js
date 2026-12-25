@@ -1,5 +1,5 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=37';
+import { $, animate, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=37';
 import {
   deleteTake,
   dropParts,
@@ -121,6 +121,7 @@ async function openSong(song, file, failed) {
     return;
   }
   state.song = song;
+  lightRoom();
   openFile = file;
   chooseSource(); // the song's volume
   selectTake(takes.find((t) => t.song.key === song.key) || null);
@@ -378,18 +379,40 @@ function bigScreen(on) {
   setText($('bigBtn'), on ? 'Leave big screen' : 'Big screen');
   updateButtons();
   focusLyrics();
+  lightRoom();
   if (!on) return document.fullscreenElement && document.exitFullscreen();
   $('lines').focus(); // or the space key would press "Leave big screen"
   document.documentElement.requestFullscreen?.().catch(() => {}); // iPhones can't: there it fills the page
 }
 $('bigBtn').onclick = () => bigScreen(!big);
+// The picture of the song lights the room, see big.css. Without one (an audio file) it has a calm light of its own
+let lit;
+async function lightRoom() {
+  const { kind, key } = state.song || {};
+  if (!big || key === lit) return;
+  lit = key;
+  const picture = new Image();
+  if (kind === 'yt') picture.src = `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
+  await picture.decode().catch(() => {});
+  if (key !== lit) return; // another song came meanwhile
+  $('room').firstElementChild.style.backgroundImage = picture.naturalWidth ? `url(${picture.src})` : '';
+  animate($('room'), { opacity: [0, 1] }, 900, 'ease-in-out');
+}
+// While the song plays and nobody touches anything, the buttons hide
+let touched = 0;
+for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin'])
+  addEventListener(type, (e) => {
+    if (type === 'pointermove' && Math.abs(e.movementX) + Math.abs(e.movementY) < 3) return; // the page moved, or the table shook
+    touched = now();
+    document.body.classList.remove('quiet');
+  });
 document.addEventListener('fullscreenchange', () => {
   // Esc leaves the big screen too. Without focus another tab came to the front: then it waits here for the next song
   if (big && !document.fullscreenElement && document.hasFocus()) bigScreen(false);
   focusLyrics(); // the lines have another size now
 });
-// How the video and the lyrics share the big screen, see style.css. It is only restyled, so the video plays on
-const layouts = ['lyrics', 'video', 'below'];
+// How the video and the lyrics share the big screen, see big.css. It is only restyled, so the video plays on
+const layouts = ['below', 'lyrics', 'video'];
 const useLayout = (name) => (document.body.dataset.layout = layouts.includes(name) ? name : layouts[0]);
 useLayout(settings.get('layout'));
 new ResizeObserver(() => big && focusLyrics()).observe($('lines')); // another layout, or a message took some room: the line of now stays in sight
@@ -600,6 +623,7 @@ setInterval(() => {
   setText($('play'), playing ? 'Pause' : 'Play');
   setText($('listen'), playing ? 'Pause' : 'Listen');
   drawLyrics(time); // also on a phone that is the camera
+  document.body.classList.toggle('quiet', big && clock.running && now() - touched > 3);
   if (state.view === 'edit') {
     drawWave(time);
     nameFiles();

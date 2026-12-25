@@ -1,0 +1,161 @@
+/* The big screen: for a group, on a TV. A dark room, lit by the picture of the song. The video stays in sight, and the lyrics get all
+   the rest. Everything about it is here, and it has its own colours, the same in light and dark. main.js lights the room and hides the
+   buttons (.quiet), lyrics.js marks the large line (.on) and lights its words up.
+   --foot: the buttons stand there. --stand: how far below the upper edge the large line stands */
+.big{--pale:#d6d5d2;--wait:#bcb9b5;--edge:#ffffff52;--rim:max(3vw,20px);--foot:64px;--stand:34cqh;--one:13cqh;--two:11cqh;--wide:98cqw;--fall:90deg,#08090a00 12%,#08090a99 36%;color-scheme:dark;isolation:isolate;height:100dvh;padding:0;overflow:hidden;grid-template:minmax(0,1fr)/minmax(0,1fr);background:#08090a;color:#fff} /* the page never grows higher than the window */
+.big :is(header,header :has(#songTitle)){display:contents} /* of the page's own frame, only the song's name stays */
+.big header :not(#songTitle,#songTitle *,:has(#songTitle)),.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#camView,#cam,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
+.big [data-status]:has(.film){display:none} /* nobody is filmed there */
+
+/* The light. The blur is painted once, into a layer that stands still: only the opacity of the layer changes.
+   contrast() and brightness() keep the lightest dot darker than #5e5e5e, so white words can be read over every picture */
+body:not(.big) #room{display:none}
+#room{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;will-change:opacity}
+#room i{position:absolute;inset:-14%;background:radial-gradient(70% 60% at 50% 22%,#d99a5b,#6d5a78 48%,#232b45) center/cover;filter:blur(max(45px,3.4vw)) saturate(2.4) contrast(.7) brightness(.43)}
+#room::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .11 -.035'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(var(--fall))} /* a fine grain: without it a TV shows steps in the light */
+
+.big #page{min-height:0;max-width:none;padding:4vh var(--rim)}
+.big main{position:relative;grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
+.big #songTitle{position:fixed;top:4vh;left:var(--rim);max-width:max(280px,27vw);writing-mode:horizontal-tb;margin:0;font-size:max(1.25vw,18px);line-height:1.3;font-weight:600;color:var(--pale)}
+.big:is(.file,:has(.lister)) #songTitle{display:none}
+.big #deck{grid-template:minmax(0,1fr) auto minmax(auto,1fr)/minmax(0,1fr);gap:16px;padding-bottom:0;overflow:visible} /* the video stands in the middle. It moves up only if what is below it needs the room */
+.big #screen{aspect-ratio:16/9;height:auto;max-height:none;grid-row:2;justify-self:center}
+.big #controls{grid-row:3;align-content:end;gap:10px;padding-bottom:var(--foot)}
+.big.file #screen{background:none}
+.big #fileBox{place-content:center;padding:0;text-align:center;font-size:max(2vw,20px);line-height:1.25}
+
+/* What you press is round. It stands in the lower left corner in all layouts */
+.big #extras{position:absolute;left:0;bottom:0;width:max-content;gap:10px}
+.big :is(#bigBtn,#layoutBtn,#play,#nextNow,#lyrBtn),.big #lines .text,.big #controls [data-status] button{min-height:48px;padding:0 18px;border:1px solid var(--edge);box-shadow:none;border-radius:48px;background:#0000005c;color:#fff;font-size:max(1vw,16px);font-weight:600;line-height:1.3;text-decoration:none;justify-content:center}
+.big #nextNow{position:static;border-color:#fff;background:#fff;color:#111}
+.big #controls [data-status] button{min-height:44px;margin:-2px 0 -4px 8px}
+.big #lines .text{display:flex;width:fit-content;margin-top:12px}
+.big #play{position:absolute;left:0;bottom:0;width:100px}
+.big.file #extras{left:110px}
+@media(hover:hover){
+ .big :is(#bigBtn,#layoutBtn,#play,#lyrBtn):hover,.big #lines .text:hover,.big #controls [data-status] button:hover{background:#ffffff2e}
+ .big #nextNow:hover{background:#dededc}
+}
+.big :focus-visible{outline:3px solid #fff}
+body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
+.big :is(#extras,#lyrBar,#play,#songTitle){transition:opacity .35s}
+.big.quiet{cursor:none}
+.big.quiet :is(#extras,#lyrBar,#play,#songTitle){opacity:0;visibility:hidden;transition:opacity 1s,visibility 0s 1s}
+.big.quiet #lines{outline:0}
+
+/* What comes next is named only while it is about to start. It is read from the sofa */
+.big #next:not([data-status]:not(.warn):has(button:not(.film))~:has(#nextNow:not([hidden]))),.big #next details>:not(summary),.big #next summary::after{display:none}
+.big :is(#nextLine,[data-status]){font-size:max(2vw,20px);line-height:1.3;color:#fff}
+.big #nextLine{white-space:normal;text-wrap:balance;font-weight:700}
+.big #next summary{margin:0;pointer-events:none}
+
+/* The lyrics. --long: the letters of a long line. They get as large as one row of it allows, or two rows if those are larger.
+   --one, --two: how large at most, with one and with two rows. All lines but the large one have .56 of it, see drawLyrics */
+.big #v-sing{height:auto;min-height:0}
+.big:not(.no-lyrics) #v-sing{container-type:size}
+.big #lines{--text:max(min(var(--wide)/(.49*var(--long)),var(--one)),min(var(--wide)/(.27*var(--long)),var(--two)),24px)}
+.big #lines.moving{padding-top:var(--stand);-webkit-mask:linear-gradient(transparent,#000 min(var(--stand),56px) calc(100% - 56px),transparent);mask:linear-gradient(transparent,#000 min(var(--stand),56px) calc(100% - 56px),transparent)}
+.big #lines.moving::after{height:100%}
+.big #lines.moving button{padding:.12em 0;border:0;border-radius:0;background:none;box-shadow:none;font-size:calc(var(--text)*.56);font-weight:700;line-height:1.1;letter-spacing:-.012em;word-spacing:-.09em;text-wrap:balance;color:var(--wait);transform-origin:0 0;transition:none}
+.big:not(.quiet) #lines.moving button:hover{color:#fff}
+.big #lines.moving .on{padding-bottom:.2em;font-size:var(--text)}
+.big #lines.moving .cur:not(:has(span)){color:#fff}
+.big #lines .rest{display:none}
+.big #lines .verse:not(:first-child){margin-top:calc(var(--text)*.25)}
+.big #lines.rough button{font-size:calc(var(--text)*.7);color:#fff} /* nobody knows where the song is */
+.big #lines .waiting::before{top:calc(.12em + .55em - 6px);border-radius:50%;background:#fff}
+.big #lines p{font-size:max(1.6vw,18px);color:var(--pale)}
+.big #lines.moving .cur span{position:relative;display:inline-block}
+.big #lines.moving .cur span::after{content:attr(data-word);content:attr(data-word)/"";position:absolute;inset:0;color:#fff;animation:lit var(--for) var(--at) var(--play) ease-out both}
+@keyframes lit{from{opacity:0}}
+/* Three lamps go out one by one before the singing begins again. The line before makes room for them */
+.big #cue{--lamp:2.2vh;top:calc(var(--stand) - 2.4*var(--lamp));right:auto;left:0;gap:0;width:calc(5.4*var(--lamp));height:calc(1.8*var(--lamp));background:radial-gradient(circle,#ffffff38 calc(.5*var(--lamp) - 1px),#fff0 calc(.5*var(--lamp))) 0 0/calc(1.8*var(--lamp)) 100%}
+.big #cue:empty{display:none}
+.big #cue i{width:var(--lamp);height:var(--lamp);margin:calc(.4*var(--lamp));border-radius:50%;background:#fff}
+.big #cue:not(:empty)~#lines .past{opacity:0}
+.big .moving~#lyrBar #lyrBtn,.big #lines:not(.moving)~#lyrBar div{display:none} /* only what the lyrics need now */
+.big #lyrBar{justify-content:end;color:var(--pale);font-size:max(1vw,16px)}
+.big #lyrBar :is(div,input){color:inherit}
+
+.big #toast{bottom:calc(4vh + var(--foot));border-radius:28px;background:#fff;color:#111;font-size:max(1vw,16px)}
+.big #toast .text{color:inherit}
+/* YouTube's small player, while it tells which songs there are. The lyrics make room for it */
+.big :is(#more,#controls>.lister){position:absolute;top:0;right:0;margin:0;width:356px;max-width:30vw;min-width:200px}
+.big #more{min-height:0}.big #more>.lister{margin:0;width:100%}
+.big:has(.lister) #v-sing{padding-top:216px}
+
+/* A screen that stands upright has only one layout: the lyrics below the video. A phone on its side has the lyrics beside it */
+@media(max-aspect-ratio:1){
+ .big{--stand:3px;--one:20cqh;--two:13cqh;--fall:#08090a00 14%,#08090a80 34%,#08090aa8}
+ .big #songTitle{display:none}
+ .big main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+ .big #deck{grid-template:auto/minmax(0,1fr)}
+ .big #screen{grid-row:auto}
+ .big #controls{grid-row:auto;padding:0}
+ .big:not(.no-lyrics) :is(#extras,#play){position:static}
+ .big :is(#more,#controls>.lister){top:auto;bottom:0}
+ .big:has(.lister) #v-sing{padding:0 0 216px}
+ .big.no-lyrics main{grid-template-rows:auto auto;align-content:center}
+ .no-lyrics #lines{height:auto}
+}
+@media(max-height:710px){.big #next{display:none}} /* no room */
+@media(max-height:500px){.big #songTitle{display:none}.big:has(.lister) #lyrBar{display:none}.big #deck{gap:4px}.big #controls{gap:0;padding-bottom:52px}.big #controls [data-status]{font-size:15px}} /* there is no room for both */
+@media(max-aspect-ratio:1),(max-height:500px){.big #layoutBtn{display:none}}
+/* The others have three, and "Layout" changes them. Without lyrics it is always the first one, with the video in the middle of the screen */
+@media(min-aspect-ratio:1){
+ .big #toast{left:auto;right:var(--rim);max-width:min(63vw - 122px,91vw - 402px)} /* as wide as the lyrics, never over the video */
+}
+@media(max-width:1199px),(max-aspect-ratio:1){.big:not(.no-lyrics):has(>#toast:not([hidden])) #lyrBar{margin-top:var(--toast,120px)}} /* the lyrics make room for a message */
+@media(min-aspect-ratio:1) and (max-width:1199px) and (min-height:501px){.big[data-layout=video]:not(.no-lyrics){--toast:152px}.big[data-layout=video] #toast{max-width:30vw}}
+@media(min-aspect-ratio:1) and (min-width:1200px) and (min-height:501px){ /* room between the buttons and "Lyrics start at": over nothing */
+ .big.file{--left:500px}
+ .big #toast{left:max(24vw,var(--left,390px));right:max(21vw,330px);bottom:calc(4vh - 8px);margin-inline:auto;width:fit-content;max-width:none}
+}
+@media(min-aspect-ratio:1) and (min-height:680px){ /* room for the small player above the video */
+ .big[data-layout=lyrics] :is(#more,#controls>.lister){left:0;max-width:27vw}
+ .big[data-layout=lyrics] #v-sing{padding:0}
+}
+@media(min-aspect-ratio:1) and (min-height:501px){
+ .big[data-layout=video]:not(.no-lyrics){
+  --fall:90deg,#08090a00 40%,#08090a99 66%;
+  & main{grid-template-columns:minmax(0,1fr) 30vw}
+  & #screen{width:min(100%,163vh - 270px)} /* the same room above it and below it, where the buttons are */
+  & #lines{--text:clamp(24px,var(--wide)/(.19*var(--long)),7cqh)} /* a narrow column: three rows */
+  @media(min-height:711px){& #next{display:flex;align-items:center;gap:20px}}
+ }
+ /* The video at the top, and below it the lyrics over the whole width. They end above the buttons */
+ .big:is([data-layout=below],.no-lyrics){
+  --stand:3px;--one:46cqh;--two:25cqh;--fall:#08090a00 34%,#08090a8f 56%,#08090aa8;
+  --video:max(min(46vw,74.6vh,90vw - 520px),356px); /* 200px stay free on each side */
+  --side:calc((94vw - 112px - var(--video))/2 - 2vw);
+  & main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+  & #songTitle{max-width:var(--side)}
+  & #deck{grid-template:auto/minmax(0,1fr) var(--video) minmax(0,1fr)}
+  &:has(.lister) #deck{grid-template-columns:minmax(200px,1fr) var(--video) minmax(0,1fr)} /* in a small window the video moves aside for it */
+  & #screen{grid-area:1/2}
+  & #controls{grid-area:auto;position:absolute;z-index:1;left:0;bottom:0;width:var(--side)} /* a message grows upwards from the buttons, beside the video */
+  & :is(#more,#controls>.lister){position:static;width:100%;max-width:none}
+  & #v-sing{padding:0 0 var(--foot)}
+  & #toast{left:auto;right:var(--rim);top:4vh;bottom:auto;max-width:var(--side)}
+  & #lines{margin:0;padding-inline:0;text-align:center}
+  & #lines button{width:fit-content;max-width:100%;margin-inline:auto;text-align:center;transform-origin:50% 0}
+  & #cue{left:0;right:0;top:-3.9vh;margin:auto}
+  & #lyrBar{position:absolute;right:0;bottom:0}
+ }
+ /* Beside the lyrics there is a warning or the small player: then they are only as wide as the video */
+ .big[data-layout=below]:is(:has(.lister),:has(#controls [data-status]:is(.warn,:has(button:not(.film))))){--wide:calc(98cqw - 2*var(--side) - 2vw);& #lines{padding-inline:calc(var(--side) + 1vw)}}
+ /* Between two songs the next one is named where the lyrics were */
+ .big[data-layout=below]:not(.no-lyrics,:has(.lister)):has(#controls [data-status]:not(.warn)>button:not(.film)):has(#nextNow:not([hidden])){
+  & #v-sing{visibility:hidden}
+  & #lines{display:none}
+  & #controls{top:calc(var(--video)*9/16 + 4vh);width:100%;align-content:center;justify-items:center;gap:2vh;text-align:center}
+  & #next{display:grid;justify-items:center;gap:3vh}
+  & #nextLine{font-size:max(3.6vw,28px);line-height:1.15}
+ }
+ .big.no-lyrics{
+  --video:max(min(56vw,100vh,90vw - 520px),356px);--fall:#08090a00,#08090a66;
+  & main{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+  & #deck{grid-row:2}
+  & #v-sing{grid-row:3;padding:0}
+ }
+}

@@ -11,6 +11,7 @@ import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, s
 let lyrics = null;
 let currentLine = -1;
 let freeScrollUntil = 0; // you scrolled by hand: don't pull the text away
+let lit; // which line has its words lit up, and from when: see lightWords
 
 // The lines of a text in which not every line has a time. verse: it begins a verse
 function linesOf(text) {
@@ -52,14 +53,15 @@ function draw(found, message = '') {
   }
   const note = el('p');
   setText(note, message);
+  const last = lyrics?.lines.findLastIndex((l) => l.text);
   $('lines').classList.toggle('moving', !!firstLine());
   document.body.classList.toggle('no-lyrics', !firstLine() && !!message && !message.endsWith('…')); // the big screen puts the video in the middle
   $('lines').replaceChildren(
     ...(firstLine()
-      ? lyrics.lines.map((l) =>
+      ? lyrics.lines.map((l, i) =>
           el('button', {
             type: 'button',
-            className: l.verse ? 'verse' : '',
+            className: l.verse ? 'verse' : !l.text && i < last ? 'rest' : '',
             textContent: l.text || '♪',
             onclick: () => tapLine(l),
           }),
@@ -67,6 +69,10 @@ function draw(found, message = '') {
       : [note]),
   );
   $('lines').scrollTop = 0;
+  lit = null;
+  // How long most of the lines are: the big screen makes the letters as large as this allows. Chinese, Japanese and Korean ones are wide
+  const lengths = lyrics?.lines.map((l) => l.text.replace(/[\u3000-\uffef]/g, 'xx').length).sort((a, b) => a - b) || [];
+  $('lines').style.setProperty('--long', lengths[Math.floor(lengths.length * 0.95)] || 1);
   if (firstLine()) animate($('lines'), { opacity: [0, 1], transform: ['translateY(16px)', 'none'] }, 500, 'ease-out');
   focusLyrics();
   showOffset();
@@ -188,24 +194,52 @@ export function drawLyrics(songTime) {
   const lines = lyrics?.lines || [];
   const t = songTime - (lyrics?.offset || 0);
   const i = lines.findLastIndex((l) => l.t <= t + 0.15);
+  const next = lines.find((l, k) => k > i && l.text);
+  const big = document.body.classList.contains('big');
   if (i !== currentLine && lines.length) {
     currentLine = i;
     const rows = [...$('lines').children];
-    rows.forEach((row, k) => {
-      row.classList.toggle('past', k < i);
-      row.classList.toggle('cur', k === i);
+    // On the big screen a break has no row: the next line is the large one already
+    const row = rows[big && next && !lines[i]?.text ? lines.indexOf(next) : Math.max(0, i)];
+    const { offsetTop } = row;
+    const grows = big && !isRough() && !row.classList.contains('on');
+    rows.forEach((other, k) => {
+      other.classList.toggle('past', k < i);
+      other.classList.toggle('cur', k === i);
+      other.classList.toggle('on', other === row);
     });
-    const row = rows[Math.max(0, i)];
+    if (grows) animate(row, { transform: [`translateY(${offsetTop - row.offsetTop}px) scale(0.56)`, 'none'] }, 500, 'ease-out');
     const room = $('lines').clientHeight;
+    const above = big ? parseFloat(getComputedStyle($('lines')).paddingTop) : room * 0.36;
     // A long line in a small room stands higher, so that all of it is seen
-    if (now() > freeScrollUntil) $('lines').scrollTop = row.offsetTop - Math.min(room * 0.36, Math.max(0, room - row.offsetHeight - 20));
+    if (now() > freeScrollUntil) $('lines').scrollTop = row.offsetTop - Math.min(above, Math.max(0, room - row.offsetHeight - 20));
   }
+  if (!big) lit = null;
+  else if (lines[i]?.text && !lyrics.guessed) lightWords($('lines').children[i], lines[i], lines[i + 1]?.t ?? Infinity, t);
   // Countdown squares before singing starts again after a long break
-  const next = lines.find((l, k) => k > i && l.text);
   const wait = next ? next.t - t : 0;
   const longBreak = next && !lyrics.guessed && (!lines[i]?.text || next.t - lines[i].t > 8);
   const squares = clock.running && longBreak && wait > 0.15 && wait < 3 ? Math.ceil(wait) : 0;
   if ($('cue').childElementCount !== squares) $('cue').replaceChildren(...Array.from({ length: squares }, () => el('i')));
+}
+
+// Big screen: the words of a line light up one after the other, see big.css. Only the line has a time, so they share it by their letters
+function lightWords(row, line, end, t) {
+  const turn = [line.t, lyrics.offset, clock.epoch, clock.running].join();
+  if (turn === lit) return;
+  lit = turn;
+  // A long break after the line doesn't make its words slow
+  const letter = Math.min((end - line.t) * 0.9, 0.7 + line.text.length * 0.17) / line.text.length;
+  let at = line.t - t;
+  row.replaceChildren(
+    ...line.text.split(' ').flatMap((text) => {
+      const word = el('span', { textContent: text });
+      word.dataset.word = text;
+      word.style = `--for:${(text.length * letter).toFixed(2)}s;--at:${at.toFixed(2)}s;--play:${clock.running ? 'running' : 'paused'}`;
+      at += (text.length + 1) * letter;
+      return [word, ' '];
+    }),
+  );
 }
 
 /* ---------- Finding lyrics ---------- */
