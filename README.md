@@ -70,7 +70,7 @@ The line finder uses NVIDIA's multilingual FastConformer speech model, in the in
 
 In a duet, phone and computer talk directly (WebRTC). Public [Nostr](https://nostr.com) relays only pass on the first, encrypted notes. Only for a TV that allows no direct connection they also pass on the title, the lyrics and the buttons, encrypted with a key that both devices make anew. They are signed with [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (MIT, licence in [`app/schnorr.js`](app/schnorr.js)).
 
-Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Finlandica](https://github.com/HelsinkiTypeStudio/Finlandica) ([SIL Open Font License](app/finlandica-LICENSE.txt)), in its Latin and Cyrillic letters.
+Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Geist](https://github.com/vercel/geist-font) ([SIL Open Font License](app/geist-LICENSE.txt)), in its Latin and Cyrillic letters.
 
 ## Licence
 

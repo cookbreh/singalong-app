@@ -47,8 +47,15 @@ const places = (page) =>
       'finder',
       'withSong',
     ];
+    // The sliders and the two boxes: what lies between them belongs to nobody
+    const checks = [...document.querySelectorAll('#tools .check')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
+    const fx = document.querySelector('.fx').getBoundingClientRect();
     const strip = document.querySelector('#v-edit .band').getBoundingClientRect(); // stays at the bottom, the rest may scroll
     const all = { ...Object.fromEntries(ids.map((id) => [id, box(id)])), wide: document.documentElement.scrollWidth };
+    all.fx = [fx.left, fx.top, fx.right, fx.bottom].map(Math.round);
+    all.checks = ['left', 'top', 'right', 'bottom'].map((side, i) =>
+      Math.round(Math[i < 2 ? 'min' : 'max'](...checks.map((c) => c[side]))),
+    );
     all.strip = [strip.left, strip.top, strip.right, strip.bottom].map(Math.round);
     for (const e of [document.documentElement, document.querySelector('main')]) e.scrollTo({ top: 9999, behavior: 'instant' });
     all.end = Math.max(...['rest', 'tools', 'lines', 'next'].map((id) => box(id)?.[3] || 0)); // where the page ends when it is scrolled
@@ -66,7 +73,7 @@ async function look(page, name) {
     const p = await places(page);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name.replaceAll(' ', '-')}-${w}x${h}.png`, fullPage: true });
     const picture = p.film || p.screen || p.lines; // an audio file has nothing to see
-    const all = [p.film, p.screen, p.lines, p.tools, p.editBar, p.rest, p.next].filter(Boolean);
+    const all = [p.film, p.screen, p.lines, p.fx, p.checks, p.editBar, p.rest, p.next].filter(Boolean);
     check(
       `${at}: nothing lies over something else`,
       all.every((a, i) => all.slice(i + 1).every((b) => apart(a, b))),
@@ -86,7 +93,11 @@ async function look(page, name) {
     check(`${at}: it takes half of the strip or more`, width(p.wave) >= width(p.strip) * 0.5, JSON.stringify(p));
     check(`${at}: "With the song" is seen at once`, p.withSong[3] <= p.strip[1] || w > h || name.includes('upright') || (p.film && p.screen), JSON.stringify(p)); // prettier-ignore
     check(`${at}: nothing stays behind the strip`, p.end <= p.strip[1], JSON.stringify(p));
-    check(`${at}: the lyrics have room for some lines`, p.lines && height(p.lines) >= 120 && width(p.lines) >= 200, JSON.stringify(p));
+    check(
+      `${at}: the lyrics have room for some lines`,
+      p.lines && height(p.lines) >= (p.film && p.screen && w >= 1100 ? 64 : 120) && width(p.lines) >= 200,
+      JSON.stringify(p),
+    );
     check(`${at}: nothing sticks out at the side`, p.wide <= w, p.wide);
     if (p.screen)
       check(

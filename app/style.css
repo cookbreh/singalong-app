@@ -1,47 +1,48 @@
-/* The typeface: Finlandica in three small files. A browser loads only those whose letters are on the page.
+/* The typeface: Geist in three small files. A browser loads only those whose letters are on the page.
    Other letters (Greek, Japanese, Korean) come from the computer's own fonts. */
-@font-face{font-family:Finlandica;font-weight:400 700;font-display:swap;src:url(finlandica-latin.woff2);unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:Finlandica;font-weight:400 700;font-display:swap;src:url(finlandica-latin-ext.woff2);unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:Finlandica;font-weight:400 700;font-display:swap;src:url(finlandica-cyrillic.woff2);unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+@font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(geist-latin.woff2);unicode-range:U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(geist-latin-ext.woff2);unicode-range:U+100-130,U+132-151,U+154-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(geist-cyrillic.woff2);unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
 :root{
  color-scheme:light dark;
- --paper:light-dark(#fdfcfa,#181412);--card:light-dark(#fff,#241e1b);--soft:light-dark(#efe9e2,#2f2723);--line:light-dark(#e2dad0,#3a312c);
- --ink:light-dark(#2a211d,#f3ece5);--dim:light-dark(#6b5f58,#b3a69c);--warn:light-dark(#b3261e,#ffa79c);
- --bar:light-dark(#f7f3ee,#1f1917); /* the sidebar, and the strip with "Record" */
- --voice:light-dark(#8e2f3c,#e39a92);--on-voice:light-dark(#fff,#241513); /* this colour is your voice, and nothing else */
- --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(92px,6.6vw,112px);--r:14px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip */
+ --paper:light-dark(#fff,#0a0a0b);--card:light-dark(#fff,#151517);--soft:light-dark(#f2f2f3,#1c1c1f);--line:light-dark(#e3e3e6,#2c2c31);
+ --ink:light-dark(#0b0b0c,#f5f5f6);--dim:light-dark(#62626a,#a0a0a8);--warn:light-dark(#c4221a,#ff9a92);
+ --bar:var(--paper); /* the sidebar, and the strip with "Record": a thin line parts them from the page */
+ --rec:#ff3b30; /* the dot of "Record": the only colour that is not the song's own */
+ --voice:var(--ink);--sign:var(--ink);--lips:var(--paper);
+ --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(92px,6.6vw,112px);--r:10px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip */
  --glide:cubic-bezier(.2,.8,.2,1)
 }
-@supports not (color:light-dark(#000,#fff)){:root{--paper:#fdfcfa;--card:#fff;--soft:#efe9e2;--line:#e2dad0;--ink:#2a211d;--dim:#6b5f58;--warn:#b3261e;--bar:#f7f3ee;--voice:#8e2f3c;--on-voice:#fff}} /* phones from before 2024 */
+@supports not (color:light-dark(#000,#fff)){:root{--paper:#fff;--card:#fff;--soft:#f2f2f3;--line:#e3e3e6;--ink:#0b0b0c;--dim:#62626a;--warn:#c4221a}} /* phones from before 2024 */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:500 clamp(17px,1.04vw,21px)/1.45 Finlandica,system-ui,sans-serif;word-spacing:-.04em;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100dvh}
+body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:400 clamp(16px,.94vw,19px)/1.5 Geist,system-ui,sans-serif;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100dvh}
 h1,p,ul{margin:0;padding:0}
-h1,h2,h3{word-spacing:-.09em;line-height:1.2}
-h2,h3{margin:0;font-size:clamp(18px,1.35vw,23px);font-weight:700;letter-spacing:-.015em}
+h1,h2,h3{line-height:1.2}
+h2,h3{margin:0;font-size:clamp(18px,1.35vw,23px);font-weight:600;letter-spacing:-.015em}
 h3{font-size:1.06em}
 .can-search .no-key,body:not(.can-search) .with-key{display:none}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit;border-radius:0}
-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:none;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:650;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border:0;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line);font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
 @media(hover:hover){button:hover:not(:disabled){box-shadow:inset 0 0 0 1.5px var(--ink)}} /* after a tap it would stay */
 button:disabled{opacity:.35;cursor:default}
 .solid{background:var(--ink);color:var(--paper);box-shadow:none}
-@media(hover:hover){.solid:hover:not(:disabled){background:light-dark(#463a34,#fff);box-shadow:none}}
-.text{min-height:44px;padding:0 12px;border-radius:10px;box-shadow:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--dim);font-weight:550;transition:background .15s,color .15s}
+@media(hover:hover){.solid:hover:not(:disabled){background:light-dark(#2c2c30,#d9d9dc);box-shadow:none}}
+.text{min-height:44px;padding:0 12px;border-radius:10px;box-shadow:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--dim);font-weight:450;transition:background .15s,color .15s}
 @media(hover:hover){.text:hover:not(:disabled){color:var(--ink);background:var(--soft);box-shadow:none}}
-.privacy,:is([data-status],#toast,.note) .text{min-height:0;padding:0;border-radius:3px;color:inherit;font-weight:650;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;background:none!important}
+.privacy,:is([data-status],#toast,.note) .text{min-height:0;padding:0;border-radius:3px;color:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;background:none!important}
 :focus-visible,#wave:focus-within:has(:focus-visible),label:has(+#songFile:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
-input[type=text],select,textarea{width:100%;min-height:50px;padding:0 14px;border:0;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);background:none}
+input[type=text],select,textarea{width:100%;min-height:50px;padding:0 14px;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);background:none}
 select{cursor:pointer}
 select option{background:var(--card);color:var(--ink)}
 textarea{padding:12px 14px;line-height:1.5;resize:vertical}
 ::placeholder{color:var(--dim);opacity:1}
-small{display:block;font-size:max(14px,.86em);color:var(--dim);font-weight:500}
+small{display:block;font-size:max(14px,.86em);color:var(--dim);font-weight:400}
 .sr,#songFile{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .check{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-.check input{appearance:none;width:22px;height:22px;margin:.1em 0 0;border-radius:7px;box-shadow:inset 0 0 0 2px var(--dim);flex:none;display:grid;place-items:center;cursor:pointer}
+.check input{appearance:none;width:22px;height:22px;margin:.1em 0 0;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--dim);flex:none;display:grid;place-items:center;cursor:pointer}
 .check input:checked{background:var(--ink);box-shadow:none}
 .check input:checked::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid var(--paper);border-width:0 2.5px 2.5px 0;rotate:42deg}
 .check input[type=radio]{border-radius:50%}
@@ -49,16 +50,16 @@ small{display:block;font-size:max(14px,.86em);color:var(--dim);font-weight:500}
 [data-status],#micMsg,#lyrMsg,#keyMsg,#finderMsg,.hint{color:var(--dim)}
 ol{margin:0;padding-left:1.4em;display:grid;gap:10px}
 a{color:inherit;text-underline-offset:4px}
-summary{cursor:pointer;width:max-content;min-height:44px;display:flex;align-items:center;gap:12px;list-style:none;font-weight:600}
+summary{cursor:pointer;width:max-content;min-height:44px;display:flex;align-items:center;gap:12px;list-style:none;font-weight:500}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-size:1.3em;font-weight:500}
+summary::after{content:"+";font-size:1.3em;font-weight:400}
 [open]>summary::after{content:"−"}
 /* Something is going on: a line runs below the words. Something failed: a sign stands before them */
 .busy:not(#songTitle,#fileName){position:relative;width:fit-content;min-width:min(100%,160px);clip-path:inset(0 0 -8px)}
 .busy:not(#songTitle,#fileName)::after{content:"";position:absolute;inset:auto 0 -8px;height:2px;background:currentColor;animation:run 1.8s .4s cubic-bezier(.6,0,.4,1) infinite both}
 .warn[role=status]{color:var(--warn);position:relative;padding-left:26px}
-.warn[role=status]::before{content:"!";position:absolute;left:0;top:.2em;width:18px;height:18px;border-radius:50%;background:var(--warn);color:var(--paper);font:700 13px/18px Finlandica,sans-serif;text-align:center}
-#deck .done{color:var(--ink);font-weight:650}
+.warn[role=status]::before{content:"!";position:absolute;left:0;top:.2em;width:18px;height:18px;border-radius:50%;background:var(--warn);color:var(--paper);font:600 13px/18px Geist,sans-serif;text-align:center}
+#deck .done{color:var(--ink);font-weight:600}
 #deck .done::before{content:"";display:inline-block;width:6px;height:11px;margin:0 11px 1px 4px;border:solid;border-width:0 2.5px 2.5px 0;rotate:42deg}
 [data-view=edit] #deck .done{animation:come .25s ease-out,gone .4s 5s forwards} /* it lies over the lyrics there */
 @keyframes gone{to{opacity:0;visibility:hidden}}
@@ -92,15 +93,15 @@ summary::after{content:"+";font-size:1.3em;font-weight:500}
 #addVoice{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
 
 /* The sidebar: the name, the three steps, the open song, and at its foot what is used seldom */
-#obi{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:22px 12px 14px;background:var(--bar);overflow:hidden auto;scrollbar-width:none}
-h1{display:grid;justify-items:center;gap:7px;margin-bottom:clamp(8px,3.2vh,34px);font-size:clamp(18px,1.3vw,23px);font-weight:700;letter-spacing:-.025em;line-height:1}
+#obi{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:22px 12px 14px;background:var(--bar);box-shadow:inset -1px 0 var(--line);overflow:hidden auto;scrollbar-width:none}
+h1{display:grid;justify-items:center;gap:7px;margin-bottom:clamp(8px,3.2vh,34px);font-size:clamp(18px,1.3vw,23px);font-weight:600;letter-spacing:-.025em;line-height:1}
 h1 svg{width:clamp(44px,3.3vw,58px)}
 #mark g{transform-origin:16px 11px;transform:scaleY(var(--open,1))} /* the mouth opens with your voice, see recorder.js */
 nav{display:grid;gap:4px}
-nav button{flex-direction:column;gap:4px;min-height:62px;padding:6px 2px;border-radius:var(--r);box-shadow:none;color:var(--dim);font-size:clamp(14px,1vw,17px);font-weight:600;line-height:1.15;white-space:normal;transition:opacity .35s,color .15s,background .15s}
+nav button{flex-direction:column;gap:4px;min-height:62px;padding:6px 2px;border-radius:var(--r);box-shadow:none;color:var(--dim);font-size:clamp(14px,1vw,17px);font-weight:500;line-height:1.15;white-space:normal;transition:opacity .35s,color .15s,background .15s}
 nav button.i::before{width:27px;height:27px}
 @media(hover:hover){nav button:hover:not(:disabled){color:var(--ink);background:var(--soft);box-shadow:none}}
-nav button[aria-current]{background:var(--ink)!important;color:var(--paper)!important}
+nav button[aria-current]{background:var(--soft)!important;color:var(--ink)!important}
 h1 button{flex-direction:column;gap:7px;padding:0;min-height:0;border-radius:var(--r);background:none!important;box-shadow:none!important;color:inherit;font:inherit;letter-spacing:inherit}
 :is(.recording,.phone) #home{pointer-events:none}
 body:not(.big,.phone) #songTitle,#moreBtn{display:none}
@@ -117,9 +118,9 @@ body:not(.big,.phone) #songTitle,#moreBtn{display:none}
 @media(max-height:720px){#obi{padding-block:12px 8px}h1{margin-bottom:8px}nav button{min-height:52px}#foot button{min-height:46px}}
 @media(max-height:500px),(orientation:portrait) and (max-width:700px){
  #moreBtn{display:inline-flex}
- #foot{position:fixed;inset:auto auto 8px calc(var(--rail) + 8px);margin:0;width:max-content;max-width:calc(100vw - 24px);padding:8px;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 14px 40px #2a1d1526;animation:come .2s var(--glide)}
+ #foot{position:fixed;inset:auto auto 8px calc(var(--rail) + 8px);margin:0;width:max-content;max-width:calc(100vw - 24px);padding:8px;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 14px 40px #00000026;animation:come .2s var(--glide)}
  #foot:not(:popover-open){display:none}
- #foot button{flex-direction:row;justify-content:start;gap:14px;min-height:60px;padding:8px 20px 8px 14px;color:var(--ink);font-size:17px;font-weight:650;text-align:left}
+ #foot button{flex-direction:row;justify-content:start;gap:14px;min-height:60px;padding:8px 20px 8px 14px;color:var(--ink);font-size:17px;font-weight:600;text-align:left}
  #foot :is(small,svg){display:block}#foot small{font-size:14px}
  #foot svg{flex:none}
 }
@@ -141,12 +142,12 @@ body:not(.big,.phone) #songTitle,#moreBtn{display:none}
 }
 /* Song: one field in the middle for a name, a link or a file, and below it pictures */
 .songs{list-style:none;--w:104px}
-.songs :is([role=option],.note,button){display:flex;align-items:center;gap:16px;width:100%;padding:7px;border-radius:13px;box-shadow:none;text-align:left;white-space:normal;font-weight:500;cursor:pointer}
+.songs :is([role=option],.note,button){display:flex;align-items:center;gap:16px;width:100%;padding:7px;border-radius:13px;box-shadow:none;text-align:left;white-space:normal;font-weight:400;cursor:pointer}
 @media(hover:hover){.songs :is([role=option],button):hover:not(:disabled){background:var(--soft);box-shadow:none}}
 .songs [aria-selected=true]{background:var(--soft)}
 .pic{display:block;flex:none;width:var(--w,100%);aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--soft)}
 i.pic{display:grid;place-items:center;color:var(--dim)}
-:is(.songs,.shelf) b{font-weight:650;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+:is(.songs,.shelf) b{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 :is(.songs,.shelf) small{line-height:1.35}
 small:empty{display:none}
 .songs span{flex:1}
@@ -156,14 +157,14 @@ small:empty{display:none}
 #v-song{grid-column:1/-1;width:100%;max-width:1500px;margin:auto;display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:clamp(26px,4.4vh,48px) clamp(28px,2.8vw,52px);align-content:start;padding:clamp(24px,7vh,84px) var(--pad) 28px}
 #v-song>*{grid-column:1/-1}
 #loadForm{justify-self:center;width:min(100%,clamp(640px,50vw,900px));position:relative;z-index:2}
-#loadForm [for=link]{display:block;text-align:center;font-size:clamp(33px,3.5vw,62px);font-weight:700;letter-spacing:-.03em;word-spacing:-.09em;line-height:1.05;margin-bottom:clamp(16px,3vh,32px);text-wrap:balance}
+#loadForm [for=link]{display:block;text-align:center;font-size:clamp(33px,3.5vw,62px);font-weight:600;letter-spacing:-.03em;line-height:1.05;margin-bottom:clamp(16px,3vh,32px);text-wrap:balance}
 #ask{position:relative;display:flex;align-items:center;gap:6px;height:clamp(62px,4.8vw,84px);padding:0 10px 0 22px;background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 2px var(--ink);transition:box-shadow .2s}
 #ask:has(#link:focus){box-shadow:inset 0 0 0 3px var(--ink),0 0 0 5px var(--soft)}
 #link{flex:1;height:100%;padding:0 8px 0 10px;box-shadow:none;outline:0;font-size:clamp(17px,1.45vw,25px);text-overflow:ellipsis}
 #ask>:is(button,label){flex:none}
 #go{border-radius:12px;height:calc(100% - 20px)}
 #go::after{content:"";width:1.35em;height:1.35em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
-#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:20px;padding:8px;box-shadow:0 0 0 1px var(--line),0 18px 50px #2a1d1526}
+#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:20px;padding:8px;box-shadow:0 0 0 1px var(--line),0 18px 50px #00000026}
 #v-song [data-status]{justify-self:center;max-width:min(100%,clamp(640px,50vw,900px));color:var(--ink)}
 #v-song .warn[role=status]{color:var(--warn)}
 #v-song [data-status]:empty,#v-song:has([data-status]:not(:empty)) .hint{display:none}
@@ -173,7 +174,7 @@ small:empty{display:none}
 #nextStart{max-width:100%;white-space:normal;text-align:left}
 .shelf h2{margin-bottom:14px}
 .shelf ul{list-style:none}
-.shelf .open{padding:0;border-radius:var(--r);box-shadow:none;white-space:normal;font-weight:500;text-align:left}
+.shelf .open{padding:0;border-radius:var(--r);box-shadow:none;white-space:normal;font-weight:400;text-align:left}
 .shelf .open .pic{border-radius:var(--r);transition:scale .6s var(--glide)}
 @media(hover:hover){.shelf .open:hover{box-shadow:none;& b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}}}
 /* What you may want to sing is at the top: the last song, large, and beside it songs by the singers you sang. Your recordings are below */
@@ -183,7 +184,7 @@ small:empty{display:none}
 #goOn:has(+[hidden]+[hidden]),[hidden]+[hidden]+#library{grid-column:1/-1;width:100%;max-width:820px;justify-self:center}
 #resume{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& :is(.pic,.chip){grid-area:1/1}}
 #resume>span:not(.chip){padding:11px 2px 0;& b{font-size:clamp(20px,1.6vw,27px);letter-spacing:-.02em}}
-.chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#2a211d;font-weight:650}
+.chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#2a211d;font-weight:600}
 #takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(430px,40%)),1fr));gap:12px clamp(20px,3cqw,44px)}
 .take{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;position:relative}
 #takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& .pic{--w:100%;border-radius:9px}& b{-webkit-line-clamp:1}}
@@ -195,7 +196,7 @@ small:empty{display:none}
 .menu>summary{width:44px;justify-content:center;border-radius:10px;color:var(--dim)}
 .menu>summary::after{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
 @media(hover:hover){.menu>summary:hover{background:var(--soft);color:var(--ink)}}
-.menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:13px;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #2a1d1526!important}
+.menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:13px;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #00000026!important}
 #sung ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.1vw,18px) clamp(14px,1.3vw,22px)}
 #sung .open{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& span{padding:7px 2px 0}& b{-webkit-line-clamp:1}}
 @media(hover:hover){:is(#resume,#sung .open):hover .pic{scale:1.025}}
@@ -223,7 +224,7 @@ main{display:grid;grid-row:2;align-content:start}
 #screen{width:100%;aspect-ratio:16/9;min-height:200px;display:grid;background:#0c1214;color:#edf1f0} /* YouTube wants its player visible, and not smaller */
 #screen>div{display:grid}
 :is(#ytBox,.lister) iframe{width:100%;height:100%;border:0;display:block}
-#fileBox{align-content:end;padding:20px 24px;font-size:clamp(20px,1.7vw,30px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#fileBox{align-content:end;padding:20px 24px;font-size:clamp(20px,1.7vw,30px);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .lister{width:356px;max-width:100%;height:200px;background:#0c1214}
 #loadForm>.lister{margin:16px auto 0}
 #deck:has(#ytBox:not([hidden])) :is(#play,#toStart,#seek){display:none} /* YouTube's player has its own. The space key still clicks "Play" */
@@ -240,7 +241,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 
 /* The songs to sing next: one line with the picture, and the list behind it */
 #next{position:relative}
-#nextNow{position:absolute;top:0;right:0;background:var(--soft);color:var(--ink);font-weight:650}
+#nextNow{position:absolute;top:0;right:0;background:var(--soft);color:var(--ink);font-weight:600}
 #next summary{width:auto;margin-right:118px;gap:14px;line-height:1.25} /* room for "Sing now" */
 #nextLine{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 #nextPic{order:-1;flex:none;width:84px}
@@ -275,7 +276,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lines.moving:not(:has(.past)){--fade:0px}
 #lines.moving{padding-top:12px}
 #lines.moving::after{content:"";display:block;height:60%}
-#lines button{position:relative;display:block;width:100%;min-height:0;padding:.17em 0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:left;font-size:var(--text,clamp(21px,12px + 2.7cqw,36px));font-weight:650;line-height:1.16;letter-spacing:-.015em;word-spacing:-.09em;color:var(--dim);overflow-wrap:anywhere;text-wrap:balance;transition:color .3s}
+#lines button{position:relative;display:block;width:100%;min-height:0;padding:.17em 0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:left;font-size:var(--text,clamp(21px,13px + 2.9cqw,36px));font-weight:650;line-height:1.2;letter-spacing:-.022em;color:var(--dim);overflow-wrap:anywhere;text-wrap:balance;transition:color .3s}
 @media(hover:hover){#lines button:hover{color:var(--ink)}}
 #lines button.past{color:color-mix(in srgb,var(--dim) 82%,var(--paper))}
 #lines button.cur,#lines.rough button{color:var(--ink)}
@@ -286,7 +287,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lines .text{width:auto;margin:14px 0;padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:18px;letter-spacing:0}
 #cue{position:absolute;z-index:1;left:3px;top:calc(var(--next,12px) - 9px);display:flex;gap:8px}
 #cue i{width:12px;height:12px;border-radius:50%;background:var(--ink)}
-#finder{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:12px 52px 6px 18px;border-radius:var(--r);background:var(--soft);font-weight:600;animation:slide .5s var(--glide)}
+#finder{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:12px 52px 6px 18px;border-radius:var(--r);background:var(--soft);font-weight:500;animation:slide .5s var(--glide)}
 #finderCount{white-space:nowrap;font-variant-numeric:tabular-nums}
 #finderCount:not(:empty){margin-left:12px}
 #finderBtn{margin-left:-12px;color:var(--ink);text-align:left;white-space:normal}
@@ -303,24 +304,30 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 /* The strip at the bottom, always at the same place: "Record" and what belongs to it. While you sing it is white and shows your voice */
 .band{color:inherit}
 #live{display:none}
-body:not(.big,.phone) .band{position:fixed;inset:auto 0 var(--tabs) var(--rail);z-index:6;height:var(--band);display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(12px,1.8vw,32px);padding:0 var(--pad);background:var(--bar);isolation:isolate}
+body:not(.big,.phone) .band{position:fixed;inset:auto 0 var(--tabs) var(--rail);z-index:6;box-shadow:inset 0 1px var(--line);height:var(--band);display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(12px,1.8vw,32px);padding:0 var(--pad);background:var(--bar);isolation:isolate}
 body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--card);box-shadow:inset 0 1px var(--line);clip-path:circle(0 at calc(var(--pad) + 80px) 50%);transition:clip-path .55s cubic-bezier(.5,0,.2,1)}
 .recording .band::before,#v-edit .band::before{clip-path:circle(150% at calc(var(--pad) + 80px) 50%)!important}
-.band>.solid{flex:none;gap:12px;height:clamp(56px,4.4vw,72px);min-width:clamp(140px,11.5vw,206px);padding:0 24px 0 20px;border-radius:18px;font-size:clamp(20px,1.55vw,27px);font-weight:700;letter-spacing:-.015em}
-body:not(.recording) #rec{background:var(--voice);color:var(--on-voice)}
-@media(hover:hover){body:not(.recording) #rec:hover:not(:disabled){background:color-mix(in srgb,var(--voice) 88%,var(--ink))}}
+.band>.solid{flex:none;gap:12px;height:clamp(52px,3.6vw,62px);min-width:clamp(136px,9.5vw,176px);padding:0 24px 0 20px;border-radius:12px;font-size:clamp(17px,1.2vw,22px);font-weight:600;letter-spacing:-.01em}
+body:not(.recording) #rec i{background:var(--rec)}
 :is(#live,#wave){color:var(--voice)}
 .band :focus-visible{outline-color:currentColor}
 .recording #live{display:block;flex:1;align-self:center;height:74%}
 .band #extras{flex:1;display:flex;justify-content:flex-end;gap:4px}
 .band #micBtn{margin-right:0}
 
+/* On Sing and Edit the song's own picture lights the page a little, see lightRoom in main.js. So little that grey words can be read
+   over the lightest and the darkest picture */
+body:not(.big) #room i{inset:-10%;background-color:transparent;filter:blur(130px) saturate(1.25)}
+body:not(.big) #room::after{background:color-mix(in srgb,var(--paper) var(--veil,88%),transparent)}
+@media(prefers-color-scheme:dark){body{--veil:84%}}
+body:not(.big,[data-view=sing],[data-view=edit]) #room,.phone #room{display:none}
+
 body:not(.party,.phone) #next:has(#nextNow[hidden]){display:none} /* only Party mode asks for the next song. Else it is seen if one is there */
 
 /* ---------- Sing: the video on the left, the lyrics on the right ---------- */
 [data-view=sing]:not(.big,.phone){
- --gap:clamp(16px,3.2vw,60px);--top:clamp(14px,4.4vh,52px);--inner:calc(100vw - var(--rail) - 2*var(--pad));--below:140px;
- --left:max(200px,min(var(--inner)*.6,(100dvh - var(--band) - var(--below))*1.7778,var(--inner) - var(--gap) - 210px));
+ --gap:clamp(min(28px,var(--pad)),2.4vw,44px);--top:clamp(14px,4.4vh,52px);--inner:calc(100vw - var(--rail) - 2*var(--pad));--below:112px;
+ --left:max(200px,min(var(--inner)*.68,(100dvh - var(--band) - var(--below))*1.7778,var(--inner) - var(--gap) - 210px));
  height:100dvh;overflow:hidden;
  &:has(#camView:not([hidden])){--below:230px} /* room for the camera's picture */
  & #screen{view-transition-name:player} /* the picture that was pressed grows into it, see main.js */
@@ -352,13 +359,13 @@ body:not(.party,.phone) #next:has(#nextNow[hidden]){display:none} /* only Party 
  & #cue:not(:empty)~#lines .past{opacity:.35;transition:opacity .3s}
  /* More songs: they lie over the lyrics, so the player stays where it is */
  & #more[open]{position:fixed;z-index:4;top:0;bottom:var(--band);right:0;width:calc(var(--inner) - var(--left) - var(--gap) + var(--pad) + 16px);padding:var(--top) var(--pad) 12px 16px;overflow-y:auto;scroll-padding-bottom:64px;background:var(--paper);overscroll-behavior:contain;scrollbar-width:thin}
- /* Mostly lyrics: the video is as small as it may be with everything still readable, and the lyrics stand in the middle of the rest */
- &.mostly{--left:clamp(220px,var(--inner)*.3,520px);&.file #screen{display:none}& #player{padding-top:0}& #camView{grid-area:6/1/auto/-1;justify-self:start}& #lines button{text-align:center;transform-origin:50% 50%}}
+ /* Mostly lyrics: they are larger and get the larger half */
+ &.mostly{--left:clamp(220px,min(var(--inner)*.42,(100dvh - var(--band) - var(--below))*1.7778),900px);& #lines{--text:clamp(21px,13px + 3cqw,42px)}&.file #screen{display:none}& #player{padding-top:0}& #camView{grid-area:6/1/auto/-1;justify-self:start}}
  /* While you sing: only the video, the lyrics and your voice. Nothing that stays moves */
  &.recording{
-  & #time{position:fixed;z-index:7;right:var(--pad);bottom:var(--tabs);height:var(--band);display:grid;align-content:center;justify-items:end;gap:3px;font-weight:700;line-height:1}
+  & #time{position:fixed;z-index:7;right:var(--pad);bottom:var(--tabs);height:var(--band);display:grid;align-content:center;justify-items:end;gap:3px;font-weight:600;line-height:1}
   & #now{font-size:clamp(22px,1.8vw,32px);letter-spacing:-.02em}
-  & #len{color:inherit;font-size:max(15px,.8em);font-weight:550;&::before{content:none}}
+  & #len{color:inherit;font-size:max(15px,.8em);font-weight:450;&::before{content:none}}
   & #live{margin-right:clamp(56px,4.4vw,84px)}
   &:not(.file) #player{display:contents}
   &:not(.mostly) #camView{grid-area:3/2/span 3;justify-self:end;height:clamp(56px,100dvh - var(--band) - var(--player,200px) - 2*var(--top),220px)}
@@ -468,16 +475,16 @@ main{--ratio:1.7778}
 main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 #film{background:#0c1214;cursor:pointer}
 #editBar{display:flex;align-items:center;gap:12px;& button{white-space:nowrap}}
-#takeTitle{flex:1;font-size:clamp(23px,2.2vw,40px);letter-spacing:-.03em;line-height:1.08;overflow-wrap:anywhere;& small{margin-top:4px;font-size:clamp(14px,.95vw,18px);letter-spacing:0;word-spacing:0}}
+#takeTitle{flex:1;font-size:clamp(19px,1.5vw,28px);letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere;& small{margin-top:4px;font-size:clamp(14px,.95vw,18px);letter-spacing:0}}
 #voices{display:flex;padding:4px;border-radius:14px;background:var(--soft)}
 #voices button{min-height:44px;padding:0 16px;border-radius:10px;box-shadow:none;color:var(--dim)}
 #voices button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 #tools{display:flex;flex-wrap:wrap;gap:8px}
-#tools .check{align-items:center;min-height:48px;padding:0 12px 0 9px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:600;& input{margin:0}}
+#tools .check{align-items:center;min-height:48px;padding:0 12px 0 9px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-weight:500;& input{margin:0}}
 #tools .fx{flex:1 0 100%}
 /* A name, the slider, and what it says stand in one row */
 .fx>div{display:grid;grid-template-columns:4em minmax(0,1fr) 7.4em;align-items:center;gap:12px;min-height:44px}
-.fx label{display:contents;font-weight:600}
+.fx label{display:contents;font-weight:500}
 .fx output{grid-column:3;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .fx input{grid-area:1/2}
 .fx .off{visibility:hidden} /* "Music" keeps its place while it has nothing to do, so nothing jumps */
@@ -487,7 +494,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 #wave{position:relative;flex:1;height:min(74%,80px)}
 #wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block} /* it takes the size of its box, never the other way round */
 #wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#heard{min-width:2.6em;text-align:right;font-size:clamp(22px,1.8vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;& small{margin-top:4px;color:inherit;font-size:max(15px,.62em);font-weight:550;letter-spacing:0}}
+#heard{min-width:2.6em;text-align:right;font-size:clamp(22px,1.8vw,32px);font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;& small{margin-top:4px;color:inherit;font-size:max(15px,.62em);font-weight:450;letter-spacing:0}}
 
 [data-view=edit]{
  height:100dvh;overflow:hidden;
@@ -523,6 +530,45 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
   --song:0px;grid-template-columns:max(var(--stage)*var(--ratio),min(26em,var(--inner) - var(--gap) - var(--side))) minmax(0,1fr) clamp(200px,20vw,440px);
   & #screen{grid-area:3/3;width:auto;height:auto;justify-self:stretch;aspect-ratio:16/9;min-height:200px}
   & #tools{grid-column:2/-1}
+ }
+}
+@media(orientation:landscape) and (max-width:840px) and (min-height:501px){[data-view=edit] main{--tools:240px}} /* the two boxes stand one below the other */
+/* A window with room: what is to be seen stands side by side, and below it are the sliders in one row, as on a mixer */
+@media(orientation:landscape) and (min-height:600px) and (min-width:1100px){
+ [data-view=edit]{
+  & main{
+   --gap:clamp(20px,2.4vw,44px);--above:calc(84px + 3vh);--tools:122px;--after:0px;--low:0px;
+   --high:calc(100dvh - var(--band) - var(--above) - var(--tools) - var(--after)); /* for all that is to be seen */
+   --stage:max(200px,min(var(--high),var(--inner)*.68/var(--ratio)));
+   grid-template:auto calc(var(--high) - var(--low)) var(--low) var(--after) var(--tools)/minmax(0,1fr) calc(var(--stage)*var(--ratio)) calc(var(--inner) - var(--stage)*var(--ratio)) minmax(0,1fr)!important;gap:0;padding-bottom:0}
+  &:has(#nextNow:not([hidden])) main{--above:calc(84px + 3vh);--after:64px}
+  & #editBar{padding:clamp(12px,2.4vh,26px) 0 clamp(10px,1.8vh,18px)}
+  & :is(#film,#screen){grid-area:2/2!important;justify-self:start;width:calc(var(--stage)*var(--ratio))!important;height:var(--stage)!important}
+  & :is(#v-sing,#controls [data-status]){grid-area:2/3!important;margin:0 0 0 var(--gap)}
+  & #v-sing{height:var(--stage);align-self:start}
+  & #next{grid-area:4/1/auto/-1;margin:0;align-self:end}
+  & #tools{grid-area:5/1/auto/-1!important;align-content:end;padding-bottom:12px}
+  & .fx{display:grid;grid-template-columns:repeat(3,1fr);gap:0 clamp(20px,3vw,56px)}
+  & .fx>div{grid-template-columns:auto minmax(0,1fr) 5.6em}
+  & #rest{grid-area:5/1/auto/-1!important;z-index:1;align-self:end;justify-self:end;margin:0 -8px 14px 0}
+  &.file main:not(:has(#film:not([hidden]))){--stage:var(--high)!important;grid-template-columns:minmax(0,1fr)!important}
+  &.file main:not(:has(#film:not([hidden]))) :is(#v-sing,#controls [data-status]){grid-column:1/-1!important;margin-left:0}
+ }
+ /* The singers' own video and the song's stand side by side in the same height, and the lyrics below them */
+ [data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked){
+  --low:max(64px,var(--high)*.23,var(--high) - (var(--inner) - 24px)/(var(--ratio) + 1.7778));--stage:max(200px,var(--high) - var(--low));
+  grid-template-columns:minmax(0,1fr) calc(var(--stage)*var(--ratio)) calc(var(--stage)*1.7778 + 24px) minmax(0,1fr)!important;
+  & #screen{grid-area:2/3!important;justify-self:end;width:calc(var(--stage)*1.7778)!important;min-height:0}
+  & :is(#v-sing,#controls [data-status]){grid-area:3/1/auto/-1!important;margin:0}
+  & #v-sing{height:auto;align-self:stretch;margin-top:10px}
+  & #lines{--fade:14px;--out:30px}
+  & #lines button{text-align:center}
+  &.upright{ /* a phone's picture may be higher than wide: it gets the whole height */
+   --low:max(64px,var(--high)*.23,var(--high) - (var(--inner) - 24px - var(--high)*var(--ratio))/1.7778);
+   grid-template-columns:minmax(0,1fr) calc(var(--high)*var(--ratio)) calc(var(--stage)*1.7778 + 24px) minmax(0,1fr)!important;
+   & #film{grid-row:2/4!important;width:calc(var(--high)*var(--ratio))!important;height:var(--high)!important}
+   & :is(#v-sing,#controls [data-status]){grid-column:3!important;margin-left:24px}
+  }
  }
 }
 /* An audio file has nothing to see: the lyrics get the place of the picture */
@@ -585,7 +631,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 .phone #nextSongs{max-height:none;padding-bottom:16px}
 .phone #nextSongs li{min-height:56px;padding-block:8px}.phone #nextSongs li:last-child{border:0}
 .phone #nextSongs span{white-space:normal;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.phone #nextSongs .text{background:var(--soft);color:var(--ink);font-weight:650}
+.phone #nextSongs .text{background:var(--soft);color:var(--ink);font-weight:600}
 .phone.recording #nextSongs button{display:none}
 .phone #deck{order:1;padding:14px var(--pad);background:var(--bar);transition:background .3s}
 .phone #controls{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center}
@@ -607,13 +653,13 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 /* While both sing, the strip is white and shows the voice */
 .phone.recording #deck{background:var(--card)}
 .phone.recording .band[hidden]{flex:2 1 6em}
-.phone.recording #deck [data-status]:not(.warn){font-weight:700;font-variant-numeric:tabular-nums}
+.phone.recording #deck [data-status]:not(.warn){font-weight:600;font-variant-numeric:tabular-nums}
 .phone #live{height:56px}
 .phone #toast{top:max(12px,env(safe-area-inset-top));bottom:auto} /* away from "Stop", or a quick second tap would press "Stop now" */
 @media(max-width:719px){.phone #nextForm{& #nextBy{flex:1 1 0}& button{flex:none}}}
 @media(orientation:portrait) and (max-width:700px){
  .phone #page,[data-view=camera] #page{grid-row:2}
- .phone #open{display:block;margin:0;padding:14px var(--pad) 6px;font-size:19px;font-weight:700;text-align:left}
+ .phone #open{display:block;margin:0;padding:14px var(--pad) 6px;font-size:19px;font-weight:600;text-align:left}
  .phone nav:not(#foot,[hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .phone.recording{--tabs:64px}
  .phone:has(nav[hidden]){--tabs:0px}
@@ -644,7 +690,7 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,#open),[data-v
 .words #v-sing>:not(#lines),.words #v-camera [data-status]:not(.warn){display:none}
 .words #lines button{pointer-events:none}
 .words.filming{background:var(--paper);color:inherit;box-shadow:inset 0 0 0 8px var(--film)}
-.words.filming #lensWords{box-shadow:inset 0 0 0 1.5px var(--line);color:var(--dim)}
+.words.filming #lensWords{box-shadow:inset 0 0 0 1px var(--line);color:var(--dim)}
 .words #lens{position:absolute;flex:none;width:1px;height:1px;opacity:.01} /* the browser goes on with it, and it tells when a picture was taken */
 @media(max-height:500px){
  body:not(.words) #v-camera:has(#lens:not([hidden])){display:grid;grid-template:1fr auto auto 1fr/minmax(0,1.6fr) minmax(0,1fr);gap:16px 24px}
@@ -656,15 +702,15 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,#open),[data-v
 }
 
 /* Sliders */
-input[type=range]{appearance:none;height:44px;margin:0;width:100%;background:none;cursor:pointer;--a:0%;--b:0%;--track:linear-gradient(90deg,var(--line) var(--a),var(--ink) var(--a) var(--b),var(--line) var(--b))}
-input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:var(--track)}
-input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--track)}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-8.5px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px var(--paper)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px var(--paper)}
+input[type=range]{appearance:none;height:44px;margin:0;width:100%;background:none;cursor:pointer;--a:0%;--b:0%;--rest:color-mix(in srgb,var(--ink) 18%,transparent);--track:linear-gradient(90deg,var(--rest) var(--a),var(--ink) var(--a) var(--b),var(--rest) var(--b))}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--track)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7px;border:0;border-radius:50%;background:var(--ink);box-shadow:none}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink);box-shadow:none}
 
 /* Windows. The larger ones stand in the middle, the others slide in from the side */
 dialog{border:0;border-radius:22px;padding:28px 32px 32px;width:min(600px,calc(100vw - 24px));max-height:88dvh;background:var(--card);color:var(--ink);scrollbar-width:thin}
-dialog::backdrop{background:#2a1d1580}
+dialog::backdrop{background:#00000080}
 dialog[open]{display:grid;gap:18px}
 dialog p,dialog li{color:var(--dim)}dialog b{color:var(--ink)}
 dialog form[method]{display:flex;justify-content:space-between;align-items:center;gap:20px}
@@ -683,7 +729,7 @@ dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:18px;justify-items:start}
 #setDlg small+h3,#setDlg p+h3{margin-top:18px} /* as far as the next part is from its message */
 #sendDlg .acts{display:grid}
-#sendDlg a{display:flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:650;text-decoration:none}
+#sendDlg a{display:flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-weight:600;text-decoration:none}
 @media(hover:hover){#sendDlg a:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 #duetDlg .on,.duet #duetDlg .off,#camDlg:not(.sees) .on,.sees .off{display:none}.duet #duetDlg .on{display:grid}
 #camLive{width:100%;max-height:max(160px,100dvh - 340px);border-radius:var(--r)} /* the rest of the window needs 340px, also beside the code */
@@ -699,7 +745,7 @@ dialog .part{display:grid;gap:18px;justify-items:start}
 #ytbPic svg{width:20px;height:20px}
 /* The way from YouTube to here in three pictures. One loop of 10 s runs through all of them, and each one also makes sense when it stands still */
 #ytbDlg{width:min(1160px,calc(100vw - 24px))}
-#ytbSteps{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:24px 28px;padding:0;font-size:18px;font-weight:700}
+#ytbSteps{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:24px 28px;padding:0;font-size:18px;font-weight:600}
 #ytbSteps li{counter-increment:step;display:grid;grid-template-columns:auto 1fr;align-items:baseline;align-content:start;column-gap:12px;color:var(--ink)}
 #ytbSteps li::before{content:counter(step);font-size:30px;line-height:1.3}
 #ytbSteps li>:is(div,svg){grid-column:1/-1;margin-top:4px}
@@ -728,12 +774,12 @@ dialog .part{display:grid;gap:18px;justify-items:start}
 @keyframes tap{36%{opacity:1;transform:none}38%,51%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:none}}
 @keyframes song{54%{opacity:1}55%,58%{opacity:0}62%{opacity:1}}
 @keyframes word{0%,62%,75%,to{fill:var(--dim)}63%,74%{fill:var(--ink)}}
-#ytbBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-weight:700}
+#ytbBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-weight:600}
 #ytbBar svg{width:150px}
 #ytbSteps li:first-child,#ytbBar{--shade:var(--soft)}
 kbd{display:inline-block;min-width:44px;padding:4px 12px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--dim),inset 0 -4px var(--line);font:inherit;text-align:center}
 /* A short message, away from YouTube's player: see also Sing */
-#toast{position:fixed;left:calc(var(--rail) + var(--pad));bottom:calc(var(--tabs) + 24px);background:var(--ink);color:var(--paper);border-radius:var(--r);padding:8px 20px;min-height:56px;display:flex;gap:20px;align-items:center;max-width:min(480px,calc(100vw - var(--rail) - 2*var(--pad)));z-index:9;font-weight:600;animation:come .3s var(--glide)}
+#toast{position:fixed;left:calc(var(--rail) + var(--pad));bottom:calc(var(--tabs) + 24px);background:var(--ink);color:var(--paper);border-radius:var(--r);padding:8px 20px;min-height:56px;display:flex;gap:20px;align-items:center;max-width:min(480px,calc(100vw - var(--rail) - 2*var(--pad)));z-index:9;font-weight:500;animation:come .3s var(--glide)}
 #toast .text{flex:none;min-width:44px;min-height:44px;justify-content:center;outline-color:var(--paper)}
 #ytbDlg #toast{inset:0 0 auto;max-width:none;border-radius:0;justify-content:center;animation:none} /* at the upper edge, where the bar of the browser is */
 
@@ -745,8 +791,8 @@ body:not(.tv.file) #onTv,.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.
 #tvMsg:empty{display:none}
 #tvDlg b{overflow-wrap:anywhere}
 #tvShow{display:grid;gap:16px;min-width:0;margin:0;padding:0;border:0}
-#tvShow legend{margin-bottom:12px;padding:0;font-weight:700}
+#tvShow legend{margin-bottom:12px;padding:0;font-weight:600}
 #tvPick:not([hidden]),#tvDlg ol{display:grid;gap:12px}
 #tvDlg ol{margin:0;padding-left:1.3em;gap:20px}
 #tvForm{display:flex;flex-wrap:wrap;gap:8px 12px}#tvForm label{flex:1 0 100%}
-#tvCode{width:7em;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+#tvCode{width:7em;font-weight:600;letter-spacing:.2em;text-transform:uppercase}

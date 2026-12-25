@@ -429,11 +429,11 @@ function bigScreen(on) {
   document.documentElement.requestFullscreen?.().catch(() => {}); // iPhones can't: there it fills the page
 }
 $('bigBtn').onclick = () => bigScreen(!big);
-// The picture of the song lights the room, see big.css. Without one (an audio file) it has a calm light of its own
+// The picture of the song lights the room, see big.css and style.css. Without one (an audio file) it has a calm light of its own
 let lit;
 async function lightRoom() {
   const { kind, key } = state.song || {};
-  if (!big || key === lit) return;
+  if (key === lit) return;
   lit = key;
   const picture = new Image();
   if (kind === 'yt') picture.src = `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
