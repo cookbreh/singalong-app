@@ -304,7 +304,7 @@ const moreRow = (song) =>
     el(
       'button',
       { type: 'button', onclick: () => open(plain(song)) },
-      ...card({ ...song, image: `https://i.ytimg.com/vi/${song.key}/mqdefault.jpg` }),
+      ...card(song),
     ),
     el('button', { type: 'button', className: 'plus', value: song.key, onclick: () => plus(song) }),
   );

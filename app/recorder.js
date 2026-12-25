@@ -9,8 +9,11 @@ const MIC_ERRORS = {
   NotFoundError: 'No microphone found. Plug one in and try again.',
   NotReadableError: 'Another program is using the microphone. Close it and try again.',
 };
+// v: how loud, 0 to 1. The mouth in the name sings along
+const mouth = document.querySelector('h1 svg');
 const showLevel = (v) => {
   for (const bar of document.querySelectorAll('.meter i')) bar.style.transform = `scaleX(${v})`;
+  mouth.style.setProperty('--open', v ? (0.42 + 0.85 * v).toFixed(2) : 1);
 };
 
 async function micStream() {

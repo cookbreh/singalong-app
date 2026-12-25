@@ -43,7 +43,7 @@ import {
   wakeSound,
 } from './edit.js?v=37';
 import { nameFiles } from './files.js?v=37';
-import { findOtherUpload, onPick } from './search.js?v=37';
+import { findOtherUpload, onPick, pictureOf } from './search.js?v=37';
 import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=37';
 import { sungSongs } from './sung.js?v=37';
 import { copyHere, onShare } from './share.js?v=37';
@@ -72,16 +72,27 @@ function show(view, singWith) {
   if (view === 'sing') drawStrip(); // what it offers depends on the recording
   if (view === 'edit') openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
 }
-for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && show(step);
+// Sing opens the last song again, and Edit the newest recording. A step that needs something first says so: it is never grey
+const goTo = {
+  song: () => show('song'),
+  sing() {
+    if (state.song) return show('sing');
+    const last = settings.get('last');
+    last ? openSong(last) : say('Choose a song first.');
+  },
+  edit() {
+    if (state.take) return show('edit');
+    takes.length && !state.song ? openTake(takes[0]) : say(state.song ? 'Record this song first.' : 'Record a song first.');
+  },
+};
+for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && goTo[step]();
 
 function updateButtons() {
-  const { song, recording, take } = state;
+  const { song, recording } = state;
   setText($('rec').lastElementChild, recording ? 'Stop' : 'Record');
   $('lyrBtn').disabled = !song;
   $('rec').disabled = !song || big;
   for (const id of ['play', 'toStart', 'seek']) $(id).disabled = !song || recording;
-  $('tab-sing').disabled = !song;
-  $('tab-edit').disabled = !song || !take;
 }
 
 /* ---------- Opening a song ---------- */
@@ -101,7 +112,9 @@ async function openSong(song, file, failed) {
   show('sing');
   updateButtons();
   say('Loading…');
-  $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it is written again
+  $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it comes in again
+  $('songPic').hidden = song.kind !== 'yt';
+  $('songPic').src = pictureOf(song);
   try {
     if (song.kind === 'file') {
       file ||= await loadFile(song.key);

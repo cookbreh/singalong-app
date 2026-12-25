@@ -67,8 +67,10 @@ function open(...rows) {
 const note = (text, ...buttons) => el('li', { className: 'note', role: 'presentation' }, el('span', { textContent: text }), ...buttons);
 const button = (textContent, onclick) => el('button', { type: 'button', className: 'text', textContent, onclick });
 
+// The picture that YouTube has for every video
+export const pictureOf = ({ key }) => `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
 export const card = (song) => [
-  el('img', { src: song.image, alt: '' }),
+  el('img', { src: song.image || pictureOf(song), alt: '' }),
   el('span', {}, el('b', { textContent: niceTitle(song.title) }), el('small', { textContent: song.author })),
 ];
 function suggest(songs) {
