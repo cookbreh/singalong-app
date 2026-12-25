@@ -6,39 +6,39 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="29">
+<meta name="singalong-version" content="30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=29">
-<link rel="modulepreload" href="base.js?v=29">
-<link rel="modulepreload" href="storage.js?v=29">
-<link rel="modulepreload" href="player.js?v=29">
-<link rel="modulepreload" href="recorder.js?v=29">
-<link rel="modulepreload" href="sound.js?v=29">
-<link rel="modulepreload" href="lyrics.js?v=29">
-<link rel="modulepreload" href="listener.js?v=29">
-<link rel="modulepreload" href="hear.js?v=29">
-<link rel="modulepreload" href="match.js?v=29">
-<link rel="modulepreload" href="model.js?v=29">
-<link rel="modulepreload" href="titles.js?v=29">
-<link rel="modulepreload" href="edit.js?v=29">
-<link rel="modulepreload" href="search.js?v=29">
-<link rel="modulepreload" href="upnext.js?v=29">
-<link rel="modulepreload" href="playlist.js?v=29">
-<link rel="modulepreload" href="more.js?v=29">
-<link rel="modulepreload" href="next.js?v=29">
-<link rel="modulepreload" href="sung.js?v=29">
-<link rel="modulepreload" href="share.js?v=29">
-<link rel="modulepreload" href="duet.js?v=29">
-<link rel="modulepreload" href="video.js?v=29">
-<link rel="modulepreload" href="join.js?v=29">
-<link rel="modulepreload" href="camera.js?v=29">
-<link rel="modulepreload" href="link.js?v=29">
-<link rel="modulepreload" href="introduce.js?v=29">
-<link rel="modulepreload" href="schnorr.js?v=29">
-<link rel="modulepreload" href="qr.js?v=29">
+<link rel="modulepreload" href="main.js?v=30">
+<link rel="modulepreload" href="base.js?v=30">
+<link rel="modulepreload" href="storage.js?v=30">
+<link rel="modulepreload" href="player.js?v=30">
+<link rel="modulepreload" href="recorder.js?v=30">
+<link rel="modulepreload" href="sound.js?v=30">
+<link rel="modulepreload" href="lyrics.js?v=30">
+<link rel="modulepreload" href="listener.js?v=30">
+<link rel="modulepreload" href="hear.js?v=30">
+<link rel="modulepreload" href="match.js?v=30">
+<link rel="modulepreload" href="model.js?v=30">
+<link rel="modulepreload" href="titles.js?v=30">
+<link rel="modulepreload" href="edit.js?v=30">
+<link rel="modulepreload" href="search.js?v=30">
+<link rel="modulepreload" href="upnext.js?v=30">
+<link rel="modulepreload" href="playlist.js?v=30">
+<link rel="modulepreload" href="more.js?v=30">
+<link rel="modulepreload" href="next.js?v=30">
+<link rel="modulepreload" href="sung.js?v=30">
+<link rel="modulepreload" href="share.js?v=30">
+<link rel="modulepreload" href="duet.js?v=30">
+<link rel="modulepreload" href="video.js?v=30">
+<link rel="modulepreload" href="join.js?v=30">
+<link rel="modulepreload" href="camera.js?v=30">
+<link rel="modulepreload" href="link.js?v=30">
+<link rel="modulepreload" href="introduce.js?v=30">
+<link rel="modulepreload" href="schnorr.js?v=30">
+<link rel="modulepreload" href="qr.js?v=30">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -294,6 +294,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=29" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=30" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

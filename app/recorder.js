@@ -1,8 +1,8 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=29';
-import { clock } from './player.js?v=29';
-import { audioContext } from './sound.js?v=29';
-import { claim, savePart } from './storage.js?v=29';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=30';
+import { clock } from './player.js?v=30';
+import { audioContext } from './sound.js?v=30';
+import { claim, savePart } from './storage.js?v=30';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
@@ -41,7 +41,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=29').catch(() => {
+    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=30').catch(() => {
       workletReady = null; // so that the next press asks for it again
       throw Error('a part of the app is missing. Check your internet connection and try again.');
     });
