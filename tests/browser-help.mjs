@@ -100,12 +100,13 @@ async function standIns(context, { slow = 100, noApi = false } = {}) {
 }
 
 /* ---------- Checks ---------- */
-let failed = 0;
+const failed = [];
 let checks = 0;
 export function check(name, ok, details = '') {
   checks++;
-  if (!ok) failed++;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${details && !ok ? ': ' + details : ''}`);
+  const line = `${ok ? 'ok  ' : 'FAIL'} ${name}${details && !ok ? ': ' + details : ''}`;
+  if (!ok) failed.push(line);
+  console.log(line);
 }
 // True when `test` (run in the page) becomes true in time
 export const comes = (page, test, arg, timeout = 20000) =>
@@ -193,6 +194,7 @@ export async function finish() {
   check('nothing asked from the internet', !outside.length, outside.join(' '));
   await browser.close();
   server.close();
-  console.log(failed ? `${failed} of ${checks} failed` : `All ${checks} passed`);
-  process.exit(failed ? 1 : 0);
+  // The failures once more: GitHub's log keeps only the end of a long test
+  console.log(failed.length ? `${failed.join('\n')}\n${failed.length} of ${checks} failed` : `All ${checks} passed`);
+  process.exit(failed.length ? 1 : 0);
 }
