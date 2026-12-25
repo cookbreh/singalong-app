@@ -3,7 +3,10 @@
 // Run it from the repository's folder: node tests/edit-browser.mjs   With SHOTS=folder it also saves pictures.
 // Its name keeps it out of "node --test", which has to work without a browser.
 import { readFile } from 'node:fs/promises';
-import { SHOTS, check, comes, finish, setList, sleep, song, start, status, toast } from './browser-help.mjs';
+
+// On GitHub all tests start at once, and at their start some measure times that a busy machine spoils. This one leaves them alone
+if (process.env.CI) await new Promise((ok) => setTimeout(ok, 90_000));
+const { SHOTS, check, comes, finish, setList, sleep, song, start, status, toast } = await import('./browser-help.mjs');
 
 // One line every 2 seconds, from the first second on
 const WORDS = Array.from(
