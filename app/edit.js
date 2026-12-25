@@ -152,6 +152,7 @@ const listen = () => (state.source.playing() ? state.source.pause() : start());
 async function start() {
   asked = withSong && player().rests();
   await wakeSound();
+  if (state.view !== 'edit') return; // left meanwhile
   const time = state.source.time();
   const before = state.source;
   chooseSource(); // "With the song" may have changed while nothing played
