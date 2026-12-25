@@ -100,6 +100,7 @@ const phone = await device('phone', { viewport: { width: 390, height: 844 }, isM
 try {
   /* ---------- Joining ---------- */
   await pc.goto(APP);
+  await pc.click('#moreBtn');
   await pc.click('#duetBtn');
   check('the computer shows a code', await comes(pc, () => document.querySelector('#duetCode svg')));
   const secret = await pc.evaluate(() => sessionStorage.getItem('duet'));

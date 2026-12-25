@@ -1,8 +1,8 @@
 // Points for Party mode: how well was a song sung? Knows nothing about the page, so it can be tested alone (tests/points.test.js).
 // Flow needs no download: it compares how loud the microphone is with the times of the lines. It can't tell singing from humming.
 // Words need the speech model. It can't tell who sings, so they only count in lines where flow heard the singer.
-import { clamp, median } from './base.js?v=40';
-import { cutLine, fitOf } from './match.js?v=40';
+import { clamp, median } from './base.js?v=41';
+import { cutLine, fitOf } from './match.js?v=41';
 
 const SLOT = 0.05; // the loudness is kept for every 50 ms of the song, in dB: 0 is as loud as it can be
 const FAINT = -50; // what is never louder than this is no voice

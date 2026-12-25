@@ -100,7 +100,7 @@ async function letters(page) {
 const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); // a folder, if pictures are wanted
 const quiet = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function type(page, code) {
-  if (!(await page.isVisible('#tvDlg'))) await page.click('#tvBtn');
+  if (!(await page.isVisible('#tvDlg'))) await page.click('#moreBtn').then(() => page.click('#tvBtn'));
   await page.fill('#tvCode', code.toLowerCase());
   await page.click('#tvForm button');
 }
@@ -158,6 +158,7 @@ try {
 
   /* ---------- Three devices: a phone in a duet with the computer ---------- */
   const third = await device('phone in a duet', PHONE);
+  await pc.click('#moreBtn');
   await pc.click('#duetBtn');
   await comes(pc, () => document.querySelector('#duetCode svg'));
   await third.goto(`${APP}#duet=${await pc.evaluate(() => sessionStorage.getItem('duet'))}`);
@@ -176,6 +177,7 @@ try {
   await comes(pc, () => !document.body.classList.contains('duet'));
 
   /* ---------- Only the lyrics ---------- */
+  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   await pc.check('#tvWords');
   await pc.click('#tvGo');
@@ -192,6 +194,7 @@ try {
   await shot(tv, 'tv-only-lyrics');
   await pc.click('#rec');
   check('the recording opens on Edit', await comes(pc, () => document.body.dataset.view === 'edit'));
+  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   await pc.uncheck('#tvWords');
   await pc.click('#tvGo');
@@ -225,6 +228,7 @@ try {
   check('and the TV keeps the lyrics', await comes(tv, () => document.body.classList.contains('words')));
 
   /* ---------- The end ---------- */
+  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   await pc.uncheck('#tvWords');
   await quiet(400);
@@ -245,6 +249,7 @@ try {
   await pc.goto(APP);
   await quiet(1000);
   check('the next time nothing happens by itself', !(await pc.evaluate(() => document.body.classList.contains('tv'))));
+  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   check('but one press on TV is enough', await connected(pc), await pc.textContent('#tvMsg'));
   const seen = notes.map((note) => JSON.parse(note)[1]);
@@ -302,6 +307,7 @@ try {
   const screen = await chooser.context().newPage();
   await chooser.goto(APP + '#song=longSongOne');
   await says(chooser, 'press Record');
+  await chooser.click('#moreBtn');
   await chooser.click('#tvBtn');
   await chooser.click('#tvChoose');
   await screen.goto(APP + 'tv.html');

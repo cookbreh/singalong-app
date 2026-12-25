@@ -105,6 +105,7 @@ try {
   ]);
   check('the computer lists its two recordings', (await listed(pc)).length === 2);
 
+  await pc.click('#moreBtn');
   await pc.click('#setBtn');
   await pc.click('#shareBtn');
   check('the code is shown in its own window', await pc.locator('#shareDlg').evaluate((d) => d.open));
