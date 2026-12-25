@@ -38,6 +38,7 @@
 <link rel="modulepreload" href="video.js?v=39">
 <link rel="modulepreload" href="join.js?v=39">
 <link rel="modulepreload" href="camera.js?v=39">
+<link rel="modulepreload" href="tv.js?v=39">
 <link rel="modulepreload" href="link.js?v=39">
 <link rel="modulepreload" href="introduce.js?v=39">
 <link rel="modulepreload" href="schnorr.js?v=39">
@@ -56,7 +57,7 @@
   <div id="open"><div id="songPic"></div><p id="songTitle"></p></div>
   <nav id="foot" aria-label="More" popover>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>Duet</button>
-    <button id="tvBtn" type="button" hidden><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>TV</button>
+    <button id="tvBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>TV</button>
     <button id="ytbBtn" class="i" type="button">One-click YouTube</button>
     <button id="setBtn" class="i" type="button">Settings</button>
   </nav>
@@ -183,6 +184,29 @@
   </div>
 </dialog>
 
+<dialog id="tvDlg" class="side" closedby="any" aria-labelledby="tvH">
+  <form method="dialog"><h2 id="tvH">Sing on the TV</h2><button class="text">Close</button></form>
+  <p id="tvMsg" role="status"></p>
+  <div class="part off">
+    <p>The TV shows the video and large lyrics. You choose the songs here.</p>
+    <div id="tvPick"><button id="tvChoose" class="solid" type="button">Choose a TV</button><small>For Chromecast, Google TV, and newer TVs of Samsung and LG. Yours isn't in the list? This works on every TV with a browser:</small></div>
+    <ol>
+      <li>Open the browser of the TV and go to <b>cookbreh.github.io/<wbr>singalong-app/tv</b></li>
+      <li><form id="tvForm"><label for="tvCode">Type the 4 letters that the TV shows. With a phone you can scan it instead</label><input id="tvCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Connect</button></form></li>
+      <li>Press OK on the TV's remote.</li>
+    </ol>
+    <small>Nothing to type next time: open the page on the TV, then press TV here. If a browser asks about your local network, press Allow.</small>
+  </div>
+  <div class="part on">
+    <h3>The TV is connected</h3>
+    <p>Press OK on its remote once. Then choose a song here, and keep this page open.</p>
+    <label class="check"><input id="tvWords" type="checkbox"> <span>Only the lyrics on the TV<small>The song plays here. To record with headphones, or if the video stops on the TV.</small></span></label>
+    <p>With the song on the TV nothing is recorded: YouTube's sound must not be in a recording.</p>
+    <button id="tvGo" class="solid" type="button">Continue</button>
+    <button id="tvEnd" class="text" type="button">Disconnect the TV</button>
+  </div>
+</dialog>
+
 <dialog id="camDlg" class="side" closedby="any" aria-labelledby="camH">
   <form method="dialog"><h2 id="camH">Film with your phone</h2><button class="text">Close</button></form>
   <div class="part off">
@@ -295,6 +319,7 @@
   <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. When YouTube is asked for similar songs, it also gets the names of some of them.</p>
   <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
   <p><b>In a duet</b>, or when a phone is the camera, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, your video, the song or the lyrics.</p>
+  <p><b>A TV</b> finds this device the same way. YouTube and the shown lyrics are then on the TV too. Some TVs allow no direct connection: then the song's title, its lyrics and the buttons that you press go through the relays, encrypted, so that only the TV can read them.</p>
   <p>The phone can also add songs to the computer's list and press its buttons. What you type there goes straight to the computer, and the computer asks YouTube. Your Google key stays on the computer. The phone only loads the small pictures of the songs that were found.</p>
   <p>Your voice and your video are never sent to anyone. Only a phone that scanned the code sends its recording, or its video, to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with, or scan it yourself. And when you copy your recordings to your other device, they go there the same way: directly, encrypted, with the same helpers as in a duet.</p>
 </dialog>

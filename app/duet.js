@@ -21,7 +21,8 @@ let link = null;
 /* ---------- On the PC ---------- */
 export const hasPhone = () => document.body.classList.contains('duet');
 export const readyText = () =>
-  hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : 'Put on headphones, then press Record.';
+  state.source?.ready?.() || // a TV, see tv.js
+  (hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : 'Put on headphones, then press Record.');
 // What the camera has to say (video.js), or with no text the usual line again. The phone has its own status line, without the button
 export function cameraSays(text, warn, button) {
   if (!document.body.classList.contains('phone')) return text ? say(text, warn, button) : state.song && say(readyText());

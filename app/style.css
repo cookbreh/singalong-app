@@ -109,7 +109,7 @@ nav button[aria-current]{background:var(--ink)!important;color:var(--paper)!impo
 #foot button.i::before{width:21px;height:21px}
 #foot button:not(#duetBtn,#tvBtn),#duetBtn:has(+[hidden]){grid-column:1/-1}
 #foot svg{width:21px;fill:currentColor;fill-rule:evenodd;shape-rendering:crispEdges}
-.duet #duetBtn{color:var(--ink);background:var(--soft)} /* a phone is there */
+.duet #duetBtn,.tv #tvBtn{color:var(--ink);background:var(--soft)} /* a phone or a TV is there */
 .recording nav button:not([aria-current]){opacity:0;visibility:hidden} /* while you sing, what you don't need steps back */
 @media(max-width:999px){:root{--rail:96px}#obi{padding-inline:6px}}
 @media(max-height:720px){#obi{padding-top:12px}nav button{min-height:52px}#foot button{min-height:48px}#songPic{display:none}}
@@ -450,6 +450,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
  .band>.solid{height:48px;min-width:128px;border-radius:13px}
 }
 @media(orientation:portrait) and (max-width:370px){.band>.solid{min-width:124px}.band #extras :is(#micBtn,#bigBtn,#camBox,#cam){font-size:12px}}
+@media(orientation:portrait) and (max-width:345px){.band>.solid{min-width:112px;padding-inline:10px}.band #extras :is(#micBtn,#bigBtn,#camBox,#cam){font-size:11px}}
 @media(max-width:719px){#nextForm input,#nextForm #nextBy{flex:1 1 100%}#nextForm button{flex:1}}
 ::view-transition-group(player){animation-duration:.42s;animation-timing-function:var(--glide)}
 ::view-transition-old(player),::view-transition-new(player){width:100%;height:100%;object-fit:cover;overflow:clip}
@@ -724,4 +725,11 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border-radius:8px;box-s
 @media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
 @media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-
+/* The song on a TV: its window */
+.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.tv #tvDlg .on{display:grid}
+#tvMsg:empty{display:none}
+#tvDlg b{overflow-wrap:anywhere}
+#tvPick:not([hidden]),#tvDlg ol{display:grid;gap:12px}
+#tvDlg ol{margin:0;padding-left:1.3em;gap:20px}
+#tvForm{display:flex;flex-wrap:wrap;gap:8px 12px}#tvForm label{flex:1 0 100%}
+#tvCode{width:7em;font-weight:700;letter-spacing:.2em;text-transform:uppercase}

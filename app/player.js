@@ -17,9 +17,11 @@ let songEnded = () => {};
 export const onSongEnd = (fn) => (songEnded = fn);
 let songFailed = () => {};
 export const onSongFail = (fn) => (songFailed = fn);
+export const songEnds = () => songEnded(); // on a TV, see tv.js
+export const songFails = (e) => songFailed(e);
 
 let api, making, yt, ytError;
-const mayWorkSoon = (text) => Object.assign(Error(text), { again: true }); // then main.js offers "Try again"
+export const mayWorkSoon = (text) => Object.assign(Error(text), { again: true }); // then main.js offers "Try again"
 export const noPlayer = () => mayWorkSoon("YouTube's player didn't start. Check your connection or ad blocker.");
 const giveUp = (no) => setTimeout(() => no(noPlayer()), 20000);
 export const loadApi = () =>

@@ -143,6 +143,7 @@ The app itself is in the folder "app". Each file has one job:
   match.js     matches words and sound    ort.js, ort.wasm  run the model (by Microsoft)
   duet.js      singing with a phone       qr.js       draws the QR code
   link.js      connects phone, computer   introduce.js  helps them find each other
+  tv.js        the song on a TV           tv.html, tv-page.js, tv.css  the page on the TV
   together.js  lays both voices exactly on top of each other
   video.js     films you while you sing   camera.js   lets a phone be the camera
   join.js      puts your voice into a film from your phone
