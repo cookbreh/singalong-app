@@ -1,5 +1,6 @@
 // Tries the layouts of the big screen in a real browser, with a stand-in for YouTube's player (youtube-stand-in.js).
-// It measures that the video stands in the middle, that nothing covers it, and that another layout doesn't start it again.
+// It measures that the video stands in the middle, that nothing lies over anything, that the two buttons never move,
+// and that another layout doesn't start the video again.
 // It needs no internet. Run it from the repository's folder: node tests/layout-browser.mjs
 // Its name keeps it out of "node --test", which has to work without a browser.
 import { createServer } from 'node:http';
@@ -29,7 +30,7 @@ const LYRICS = Array.from(
 );
 const NEXT = ['Another Singer - Everything For An Evening', 'Two', 'Three', 'Four'].map((title, i) => ({
   kind: 'yt',
-  key: 'longNext' + i,
+  key: 'longNext00' + i,
   title,
   author: 'x',
   added: Date.now(),
@@ -75,6 +76,39 @@ const look = (page) =>
     const [screen, all, lines] = ['screen', 'page', 'lines'].map(box);
     const line = document.querySelector('#lines .cur')?.getBoundingClientRect();
     const small = document.querySelector('.lister')?.getBoundingClientRect();
+    // What lies over something else, or outside of the window. Of a line only its words count, as far as they are seen
+    const over = () => {
+      const all = [
+        '#screen',
+        '#bigBtn',
+        '#layoutBtn',
+        '#controls [data-status]',
+        '#nextLine',
+        '#nextNow',
+        '.lister',
+        '#toast',
+        '#lyrBar > *',
+      ]
+        .flatMap((s) => [...document.querySelectorAll(s)].map((e) => [s, e]))
+        .filter(([, e]) => e.checkVisibility())
+        .map(([s, e]) => [s, e.getBoundingClientRect()]);
+      const words = [...document.querySelectorAll('#lines button')].map((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        return ['a line', { left, right, top: Math.max(top, lines.top), bottom: Math.min(bottom, lines.bottom) }];
+      });
+      const cross = (a, b) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      return [
+        ...all
+          .filter(([, r]) => r.width && (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight))
+          .map(([s]) => s + ' outside'),
+        ...all.flatMap(([s, a], i) =>
+          [...all.slice(i + 1), ...(s === '#toast' ? [] : words)].filter(([, b]) => cross(a, b)).map(([t]) => `${s} and ${t}`),
+        ),
+      ];
+    };
     const covers = new Set();
     for (let i = 0; i <= 20; i++)
       for (let k = 0; k <= 20; k++) {
@@ -89,38 +123,43 @@ const look = (page) =>
       inside: screen.x >= 0 && screen.y >= 0 && screen.right <= innerWidth && screen.bottom <= innerHeight,
       small:
         !!small && small.width >= 200 && small.height >= 200 && small.y >= 0 && small.right <= innerWidth && small.bottom <= innerHeight,
-      next: ((e) => e.scrollWidth <= e.clientWidth + 1)(document.getElementById('nextLine')), // no word is cut
-      apart: document.querySelector('#controls [data-status]').getBoundingClientRect().bottom <= box('next').top,
+      over: over(),
+      buttons: ['bigBtn', 'layoutBtn'].map((id) => Object.values(box(id).toJSON()).map(Math.round).join()).join(' | '),
+      next: ((e) => e.checkVisibility() && e.scrollWidth <= e.clientWidth + 1)(document.getElementById('nextLine')), // no word is cut
       line: !line || (line.top >= lines.top && line.bottom <= lines.bottom),
     };
   });
-// As app/playlist.js puts it there while it asks which songs a list has. Without `place` it goes away
+// As app/playlist.js puts it there while it asks which songs a list has: after a song, or when the phone of a duet adds one.
+// Without `place` it goes away
 const smallPlayer = (page, place) =>
   page.evaluate((place) => {
     document.querySelector('.lister')?.remove();
-    document.getElementById('more').open = place === '#more'; // as after a song
+    const more = document.getElementById('more');
+    more.ontoggle = null; // nothing is really looked for
+    more.open = place === '#more';
     if (!place) return;
     const box = Object.assign(document.createElement('div'), { className: 'lister' });
     document.querySelector(place).append(box);
     box.scrollIntoView({ block: 'center' });
   }, place);
-const warn = (page, text) =>
-  page.evaluate((text) => {
-    const status = document.querySelector('#controls [data-status]');
-    window.usual ??= status.textContent;
-    status.textContent = text || usual;
-    status.classList.toggle('warn', !!text);
-  }, text);
+// mark: a warning. button: with a button, like "Stop" while the next song is about to start
+const tell = (page, text, mark, button, className = 'text') =>
+  page.evaluate(
+    async ([text, mark, button, className]) => {
+      const { say } = await import('./base.js' + new URL(document.querySelector('script[type=module]').src).search);
+      say(text, mark, button && { textContent: button, className, onclick() {} });
+    },
+    [text, mark, button, className],
+  );
+const BLOCKED = "This video's owner only allows it on YouTube itself.";
 const seen = (p) => p.inside && !p.covers.length && Math.min(...p.size) >= 200;
 const middle = (distance) => Math.abs(distance) <= 2;
 
 try {
-  for (const [width, height] of [
-    [1920, 1080],
-    [1280, 720],
-  ]) {
+  const large = async ([width, height]) => {
     const page = await start(width, height);
     const before = await sing(page);
+    const usual = await page.textContent('#controls [data-status]');
     check(`${width}: the Sing page has no layout button`, !(await page.isVisible('#layoutBtn')));
     await page.evaluate(() => {
       standIn.seekTo(20);
@@ -133,38 +172,46 @@ try {
       window.first = standIn;
     });
     await page.click('#bigBtn');
+    const { buttons } = await look(page); // where they stand from now on
+    const { x, y, width: w, height: h } = await page.locator('#layoutBtn').boundingBox();
+    await page.mouse.move(x + w / 2, y + h / 2); // and there the mouse stays
     for (const name of ['lyrics', 'video', 'below']) {
       const at = `${width} ${name}`;
       check(`${at}: is the layout now`, (await layout(page)) === name, await layout(page));
-      await page.waitForTimeout(400);
-      let now = await look(page);
-      check(`${at}: the video is in the middle`, middle(name === 'below' ? now.x : now.y), now);
-      check(`${at}: it is fully seen and large enough`, seen(now), now);
-      check(`${at}: the line of now is seen`, now.line, now);
+      // Nothing covers anything, and the buttons are where they were
+      const still = async (what, inTheMiddle, next = false) => {
+        await page.waitForTimeout(400); // the lyrics glide to their new place
+        const now = await look(page);
+        const ok = seen(now) && now.line && !now.over.length && now.next === next && now.buttons === buttons;
+        check(`${at}: ${what}`, ok && (!inTheMiddle || middle(name === 'below' ? now.x : now.y)), { ...now, buttonsBefore: buttons });
+        return now;
+      };
+      await still('the video is in the middle, and all is seen', true);
       await page.evaluate(async () => {
         const { toast } = await import('./base.js' + new URL(document.querySelector('script[type=module]').src).search);
         toast('These lyrics are for a version 12 s longer. Use − and + below them if they don’t match.', { label: 'Undo', act() {} });
       });
-      now = await look(page);
-      check(`${at}: a message doesn't cover it`, seen(now), now);
+      const now = await look(page);
+      check(`${at}: a message doesn't cover the video`, seen(now) && now.buttons === buttons, now);
       await page.evaluate(() => (document.getElementById('toast').hidden = true));
-      await page.click('#next summary');
-      await smallPlayer(page, '#nextForm');
-      now = await look(page);
-      check(`${at}: the list of songs and YouTube's small player leave it alone`, seen(now) && now.small, now);
-      await page.click('#next summary');
       await smallPlayer(page, '#more');
-      now = await look(page);
-      check(`${at}: so does the small player after a song`, seen(now) && now.small && middle(name === 'below' ? now.x : now.y), now);
+      check(`${at}: the small player after a song has its own place`, (await still('and all the rest stays', true)).small);
+      await smallPlayer(page, '#controls');
+      check(`${at}: so has the one for a song from a phone`, (await still('and all the rest stays then')).small);
       await smallPlayer(page);
-      await warn(page, "This video's owner only allows it on YouTube itself. The next song starts in a few seconds.");
-      await page.waitForTimeout(700); // the lyrics glide to their new place
-      now = await look(page);
-      check(`${at}: a warning leaves the video, the line of now and the next song in sight`, seen(now) && now.line && now.apart, now);
-      await warn(page, '');
-      await page.click('#layoutBtn');
+      await tell(page, BLOCKED + ' Choose another upload of it.', true, 'Try again');
+      await still('a warning covers nothing');
+      await tell(page, 'Phone connected. Put on headphones.', false, 'Show the picture', 'text film'); // see camera.js
+      await still('a phone as camera changes nothing', true);
+      const wait = BLOCKED + ' The next song starts in a few seconds.';
+      await tell(page, wait, false, 'Stop');
+      await still('only while the next song is about to start, it is named', false, height > 710);
+      await tell(page, usual);
+      await page.mouse.down();
+      await page.mouse.up();
       check(`${at}: after a click on Layout, the keys are for the song`, await page.evaluate(() => document.activeElement.id === 'lines'));
     }
+    check(`${width}: three clicks on the same spot lead back to the first layout`, (await layout(page)) === 'lyrics', await layout(page));
     const played = await page.evaluate(() => ({
       moved,
       same: first === standIn,
@@ -185,7 +232,13 @@ try {
     const after = await sing(page);
     check(`${width}: leaving the big screen brings back the Sing page`, after === before, { before, after });
     await page.context().close();
-  }
+  };
+  const sizes = [
+    [1920, 1080],
+    [1366, 768],
+    [1280, 720],
+  ];
+  await Promise.all(sizes.map(large)); // at the same time, each in a window of its own
   {
     const page = await start(1920, 1080);
     await page.click('#bigBtn');
@@ -212,7 +265,11 @@ try {
       await page.evaluate((name) => (document.body.dataset.layout = name), name);
       const now = await look(page);
       const at = `${width} ${lyrics ? 'upright' : 'without lyrics'}, ${name}`;
-      check(`${at}: the video is in the middle and fully seen`, middle(now.x) && (lyrics || middle(now.y)) && seen(now) && now.next, now);
+      check(
+        `${at}: the video is in the middle and fully seen`,
+        middle(now.x) && (lyrics || middle(now.y)) && seen(now) && !now.over.length && !now.next,
+        now,
+      );
     }
     if (lyrics) {
       check(`${width} upright: there is one layout, and no button for it`, !(await page.isVisible('#layoutBtn')));
@@ -227,7 +284,7 @@ try {
     await page.click('#bigBtn');
     const { bottom } = await page.evaluate(() => document.getElementById('bigBtn').getBoundingClientRect().toJSON());
     const now = await look(page);
-    check('844 on its side: the video and the way back are seen', seen(now) && bottom <= 390, { ...now, bottom });
+    check('844 on its side: the video and the way back are seen', seen(now) && !now.over.length && bottom <= 390, { ...now, bottom });
     await page.context().close();
   }
   check('no errors in the pages', !errors.length, errors);

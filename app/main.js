@@ -289,13 +289,8 @@ document.addEventListener('fullscreenchange', () => {
   focusLyrics(); // the lines have another size now
 });
 // How the video and the lyrics share the big screen, see style.css. It is only restyled, so the video plays on
-const LAYOUTS = { lyrics: 'large lyrics', video: 'large video', below: 'lyrics below' };
-const layouts = Object.keys(LAYOUTS);
-function useLayout(name) {
-  const layout = layouts.includes(name) ? name : layouts[0];
-  document.body.dataset.layout = layout;
-  setText($('layoutBtn'), 'Layout: ' + LAYOUTS[layout]);
-}
+const layouts = ['lyrics', 'video', 'below'];
+const useLayout = (name) => (document.body.dataset.layout = layouts.includes(name) ? name : layouts[0]);
 useLayout(settings.get('layout'));
 new ResizeObserver(() => big && focusLyrics()).observe($('lines')); // another layout, or a message took some room: the line of now stays in sight
 $('layoutBtn').onclick = (e) => {
