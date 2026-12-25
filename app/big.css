@@ -9,7 +9,6 @@
 
 /* The light. The blur is painted once, into a layer that stands still: only the opacity of the layer changes.
    contrast() and brightness() keep the lightest dot darker than #5e5e5e, so white words can be read over every picture */
-body:not(.big) #room{display:none}
 #room{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;will-change:opacity}
 #room i{position:absolute;inset:-14%;background:radial-gradient(70% 60% at 50% 22%,#d99a5b,#6d5a78 48%,#232b45) center/cover;filter:blur(max(45px,3.4vw)) saturate(2.4) contrast(.7) brightness(.43)}
 #room::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .11 -.035'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(var(--fall))} /* a fine grain: without it a TV shows steps in the light */
@@ -57,7 +56,7 @@ body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
 .big #lines{--text:max(min(var(--wide)/(.49*var(--long)),var(--one)),min(var(--wide)/(.27*var(--long)),var(--two)),24px)}
 .big #lines.moving{padding-top:var(--stand);-webkit-mask:linear-gradient(transparent,#000 min(var(--stand),56px) calc(100% - 56px),transparent);mask:linear-gradient(transparent,#000 min(var(--stand),56px) calc(100% - 56px),transparent)}
 .big #lines.moving::after{height:100%}
-.big #lines.moving button{padding:.12em 0;border:0;border-radius:0;background:none;box-shadow:none;font-size:calc(var(--text)*.7);font-weight:700;line-height:1.1;letter-spacing:-.012em;word-spacing:-.09em;text-wrap:balance;color:var(--wait);transform-origin:0 0;transition:none}
+.big #lines.moving button{padding:.12em 0;border:0;border-radius:0;background:none;box-shadow:none;font-size:calc(var(--text)*.7);font-weight:700;line-height:1.1;letter-spacing:-.022em;text-wrap:balance;color:var(--wait);transform-origin:0 0;transition:none}
 .big:not(.quiet) #lines.moving button:hover{color:#fff}
 .big #lines.moving .on{padding-bottom:.2em;font-size:var(--text)}
 .big #lines.moving .cur:not(:has(span)){color:#fff}

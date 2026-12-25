@@ -352,7 +352,7 @@ try {
           ['#bigBtn', '#layoutBtn', '#lyrBar'].filter((s) => !document.querySelector(s).checkVisibility({ visibilityProperty: true }))
             .length,
       );
-    check('no room and no light on the Sing page', !(await page.isVisible('#room')));
+    check('on the Sing page the song lights the page only a little', await page.evaluate(() => parseFloat(getComputedStyle(document.body).getPropertyValue('--veil')) >= 84 || !matchMedia('(prefers-color-scheme:dark)').matches)); // prettier-ignore
     await page.click('#bigBtn');
     await page.waitForFunction(() => document.querySelector('#room i').style.backgroundImage.includes('/longSongAAA/'));
     check(

@@ -359,7 +359,9 @@ export function setup(...parts) {
   watchSwitch();
   // An upright picture from a phone gets its room on Edit (style.css)
   $('film').onloadedmetadata = ({ target: film }) => {
-    film.closest('main').style.setProperty('--filmed', film.videoWidth / film.videoHeight);
+    const main = film.closest('main');
+    main.style.setProperty('--filmed', film.videoWidth / film.videoHeight);
+    main.classList.toggle('upright', film.videoWidth < film.videoHeight);
   };
   setInterval(followSong, 40);
 }

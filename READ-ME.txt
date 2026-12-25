@@ -33,8 +33,8 @@ Sing
      the saved file into a chat there.
 
 Sing with someone in the same room, with a phone
-  1. Press "Duet", at the bottom left. Scan the code with the phone's camera, press
-     "Join" on the phone and allow the microphone. Both devices need the same
+  1. Press "Duet", at the bottom left. Scan the code with the phone's camera,
+     press "Join" on the phone and allow the microphone. Both devices need the same
      Wi-Fi. A guest Wi-Fi often doesn't work.
   2. Share one pair of headphones, one ear each. Don't use loudspeakers, or
      YouTube's sound gets recorded too. Choose a song and press "Record" on
@@ -156,4 +156,4 @@ The app itself is in the folder "app". Each file has one job:
   video.js     films you while you sing   camera.js   lets a phone be the camera
   join.js      puts your voice into a film from your phone
   schnorr.js   signs the first notes (by Paul Miller)
-  finlandica-*.woff2  the typeface
+  geist-*.woff2  the typeface

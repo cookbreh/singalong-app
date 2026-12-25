@@ -157,9 +157,13 @@ try {
     );
   const before = await rows();
   check('all lines have one size', new Set(before.map((row) => row.split(',')[2])).size === 1, before.slice(0, 3));
+  const paused = () => comes(pc, () => document.getElementById('play').textContent.trim() === 'Play'); // the computer knows it too
+  await paused();
   await pc.click('#play');
-  await comes(tv, () => document.querySelector('#lines .cur').textContent === 'Line 22');
   const moves = await tv.evaluate(async () => {
+    const until = performance.now() + 15000;
+    while (document.querySelector('#lines .cur').textContent !== 'Line 22' && performance.now() < until)
+      await new Promise(requestAnimationFrame);
     const [now, next, later] = ['Line 22', 'Line 23', 'Line 26'].map((t) =>
       [...document.querySelectorAll('#lines p')].find((p) => p.textContent === t),
     );
