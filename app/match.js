@@ -1,7 +1,7 @@
 // Matches known lyrics to what the speech model heard: when does each line begin?
 // The model gives, for every 80 ms, how likely each of its word pieces is. A path through the recording visits the lines
 // in order. Lines may be left out, and between them anything may be heard. The best path tells the times.
-import { median, plainLetters } from './base.js?v=22';
+import { median, plainLetters } from './base.js?v=23';
 
 const WORST = 10; // a piece that doesn't fit at all costs no more than this, so one wrong word doesn't spoil a line
 const LEFT_OUT = 2; // cost of leaving out a line, for each letter
