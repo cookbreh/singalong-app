@@ -145,7 +145,6 @@ async function pair({ pcBefore, phoneBefore } = {}) {
   const phone = await device('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, phoneBefore);
   await pc.goto(APP + '#song=longSongAAA');
   await comes(pc, () => document.body.dataset.view === 'sing' && !document.getElementById('rec').disabled);
-  await pc.click('#moreBtn');
   await pc.click('#duetBtn');
   await comes(pc, () => document.querySelector('#duetCode svg'));
   const secret = await pc.evaluate(() => sessionStorage.getItem('duet'));

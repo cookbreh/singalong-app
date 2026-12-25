@@ -10,6 +10,7 @@ import {
   status,
   SHOTS,
   song,
+  openNext,
   READY,
   WAITING,
   BLOCKED,
@@ -79,7 +80,7 @@ try {
   {
     const page = await start({ songs: [song('songTwoAAAA')] });
     await toTheWait(page);
-    await page.click('#next summary');
+    await openNext(page);
     await later(page, 12);
     check('a look at the list does not end the wait', (await status(page)) === WAITING + ' Stop' && (await nothingStarted(page)));
     await page.click('#controls [data-status] button');
@@ -112,8 +113,7 @@ try {
     [
       'typing a link for the list',
       (page) =>
-        page
-          .click('#next summary')
+        openNext(page)
           .then(() => page.fill('#nextLink', 'https://youtu.be/'))
           .then(() => sleep(400)),
     ],
@@ -143,7 +143,7 @@ try {
   {
     const page = await start({ songs: [song('songTwoAAAA')] });
     await toTheWait(page);
-    await page.click('#next summary');
+    await openNext(page);
     await page.click('#nextSongs button');
     check('the last song removed during the wait: the status is calm', await saysOnly(page, READY), await status(page));
     await later(page);
@@ -305,7 +305,7 @@ try {
   /* ---------- The list: add, remove, reload ---------- */
   {
     const page = await start();
-    await page.click('#next summary');
+    await openNext(page);
     await page.fill('#nextLink', 'https://youtu.be/songTwoAAAA');
     await page.fill('#nextBy', 'Ana');
     await page.click('#nextForm button');
@@ -366,7 +366,7 @@ try {
     await page.click('#rec'); // it records already
     await comes(page, () => document.body.dataset.view === 'edit');
     await page.click('#tab-sing');
-    if (!(await page.isVisible('#nextLink'))) await page.click('#next summary');
+    if (!(await page.isVisible('#nextLink'))) await openNext(page);
     await send('songTwoAAAA');
     await send('songThrAAAA');
     await comes(page, () => document.getElementById('nextMsg').textContent === 'Added: Third Song.');
@@ -495,7 +495,7 @@ try {
     const page = await start({ lists: LISTS });
     await play(page);
     await page.waitForSelector('.listStandIn');
-    await page.click('#next summary');
+    await openNext(page);
     await three(page, 'More from');
     await later(page);
     check(
@@ -645,7 +645,7 @@ try {
       await toTheEnd(page);
       check(`${name}: the wait shows`, await saysOnly(page, WAITING + ' Stop', 8000), await status(page));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/wait ${name}.png` });
-      await page.click('#next summary');
+      await openNext(page);
       await sleep(700); // it scrolls into view
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/list ${name}.png` });
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/list ${name} whole page.png`, fullPage: true });
@@ -708,7 +708,7 @@ try {
         return { part, all: Math.round(screen.height), fits: next.bottom <= deck.bottom + 1 };
       });
     const closed = await seen();
-    await page.click('#next summary');
+    await openNext(page);
     await sleep(900); // it scrolls into view
     const open = await seen();
     const numbers = `closed ${closed.part} of ${closed.all} px of the player's height are seen, open ${open.part}`;

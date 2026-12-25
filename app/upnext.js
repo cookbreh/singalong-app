@@ -295,7 +295,7 @@ async function lookFor(count, pressed) {
   showMore(songs, name);
   const news = first ? mine.length : songs.length;
   if (songs.length) tell(news === 1 ? '1 song found.' : `${news} songs found.`);
-  else tell('No more songs from YouTube right now. You can add one above.');
+  else tell('No more songs from YouTube right now.');
   $('moreLoad').hidden = !songs.length;
 }
 // Adds rows at the end, those of the singer first

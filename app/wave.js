@@ -6,7 +6,7 @@ export function loudness(pcm, count) {
   const size = pcm.length / count;
   const peaks = Array.from({ length: count }, (_, i) => {
     let peak = 0;
-    for (let k = Math.floor(i * size); k < (i + 1) * size; k += 3) peak = Math.max(peak, Math.abs(pcm[k]));
+    for (let k = Math.floor(i * size); k < (i + 1) * size; k += 3) peak = Math.max(peak, Math.abs(pcm[k]) || 0); // a rounded size can reach one step past the end
     return peak;
   });
   const top = Math.max(0.02, ...peaks);

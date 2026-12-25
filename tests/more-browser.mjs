@@ -1,7 +1,7 @@
 // Tries "More songs" on the Sing page in a real browser: what it shows, its plus buttons, and that the player stays in sight.
 // Run it from the repository's folder: node tests/more-browser.mjs
 // Its name keeps it out of "node --test", which has to work without a browser.
-import { check, comes, finish, later, LISTS, listed, moves, opened, play, READY, saysOnly, says } from './browser-help.mjs';
+import { check, comes, finish, later, LISTS, listed, moves, opened, openNext, play, READY, saysOnly, says } from './browser-help.mjs';
 import { setList, song, start, status, text, titleIs, toTheEnd, toTheWait, WAITING } from './browser-help.mjs';
 
 const LONG = 'longDugmeAA'; // 5 minutes, by Bijelo Dugme
@@ -106,7 +106,7 @@ const cases = {
     await setList(page, [song('mixSelmaAAA')]);
     check('another tab adds the song: the tick shows it', (await minus(page, selma).count()) === 1);
     check('and the keyboard stays where it was', (await focus(page)).startsWith('Remove ' + selma));
-    await page.click('#next summary');
+    await openNext(page);
     await page.click('#nextSongs button');
     check('Remove on the list brings the plus back', (await plus(page, selma).count()) === 1);
     await setList(
@@ -540,7 +540,7 @@ Object.assign(cases, {
         (all) => void all.askFor('https://www.youtube.com/playlist?list=PLmine', '', () => false, document.getElementById('controls')),
       );
 
-    await page.click('#next summary');
+    await openNext(page);
     await press(page);
     await page.waitForSelector('.listStandIn');
     await send('PLmine');
@@ -649,7 +649,7 @@ Object.assign(cases, {
 
 const waiting = Object.entries(cases);
 async function work() {
-  for (let next; (next = waiting.shift());) {
+  for (let next; (next = waiting.shift()); ) {
     const [name, run] = next;
     try {
       await (await run()).context().close();

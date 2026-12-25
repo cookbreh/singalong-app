@@ -119,7 +119,12 @@ export const status = (page) => page.locator('#controls [data-status]').textCont
 /* ---------- Helpers ---------- */
 export const SHOTS = process.env.SHOTS; // a folder for pictures, if they are wanted
 export const song = (key, by = '', title) => ({ kind: 'yt', key, title: title || TITLES[key] || 'Song ' + key, author: 'A Singer', by });
-export const READY = 'Put on headphones, then press Record.';
+export const READY = ''; // nothing to say: "Record" says what to do
+// The field for the next song is only there in Party mode, or if a song is on the list
+export async function openNext(page) {
+  await page.evaluate(() => document.body.classList.add('party'));
+  await page.click('#next summary');
+}
 export const WAITING = 'The next song starts in a few seconds.';
 export const BLOCKED = "This video's owner only allows it on YouTube itself.";
 export const text = (page, id) => page.locator('#' + id).textContent();

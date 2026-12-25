@@ -101,6 +101,7 @@ const goTo = {
   },
 };
 for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && goTo[step]();
+$('home').onclick = () => state.recording || $('tab-song').click();
 
 function updateButtons() {
   const { song, recording } = state;
@@ -128,7 +129,6 @@ async function openSong(song, file, failed, here) {
   updateButtons();
   say('Loading…');
   $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it comes in again
-  $('songPic').replaceChildren(picture(song));
   try {
     if (song.kind === 'file') {
       file ||= await loadFile(song.key);
@@ -628,7 +628,7 @@ function singAgain(singWith) {
   show('sing', singWith);
   state.source.seek(from);
   state.source.pause(); // a jump starts a YouTube video that has not played yet
-  say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
+  if (singWith) say('Put on headphones. You hear the other voice while you sing.');
   showLine(!!singWith);
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));

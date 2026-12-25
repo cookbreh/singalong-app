@@ -47,14 +47,14 @@
 <body data-view="song">
 <div id="room" aria-hidden="true"><i></i></div>
 <header id="obi">
-  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Singalong</h1>
+  <h1><button id="home" type="button" title="Choose a song"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Singalong</button></h1>
   <nav aria-label="Steps">
     <button id="tab-song" class="i" type="button">Song</button>
     <button id="tab-sing" class="i" type="button">Sing</button>
     <button id="tab-edit" class="i" type="button">Edit</button>
     <button id="moreBtn" class="i" type="button" popovertarget="foot">More</button>
   </nav>
-  <div id="open"><div id="songPic"></div><p id="songTitle"></p></div>
+  <p id="songTitle"></p>
   <nav id="foot" aria-label="More" popover>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg><span>Duet<small>Sing with a phone in this room</small></span></button>
     <button id="tvBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg><span>TV<small>Watch the song on a TV</small></span></button>
@@ -92,7 +92,7 @@
         <div id="player"><button id="play" type="button" class="i">Play</button><button id="toStart" type="button" class="text i">Back to start</button><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song"><p id="time"><span id="now">0:00</span><span id="len"></span></p></div>
         <video id="camView" class="sing" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
         <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
-        <div class="acts sing band"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
+        <div class="acts sing band"><button id="rec" type="button" class="solid" title="Put on headphones first, or YouTube's sound gets recorded too"><i></i><span>Record</span></button><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
         <div id="next">
