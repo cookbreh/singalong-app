@@ -1,20 +1,20 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=25';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=25';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=25';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=25';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=25';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=25';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=25';
-import { findOtherUpload, onPick } from './search.js?v=25';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=25';
-import { sungSongs } from './sung.js?v=25';
-import { copyHere, onShare } from './share.js?v=25';
-import { linkedSongs } from './playlist.js?v=25';
-import { isBy, linkedVideo } from './titles.js?v=25';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=25';
-import { fetching, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=25';
-import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=25';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=28';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=28';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=28';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=28';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=28';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=28';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=28';
+import { findOtherUpload, onPick } from './search.js?v=28';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=28';
+import { sungSongs } from './sung.js?v=28';
+import { copyHere, onShare } from './share.js?v=28';
+import { linkedSongs } from './playlist.js?v=28';
+import { isBy, linkedVideo } from './titles.js?v=28';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=28';
+import { fetching, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=28';
+import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=28';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -303,13 +303,8 @@ document.addEventListener('fullscreenchange', () => {
   focusLyrics(); // the lines have another size now
 });
 // How the video and the lyrics share the big screen, see style.css. It is only restyled, so the video plays on
-const LAYOUTS = { lyrics: 'large lyrics', video: 'large video', below: 'lyrics below' };
-const layouts = Object.keys(LAYOUTS);
-function useLayout(name) {
-  const layout = layouts.includes(name) ? name : layouts[0];
-  document.body.dataset.layout = layout;
-  setText($('layoutBtn'), 'Layout: ' + LAYOUTS[layout]);
-}
+const layouts = ['lyrics', 'video', 'below'];
+const useLayout = (name) => (document.body.dataset.layout = layouts.includes(name) ? name : layouts[0]);
 useLayout(settings.get('layout'));
 new ResizeObserver(() => big && focusLyrics()).observe($('lines')); // another layout, or a message took some room: the line of now stays in sight
 $('layoutBtn').onclick = (e) => {

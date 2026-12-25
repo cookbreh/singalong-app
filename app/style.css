@@ -199,7 +199,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #v-edit{--gap:clamp(24px,3.6vh,36px);display:grid;gap:var(--gap);align-content:start}
 /* The video of the singers. Its room is 16:9 from the start, so nothing moves when the picture comes */
 #v-edit{--ratio:1.7778} /* width by height of the video: a phone's may be upright, then video.js says so here and calls it "tall" */
-#film{width:min(100%,80dvh);aspect-ratio:var(--ratio);background:var(--sumi)}
+#film{width:min(100%,80dvh);aspect-ratio:var(--ratio);background:var(--sumi);cursor:pointer}
 #film.tall{width:min(100%,70dvh*var(--ratio))}
 #wave{position:relative;height:var(--wave,104px)}
 #wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block} /* it takes the size of its box, never the other way round */
@@ -529,76 +529,82 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] nav,[data-view=camera]
 .big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
 .big [data-status]:has(.film){display:none} /* nobody is filmed there */
 .big #page{min-height:0;max-width:none;padding:4vh max(3vw,20px)}
-.big main{grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
+.big main{position:relative;grid-template:minmax(0,1fr)/max(280px,27vw) minmax(0,1fr);gap:4vh 3vw}
 .big #deck{grid-template:minmax(0,1fr) auto minmax(auto,1fr)/minmax(0,1fr);gap:16px;padding-bottom:0;overflow:visible} /* the video stands in the middle. It moves up only if what is below it needs the room */
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none;grid-row:2;justify-self:center}
-.big #controls{grid-row:3;align-content:end}
-.big #extras{gap:0 32px}
+.big #controls{grid-row:3;align-content:end;padding-bottom:60px} /* the buttons stand there */
+.big #extras{position:absolute;left:0;bottom:0;width:max-content;gap:0 16px} /* one place for all layouts: the lower left corner */
 .big :is(#extras,#nextNow,#lyrBar,#toast){font-size:max(1vw,16px)}
-body:not(.big) #layoutBtn{display:none}
-/* What comes next is read from the sofa */
+body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
+/* What comes next is named only while it is about to start. It is read from the sofa */
+.big #next:not([data-status]:not(.warn):has(button:not(.film))~:has(#nextNow:not([hidden]))),.big #next details>:not(summary),.big #next summary::after{display:none}
 .big :is(#nextLine,[data-status]){font-size:max(2vw,20px);line-height:1.3}
 .big #nextLine{white-space:normal;text-wrap:balance;font-weight:700}
-.big #next summary{margin:0}.big #nextNow{position:static}
+.big #next summary{margin:0;pointer-events:none}.big #nextNow{position:static}
 .big #v-sing{height:auto;min-height:0}
 .big #lines button{font-size:var(--text,max(3.7vw,4vh));text-wrap:balance}
 .big .moving~#lyrBar #lyrBtn,.big #lines:not(.moving)~#lyrBar div{display:none} /* only what the lyrics need now */
 .big #lyrBar{justify-content:end}
 .big #toast{bottom:calc(4vh + 60px)}
-.big #nextSongs{max-height:max(88px,14vh)}
-/* YouTube's small player, while it tells which songs there are: over the lyrics for a moment, so that nothing else moves */
-.big :is(#more,#nextForm .lister){position:fixed;z-index:1;right:max(3vw,20px);bottom:4vh;margin:0;width:356px;max-width:30vw;min-width:200px;background:var(--paper)}
+/* YouTube's small player, while it tells which songs there are. The lyrics make room for it */
+.big :is(#more,#controls>.lister){position:absolute;top:0;right:0;margin:0;width:356px;max-width:30vw;min-width:200px}
+.big #more{min-height:0}.big #more>.lister{margin:0;width:100%}
+.big:has(.lister) #v-sing{padding-top:216px}
 .big #cue{gap:1vw}.big #cue i{width:2vw;height:2vw}
 /* A screen that stands upright has only one layout: the lyrics below the video. A phone on its side has the first one */
 @media(max-aspect-ratio:1){
  .big main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
  .big #deck{grid-template:auto/minmax(0,1fr)}
  .big #screen{grid-row:auto}
- .big #controls{grid-row:auto;order:1}
+ .big #controls{grid-row:auto;padding:0}
+ .big:not(.no-lyrics) #extras{position:static}
+ .big :is(#more,#controls>.lister){top:auto;bottom:0}
+ .big:has(.lister) #v-sing{padding:0 0 216px}
  .big.no-lyrics main{grid-template-rows:auto auto;align-content:center}
  .no-lyrics #lines{height:auto}
 }
-@media(max-height:640px){.big #deck:has(#next [open]){grid-template-rows:0 auto minmax(0,1fr)}.big #controls:has(#next [open]){overflow-y:auto;align-content:start}} /* the list scrolls, the video stays */
-@media(max-height:500px){.big #next{display:none}.big #deck{gap:4px}.big #controls{gap:0}.big #controls [data-status]{font-size:15px}}
+@media(max-height:710px){.big #next{display:none}} /* no room */
+@media(max-height:500px){.big #deck{gap:4px}.big #controls{gap:0;padding-bottom:44px}.big #controls [data-status]{font-size:15px}}
 @media(max-aspect-ratio:1),(max-height:500px){.big #layoutBtn{display:none}}
 /* The others have three, and "Layout" changes them. Without lyrics it is always the third one, with the video in the middle of the screen */
 @media(min-aspect-ratio:1){
  .big #toast{left:auto;right:max(3vw,20px);max-width:27vw} /* never over the video */
- .big :is(#more,#nextForm .lister){top:4vh;bottom:auto}
+}
+@media(min-aspect-ratio:1) and (min-width:1200px) and (min-height:501px){ /* room between the buttons and "Lyrics start at": over nothing */
+ .big #toast{left:max(22vw,350px);right:max(21vw,330px);bottom:calc(4vh - 8px);margin-inline:auto;width:fit-content;max-width:none}
+}
+@media(min-aspect-ratio:1) and (min-height:680px){ /* room for the small player above the video */
+ .big[data-layout=lyrics] :is(#more,#controls>.lister){left:0;max-width:27vw}
+ .big[data-layout=lyrics] #v-sing{padding:0}
 }
 @media(min-aspect-ratio:1) and (min-height:501px){
  .big[data-layout=video]:not(.no-lyrics){
   --text:max(2.4vw,3vh);
   & main{grid-template-columns:minmax(0,1fr) 30vw}
-  & #screen{width:min(100%,105vh,max(163vh - 519px,356px))} /* what is below it needs about 130px */
-  & #next{display:flex;align-items:start;gap:32px}
-  & #nextNow{flex:none}
-  & [open]{flex:1}
-  & #deck:has(#next [open]) #screen{width:max(50%,356px)} /* room for the open list */
+  & #screen{width:min(100%,163vh - 270px)} /* the same room above it and below it, where the buttons are */
  }
  .big:is([data-layout=below],.no-lyrics){
-  --text:max(min(3vw,5.4vh),4vh);--fade:32px;--video:min(50vw,88vh,90vw - 520px); /* 200px stay free on each side */
+  --text:max(min(3vw,5.4vh),4vh);--fade:32px;--video:max(min(50vw,88vh,90vw - 520px),356px); /* 200px stay free on each side */
   --side:calc((94vw - 112px - var(--video))/2 - 2vw);
   & main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
-  & #deck{grid-template:auto/minmax(0,1fr) max(var(--video),356px) minmax(0,1fr);gap:2vw}
-  & #screen{grid-area:1/2;width:100%}
-  & #controls{grid-area:1/1}
-  & #controls:not(:has(#next [open])){z-index:1;height:0;min-height:100%;grid-auto-rows:max-content;align-content:safe end} /* a long message goes on beside the lyrics, and does not push them down */
-  & :is(#more,#nextForm .lister){width:var(--side)}
-  & #toast{top:calc(4vh + 250px);bottom:auto;max-width:var(--side)}
-  & #lines{margin:0;padding-inline:calc(var(--side) + 1vw);text-align:center}
+  & #deck{grid-template:auto/minmax(0,1fr) var(--video) minmax(0,1fr)}
+  & #screen{grid-area:1/2}
+  & #controls{position:absolute;z-index:1;left:0;bottom:0;width:var(--side)} /* a message grows upwards from the buttons, beside the video */
+  & :is(#more,#controls>.lister){position:static;width:100%;max-width:none}
+  & #v-sing{padding:0}
+  & #toast{left:auto;right:max(3vw,20px);top:4vh;bottom:auto;max-width:var(--side)}
+  & #lines{margin:0;padding-inline:max(var(--side) + 1vw,236px);text-align:center}
   & #lines button{width:fit-content;margin-inline:auto;text-align:center}
   & #cue{left:0;justify-content:center}
   & #lyrBar{position:absolute;right:0;bottom:0}
+  & #lyrBar label{width:8.7em;white-space:normal}
  }
  .big.no-lyrics{
-  --text:max(2vw,20px);--video:min(56vw,100vh,90vw - 520px);
+  --text:max(2vw,20px);--video:max(min(56vw,100vh,90vw - 520px),356px);
   & main{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
   & #deck{grid-row:2}
   & #v-sing{grid-row:3}
-  & #layoutBtn{display:none}
  }
- .big #deck:has(#next [open]){--video:27vw}
 }
 @media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
 @media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
