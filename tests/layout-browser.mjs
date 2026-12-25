@@ -217,7 +217,8 @@ try {
       await tell(page, wait, false, 'Stop');
       await still('only while the next song is about to start, it is named', false, height > 710);
       await tell(page, usual);
-      await page.mouse.move(x + w / 2 + 1, y + h / 2); // on a slow computer the buttons may be gone by now, and this brings them back
+      // On a slow computer the buttons may be gone by now. A real movement brings them back, see `touched` in main.js
+      for (const step of [-9, 0]) await page.mouse.move(x + w / 2 + step, y + h / 2);
       await page.waitForFunction(() => !document.body.classList.contains('quiet'));
       await page.mouse.down();
       await page.mouse.up();
