@@ -1,5 +1,5 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, animate, clamp, el, lessMotion, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=41';
+import { $, animate, clamp, el, lessMotion, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=42';
 import {
   deleteTake,
   dropParts,
@@ -14,8 +14,8 @@ import {
   tidy,
   unfinished,
   unsaved,
-} from './storage.js?v=41';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=41';
+} from './storage.js?v=42';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=42';
 import {
   beginRecording,
   endRecording,
@@ -27,9 +27,9 @@ import {
   savedPieces,
   saveSound,
   stayAwake,
-} from './recorder.js?v=41';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=41';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=41';
+} from './recorder.js?v=42';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=42';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=42';
 import {
   chooseSource,
   drawWave,
@@ -41,20 +41,20 @@ import {
   stopVoice,
   syncVoice,
   wakeSound,
-} from './edit.js?v=41';
-import { nameFiles } from './files.js?v=41';
-import { card, findOtherUpload, onPick, picture } from './search.js?v=41';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=41';
-import { sungSongs } from './sung.js?v=41';
-import { drawSmall, smallWave } from './wave.js?v=41';
-import { copyHere, onShare } from './share.js?v=41';
-import { linkedSongs } from './playlist.js?v=41';
-import { isBy, linkedVideo } from './titles.js?v=41';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=41';
-import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=41';
-import { canJudge, hearSinger, judge, onParty, partyLine } from './party.js?v=41';
-import { joinTv, onMove, onTv, playerOf } from './tv.js?v=41';
-import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=41';
+} from './edit.js?v=42';
+import { nameFiles } from './files.js?v=42';
+import { card, findOtherUpload, onPick, picture } from './search.js?v=42';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=42';
+import { sungSongs } from './sung.js?v=42';
+import { drawSmall, smallWave } from './wave.js?v=42';
+import { copyHere, onShare } from './share.js?v=42';
+import { linkedSongs } from './playlist.js?v=42';
+import { isBy, linkedVideo } from './titles.js?v=42';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=42';
+import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=42';
+import { canJudge, hearSinger, judge, onParty, partyLine } from './party.js?v=42';
+import { joinTv, onMove, onTv, playerOf } from './tv.js?v=42';
+import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=42';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -102,6 +102,7 @@ const goTo = {
   },
 };
 for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && goTo[step]();
+$('home').onclick = () => state.recording || $('tab-song').click();
 
 function updateButtons() {
   const { song, recording } = state;
@@ -129,7 +130,6 @@ async function openSong(song, file, failed, here) {
   updateButtons();
   say('Loading…');
   $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it comes in again
-  $('songPic').replaceChildren(picture(song));
   try {
     if (song.kind === 'file') {
       file ||= await loadFile(song.key);
@@ -421,10 +421,11 @@ onSongEnd(async () => {
 });
 
 onParty(
-  () => {
+  (next) => {
     show('song');
     updateButtons();
-    $('link').focus();
+    if (next && !$('nextStart').hidden) $('nextStart').click(); // somebody has already put a song on the list
+    else $('link').focus();
   },
   () => {
     show('sing');
@@ -659,7 +660,7 @@ function singAgain(singWith) {
   show('sing', singWith);
   state.source.seek(from);
   state.source.pause(); // a jump starts a YouTube video that has not played yet
-  say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
+  if (singWith) say('Put on headphones. You hear the other voice while you sing.');
   showLine(!!singWith);
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));

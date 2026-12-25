@@ -99,8 +99,9 @@ async function letters(page) {
 }
 const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); // a folder, if pictures are wanted
 const quiet = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const canRecord = (page) => comes(page, () => !document.getElementById('rec').disabled); // never while the song plays on the TV
 async function type(page, code) {
-  if (!(await page.isVisible('#tvDlg'))) await page.click('#moreBtn').then(() => page.click('#tvBtn'));
+  if (!(await page.isVisible('#tvDlg'))) await page.click('#tvBtn');
   await page.fill('#tvCode', code.toLowerCase());
   await page.click('#tvForm button');
 }
@@ -114,7 +115,7 @@ try {
   check('the TV shows four letters and a code to scan', code && (await tv.isVisible('#qr svg')), code);
   await shot(tv, 'tv-letters');
   await pc.goto(APP + '#song=longSongOne');
-  await says(pc, 'press Record');
+  await canRecord(pc);
   check('TV stands beside Duet', await pc.evaluate(() => duetBtn.nextElementSibling === tvBtn));
   await pc.evaluate(() => standIn.playVideo());
   await comes(pc, () => standIn.getCurrentTime() > 1);
@@ -158,7 +159,6 @@ try {
 
   /* ---------- Three devices: a phone in a duet with the computer ---------- */
   const third = await device('phone in a duet', PHONE);
-  await pc.click('#moreBtn');
   await pc.click('#duetBtn');
   await comes(pc, () => document.querySelector('#duetCode svg'));
   await third.goto(`${APP}#duet=${await pc.evaluate(() => sessionStorage.getItem('duet'))}`);
@@ -177,11 +177,10 @@ try {
   await comes(pc, () => !document.body.classList.contains('duet'));
 
   /* ---------- Only the lyrics ---------- */
-  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   await pc.check('#tvWords');
   await pc.click('#tvGo');
-  check('Only the lyrics: the song comes back here', await says(pc, 'press Record'), await status(pc));
+  check('Only the lyrics: the song comes back here', await canRecord(pc), await status(pc));
   check(
     'and its video leaves the TV',
     await comes(tv, () => !document.getElementById('player')?.offsetParent && !standIn.box.offsetParent),
@@ -194,7 +193,6 @@ try {
   await shot(tv, 'tv-only-lyrics');
   await pc.click('#rec');
   check('the recording opens on Edit', await comes(pc, () => document.body.dataset.view === 'edit'));
-  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   await pc.uncheck('#tvWords');
   await pc.click('#tvGo');
@@ -220,15 +218,10 @@ try {
 
   /* ---------- A TV that can't play YouTube's videos for long ---------- */
   await tv.evaluate(() => standIn.fail(5));
-  check(
-    'YouTube stops on the TV: the song comes here',
-    (await says(pc, 'press Record')) && (await pc.isChecked('#tvWords')),
-    await status(pc),
-  );
+  check('YouTube stops on the TV: the song comes here', (await canRecord(pc)) && (await pc.isChecked('#tvWords')), await status(pc));
   check('and the TV keeps the lyrics', await comes(tv, () => document.body.classList.contains('words')));
 
   /* ---------- The end ---------- */
-  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   await pc.uncheck('#tvWords');
   await quiet(400);
@@ -249,7 +242,6 @@ try {
   await pc.goto(APP);
   await quiet(1000);
   check('the next time nothing happens by itself', !(await pc.evaluate(() => document.body.classList.contains('tv'))));
-  await pc.click('#moreBtn');
   await pc.click('#tvBtn');
   check('but one press on TV is enough', await connected(pc), await pc.textContent('#tvMsg'));
   const seen = notes.map((note) => JSON.parse(note)[1]);
@@ -306,8 +298,7 @@ try {
   });
   const screen = await chooser.context().newPage();
   await chooser.goto(APP + '#song=longSongOne');
-  await says(chooser, 'press Record');
-  await chooser.click('#moreBtn');
+  await canRecord(chooser);
   await chooser.click('#tvBtn');
   await chooser.click('#tvChoose');
   await screen.goto(APP + 'tv.html');

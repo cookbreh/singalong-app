@@ -6,57 +6,57 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="41">
+<meta name="singalong-version" content="42">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238e2f3c'/%3E%3Cpath fill='%23fff' d='M8 10.5h16a2 2 0 0 1 2 2c0 6.4-4.2 11-10 11s-10-4.6-10-11a2 2 0 0 1 2-2z'/%3E%3Cpath fill='%238e2f3c' d='M10.8 20.6c1.4-1.6 3.2-2.4 5.2-2.4s3.8.8 5.2 2.4c-1.4 1.3-3.2 2-5.2 2s-3.8-.7-5.2-2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=41">
-<link rel="stylesheet" href="big.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="big.css?v=42">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=41">
-<link rel="modulepreload" href="base.js?v=41">
-<link rel="modulepreload" href="storage.js?v=41">
-<link rel="modulepreload" href="player.js?v=41">
-<link rel="modulepreload" href="recorder.js?v=41">
-<link rel="modulepreload" href="sound.js?v=41">
-<link rel="modulepreload" href="wave.js?v=41">
-<link rel="modulepreload" href="lyrics.js?v=41">
-<link rel="modulepreload" href="listener.js?v=41">
-<link rel="modulepreload" href="hear.js?v=41">
-<link rel="modulepreload" href="match.js?v=41">
-<link rel="modulepreload" href="model.js?v=41">
-<link rel="modulepreload" href="titles.js?v=41">
-<link rel="modulepreload" href="edit.js?v=41">
-<link rel="modulepreload" href="files.js?v=41">
-<link rel="modulepreload" href="search.js?v=41">
-<link rel="modulepreload" href="upnext.js?v=41">
-<link rel="modulepreload" href="playlist.js?v=41">
-<link rel="modulepreload" href="more.js?v=41">
-<link rel="modulepreload" href="next.js?v=41">
-<link rel="modulepreload" href="sung.js?v=41">
-<link rel="modulepreload" href="share.js?v=41">
-<link rel="modulepreload" href="duet.js?v=41">
-<link rel="modulepreload" href="video.js?v=41">
-<link rel="modulepreload" href="join.js?v=41">
-<link rel="modulepreload" href="camera.js?v=41">
-<link rel="modulepreload" href="tv.js?v=41">
-<link rel="modulepreload" href="party.js?v=41">
-<link rel="modulepreload" href="points.js?v=41">
-<link rel="modulepreload" href="link.js?v=41">
-<link rel="modulepreload" href="introduce.js?v=41">
-<link rel="modulepreload" href="schnorr.js?v=41">
-<link rel="modulepreload" href="qr.js?v=41">
+<link rel="modulepreload" href="main.js?v=42">
+<link rel="modulepreload" href="base.js?v=42">
+<link rel="modulepreload" href="storage.js?v=42">
+<link rel="modulepreload" href="player.js?v=42">
+<link rel="modulepreload" href="recorder.js?v=42">
+<link rel="modulepreload" href="sound.js?v=42">
+<link rel="modulepreload" href="wave.js?v=42">
+<link rel="modulepreload" href="lyrics.js?v=42">
+<link rel="modulepreload" href="listener.js?v=42">
+<link rel="modulepreload" href="hear.js?v=42">
+<link rel="modulepreload" href="match.js?v=42">
+<link rel="modulepreload" href="model.js?v=42">
+<link rel="modulepreload" href="titles.js?v=42">
+<link rel="modulepreload" href="edit.js?v=42">
+<link rel="modulepreload" href="files.js?v=42">
+<link rel="modulepreload" href="search.js?v=42">
+<link rel="modulepreload" href="upnext.js?v=42">
+<link rel="modulepreload" href="playlist.js?v=42">
+<link rel="modulepreload" href="more.js?v=42">
+<link rel="modulepreload" href="next.js?v=42">
+<link rel="modulepreload" href="sung.js?v=42">
+<link rel="modulepreload" href="share.js?v=42">
+<link rel="modulepreload" href="duet.js?v=42">
+<link rel="modulepreload" href="video.js?v=42">
+<link rel="modulepreload" href="join.js?v=42">
+<link rel="modulepreload" href="camera.js?v=42">
+<link rel="modulepreload" href="tv.js?v=42">
+<link rel="modulepreload" href="party.js?v=42">
+<link rel="modulepreload" href="points.js?v=42">
+<link rel="modulepreload" href="link.js?v=42">
+<link rel="modulepreload" href="introduce.js?v=42">
+<link rel="modulepreload" href="schnorr.js?v=42">
+<link rel="modulepreload" href="qr.js?v=42">
 </head>
 <body data-view="song">
 <div id="room" aria-hidden="true"><i></i></div>
 <header id="obi">
-  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Singalong</h1>
+  <h1><button id="home" type="button" title="Choose a song"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Singalong</button></h1>
   <nav aria-label="Steps">
     <button id="tab-song" class="i" type="button">Song</button>
     <button id="tab-sing" class="i" type="button">Sing</button>
     <button id="tab-edit" class="i" type="button">Edit</button>
     <button id="moreBtn" class="i" type="button" popovertarget="foot">More</button>
   </nav>
-  <div id="open"><div id="songPic"></div><p id="songTitle"></p></div>
+  <p id="songTitle"></p>
   <nav id="foot" aria-label="More" popover>
     <button id="partyBtn" class="i" type="button"><span>Party mode<small>Three rounds, with points</small></span></button>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg><span>Duet<small>Sing with a phone in this room</small></span></button>
@@ -96,7 +96,7 @@
         <div id="player"><button id="play" type="button" class="i">Play</button><button id="toStart" type="button" class="text i">Back to start</button><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song"><p id="time"><span id="now">0:00</span><span id="len"></span></p></div>
         <video id="camView" class="sing" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
         <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
-        <div class="acts sing band"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><p id="streak" hidden><b id="row"></b> in a row</p><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
+        <div class="acts sing band"><button id="rec" type="button" class="solid" title="Put on headphones first, or YouTube's sound gets recorded too"><i></i><span>Record</span></button><p id="streak" hidden><b id="row"></b> in a row</p><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
         <div id="next">
@@ -365,6 +365,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=41" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=42" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

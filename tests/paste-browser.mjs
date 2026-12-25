@@ -77,8 +77,11 @@ try {
   {
     const page = await start({ phone: false, address: '#song=songOneAAAA' });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.locator('#songPic i').waitFor();
-    check('a picture that does not load is a sign, not a broken picture', !(await page.locator('#songPic img').count()));
+    await page.waitForFunction(() => document.body.dataset.view === 'sing');
+    await page.click('#home');
+    check('a click on the name opens the Song page', await page.locator('#link').isVisible());
+    await page.locator('#resume i').waitFor();
+    check('a picture that does not load is a sign, not a broken picture', !(await page.locator('#resume img').count()));
   }
   {
     const page = await start();
