@@ -116,6 +116,7 @@ try {
     await phone.fill('#nextBy', 'Ana');
     await phone.tap('#nextForm button');
     await comes(pc, (i) => localStorage.getItem('sing.next')?.includes(i), id);
+    await comes(phone, () => !document.getElementById('nextLink').value); // the answer empties the field
   }
   check('the phone adds songs to the computer', (await list(pc)) === 'longSongOne,longSongTwo', await list(pc));
   await comes(phone, () => document.querySelectorAll('#nextSongs li').length === 2);
@@ -127,9 +128,7 @@ try {
   );
 
   /* ---------- Recording ---------- */
-  await comes(phone, () => !document.getElementById('rec').hidden);
-  await phone.tap('#rec');
-  check('Record on the phone records on both', (await says(pc, 'Recording both voices')) && (await says(phone, 'Recording, 0:0')));
+  check('and it is recorded on both', (await says(pc, 'Recording both voices')) && (await says(phone, 'Recording, 0:0')));
   await phone.tap('#tab-song');
   check('meanwhile the phone offers Stop, and no Play', (await reads(phone, 'rec', 'Stop')) && !(await phone.isVisible('#play')));
   await phone.tap('#tab-sing');
@@ -162,9 +161,20 @@ try {
   check('Play on the phone lets the voices play in Edit', (await reads(pc, 'listen', 'Pause')) && (await reads(phone, 'play', 'Pause')));
   await phone.tap('#play');
   await reads(phone, 'play', 'Play');
+  await phone.tap('#rec');
+  check('Record on the phone begins again from Edit', (await says(pc, 'Recording both voices')) && (await says(phone, 'Recording, 0:0')));
+  await phone.tap('#tab-song');
+  await phone.tap('#rec');
+  await comes(phone, () => document.getElementById('toast').textContent.startsWith('Stop the recording'));
+  await new Promise((ok) => setTimeout(ok, 1000));
+  await phone.tap('#toast button');
+  check('and both voices come again', (await says(pc, 'Both voices play')) && (await takes(pc)).length === 4, await status(pc));
   await phone.tap('#nextSongs li button');
   check('Sing now opens the next song from there', await plays(pc, 'longSongTwo'));
   await reads(phone, 'songTitle', 'Song Two');
+  await says(phone, 'Recording, 0:0');
+  await pc.click('#rec');
+  check('Stop on the computer stops both', await says(pc, 'Both voices play'), await status(pc));
   await phone.evaluate(() => (location.hash = '#duet=AAAAAAAAAAAAAAAAAAAAAA'));
   check(
     'another code in the same tab: the phone asks for Join again',

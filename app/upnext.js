@@ -147,33 +147,36 @@ new ResizeObserver(measurePlayer).observe($('screen'));
 const WAIT = 15; // seconds in which the next song can still be stopped
 const ALONE = 5; // so many offered songs start in a row if nobody touches anything: they may have left the room
 const CANT_PLAY = [2, 5, 100, 101, 150].map((code) => YT_ERRORS[code]); // what YouTube says about one video, not about the connection
-let open, busy;
-export const onOpen = (fn) => (open = fn); // main.js opens the songs
+let open, sing, busy;
+export const onOpen = (...fns) => ([open, sing] = fns); // main.js opens the songs, and records them
 
 const plain = ({ by, added, lyrics, ...song }) => song;
 
-// The answers that playNext wants
-async function plays(song) {
+// The answers that playNext wants. pressed: somebody wants to sing it, so it is recorded from its first second.
+// A song that comes by itself only plays: nobody may stand at the microphone
+async function plays(song, pressed) {
   let error;
   if (await open(plain(song), null, (e) => void (error = e))) {
-    if (state.view === 'sing') state.source.play();
+    if (state.view === 'sing') pressed ? sing() : state.source.play();
     return true;
   }
   if (!error) return; // another song was chosen meanwhile: this one stays on the list
   say(error.message, true); // the Song page is open now
   if (CANT_PLAY.includes(error.message)) return false;
 }
-async function singNext() {
+async function singNext(pressed) {
   endWait();
   if (busy || state.recording) return;
   busy = true;
   setText($('nextMsg'), '');
-  await playNext(nextList(), plays, (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`)).finally(
-    () => (busy = false),
-  );
+  await playNext(
+    nextList(),
+    (song) => plays(song, pressed),
+    (song) => toast(`Skipped, it can't play here: ${niceTitle(song.title)}.`),
+  ).finally(() => (busy = false));
   drawNext();
 }
-$('nextNow').onclick = $('nextStart').onclick = singNext;
+$('nextNow').onclick = $('nextStart').onclick = () => singNext(true);
 
 // Says that the next song comes, and starts it after a few seconds if nobody does anything else meanwhile.
 // reason: why the open song can't play. Answers false if nothing comes next.

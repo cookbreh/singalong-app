@@ -21,6 +21,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Takes the link of a whole YouTube playlist: its songs come one after the other.
 - Shows more songs by the same singer and similar ones, also while a song plays. A plus puts one on the list of next songs.
 - Offers three more songs after each song. The first one starts by itself if you don't press anything.
+- Records the next song with one click: "Sing now" opens it and records from the first second.
 - Records only your voice, in step with the song.
 - Films you while you sing, with your webcam or your phone: scan a QR code, and the computer shows live what the phone sees. In a duet, the phone can film too.
 - Adds a second voice, so two people can sing one song.

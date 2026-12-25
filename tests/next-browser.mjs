@@ -73,6 +73,8 @@ try {
   }
 
   /* ---------- What keeps the next song from starting ---------- */
+  const firstSecond = (page) =>
+    comes(page, () => parseFloat(document.getElementById('takes').querySelector('small')?.textContent.split(', ').at(-1).slice(2)) >= 2);
   const nothingStarted = async (page) => (await opened(page)) === 'songOneAAAA' && (await listed(page)) === 'songTwoAAAA';
   {
     const page = await start({ songs: [song('songTwoAAAA')] });
@@ -87,6 +89,22 @@ try {
     check('Stop keeps the next song from starting', await nothingStarted(page));
     await page.click('#nextNow');
     check('"Sing now" starts the next song', (await titleIs(page, 'Second Song')) && (await moves(page)) && (await listed(page)) === '');
+    check('and records it', await page.evaluate(() => document.body.classList.contains('recording')), await status(page));
+    check('from its first second', (await comes(page, () => document.body.dataset.view === 'edit')) && (await firstSecond(page)));
+    await page.context().close();
+  }
+  {
+    const page = await start({ songs: [song('longSongAAA'), song('longLabelAA')] });
+    const recording = () => page.evaluate(() => document.body.classList.contains('recording'));
+    await page.evaluate(() => (navigator.mediaDevices.getUserMedia = async () => Promise.reject(new DOMException('', 'NotAllowedError'))));
+    await page.click('#nextNow');
+    check(
+      'without a microphone "Sing now" only plays',
+      (await titleIs(page, 'A Long Song')) && (await moves(page)) && !(await recording()),
+    );
+    check('and says why', /microphone/i.test(await status(page)), await status(page));
+    await page.evaluate(() => (document.getElementById('bigBtn').click(), document.getElementById('nextNow').click()));
+    check('on the big screen it only plays too', (await titleIs(page, 'Morning')) && (await moves(page)) && !(await recording()));
     await page.context().close();
   }
   for (const [name, act, calm = READY] of [
@@ -217,7 +235,8 @@ try {
   {
     // With a key the Song page looks for another upload of a blocked video. For songs from the list that must not happen
     const page = await start({ key: true, songs: [song('blockedAAAA'), song('longSongAAA'), song('blockedBBBB')] });
-    await page.click('#nextNow');
+    await toTheWait(page);
+    await later(page);
     check(
       'with a search key a blocked song is skipped too',
       (await titleIs(page, 'A Long Song')) && (await moves(page)),
@@ -368,8 +387,8 @@ try {
     check('"Sing now" is there in Edit', await page.locator('#nextNow').isVisible());
     await page.click('#nextNow');
     check(
-      'and starts the next song from Edit',
-      (await titleIs(page, 'Second Song')) && (await moves(page)) && (await view(page)) === 'sing',
+      'and records the next song from Edit',
+      (await titleIs(page, 'Second Song')) && (await moves(page)) && (await view(page)) === 'sing' && (await says(page, 'Recording, ')),
     );
     await page.evaluate(() => document.body.classList.add('phone'));
     check('the phone in a duet does not show the list', await page.locator('#next').isHidden());
@@ -471,9 +490,10 @@ try {
       'after five songs without a touch no other one starts',
       (await opened(page)).split(',').length === 6 && (await status(page)) === READY,
     );
+    await play(page);
+    check('after Play they start by themselves again', await says(page, WAITING));
     await page.click('#nextNow');
     check('"Sing now" goes on', await comes(page, () => window.standIn.opened.length === 7));
-    check('and then they start by themselves again', await says(page, WAITING));
     await page.context().close();
   }
   {
@@ -584,7 +604,8 @@ try {
         song(key, i % 2 ? '' : 'Ana', i && LONG),
       );
       const page = await start({ songs: [song('blockedAAAA'), song('longSongAAA', 'Ana'), ...many], viewport, colorScheme });
-      await page.click('#nextNow');
+      await toTheWait(page);
+      await later(page);
       await comes(page, () => !document.getElementById('toast').hidden);
       await titleIs(page, 'A Long Song');
       await moves(page);

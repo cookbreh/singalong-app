@@ -172,7 +172,11 @@ async function openLink(text) {
   }
 }
 onPick({ song: openSong, link: openLink });
-onOpen(openSong);
+// "Sing now" needs no second click for "Record". Without a microphone, and on the big screen, the song only plays
+onOpen(openSong, async () => {
+  const { song } = state;
+  if (big || (!(await record()) && state.song === song && state.view === 'sing')) state.source.play();
+});
 
 /* ---------- A song or a duet in the address ---------- */
 // "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" and "#camera=SECRET" are in a QR code.
@@ -242,6 +246,7 @@ async function record() {
   if (source.time() > source.duration() - 1) source.seek(0);
   source.play();
   updateButtons();
+  return true;
 }
 let stopping = false;
 async function stopRecording() {
