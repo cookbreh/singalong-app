@@ -39,6 +39,8 @@
 <link rel="modulepreload" href="join.js?v=41">
 <link rel="modulepreload" href="camera.js?v=41">
 <link rel="modulepreload" href="tv.js?v=41">
+<link rel="modulepreload" href="party.js?v=41">
+<link rel="modulepreload" href="points.js?v=41">
 <link rel="modulepreload" href="link.js?v=41">
 <link rel="modulepreload" href="introduce.js?v=41">
 <link rel="modulepreload" href="schnorr.js?v=41">
@@ -56,6 +58,7 @@
   </nav>
   <div id="open"><div id="songPic"></div><p id="songTitle"></p></div>
   <nav id="foot" aria-label="More" popover>
+    <button id="partyBtn" class="i" type="button"><span>Party mode<small>Three rounds, with points</small></span></button>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg><span>Duet<small>Sing with a phone in this room</small></span></button>
     <button id="tvBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg><span>TV<small>Watch the song on a TV</small></span></button>
     <button id="ytbBtn" class="i" type="button"><span>One-click YouTube<small>Bring songs here from YouTube</small></span></button>
@@ -69,7 +72,8 @@
   <main>
     <section id="v-song">
       <form id="loadForm">
-        <label for="link">What do you want to sing?</label>
+        <p id="round" hidden></p>
+        <label id="askSong" for="link">What do you want to sing?</label>
         <div id="ask" class="i"><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a YouTube link" role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"><button id="paste" class="text" type="button" hidden>Paste</button><label id="fileBtn" class="text i" for="songFile" title="Sing to an audio file"><span>Audio file</span></label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="go" class="solid">Continue</button></div>
         <ul id="suggest" class="songs" role="listbox" aria-label="Songs on YouTube" hidden></ul>
       </form>
@@ -92,7 +96,7 @@
         <div id="player"><button id="play" type="button" class="i">Play</button><button id="toStart" type="button" class="text i">Back to start</button><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song"><p id="time"><span id="now">0:00</span><span id="len"></span></p></div>
         <video id="camView" class="sing" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
         <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
-        <div class="acts sing band"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
+        <div class="acts sing band"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><p id="streak" hidden><b id="row"></b> in a row</p><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
         <div id="next">
@@ -155,6 +159,29 @@
   <p id="micMsg" role="status">Press Test and sing. The line should move.</p>
   <label class="check"><input id="noPhones" type="checkbox"> <span>I'm not using headphones<small>Tries to keep the music out of your recording. Headphones sound better.</small></span></label>
   <button id="micTest" type="button">Test</button>
+</dialog>
+
+<dialog id="partyDlg" aria-labelledby="partyH">
+  <form method="dialog"><h2 id="partyH">Party mode</h2><button class="text">Close</button></form>
+  <p>Three rounds. In every round, each of you sings one song. You get points for lines that begin in time, and for many in a row.</p>
+  <ul id="players"></ul>
+  <form id="playerForm"><input id="playerName" type="text" autocomplete="off" maxlength="120" placeholder="Who's playing?" aria-label="Name of a player"><button>Add</button></form>
+  <label class="check"><input id="countWords" type="checkbox"> <span>Count the sung words too<small>Fairer: humming gives no points then. A download of 130 MB, once. It listens on this computer.</small></span></label>
+  <p id="partyMsg" role="status"></p>
+  <p>Keep the music softer than the singer. Nothing is recorded, only the points are kept.</p>
+  <div class="acts"><button id="partyGo" class="solid" type="button">Start</button><button id="partyEnd" class="text" type="button" hidden>End the party</button></div>
+</dialog>
+
+<dialog id="scoreDlg" aria-labelledby="scoreName">
+  <div id="sign" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 32 32"><use href="#mark"/></svg></div>
+  <div>
+    <h2 id="scoreName"></h2>
+    <p id="score"></p>
+    <p id="scoreWhy" role="status"></p>
+    <p id="scoreMsg"></p>
+  </div>
+  <ol id="standing"></ol>
+  <div class="acts"><button id="scoreNext" class="solid" type="button"></button><button id="scoreAgain" class="text" type="button"></button></div>
 </dialog>
 
 <dialog id="sendDlg" class="side" closedby="any" aria-labelledby="sendH">

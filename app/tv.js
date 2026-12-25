@@ -36,7 +36,9 @@ sources.tv = {
   playing: () => !!news.plays, // also during an ad
   rests: () => !news.plays,
   ready: () =>
-    news.waits ? "Press OK on the TV's remote." : 'The TV plays this song. Press Play. To record, press TV and choose "Only the lyrics".',
+    news.waits
+      ? "Press OK on the TV's remote."
+      : !state.singer && 'The TV plays this song. Press Play. To record, press TV and choose "Only the lyrics".',
 };
 export const onTv = () => state.source === sources.tv;
 // What plays a song. here: this device, although there is a TV

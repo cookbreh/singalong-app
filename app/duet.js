@@ -22,6 +22,7 @@ let link = null;
 export const hasPhone = () => document.body.classList.contains('duet');
 export const readyText = () =>
   state.source?.ready?.() || // a TV, see tv.js
+  (state.singer && `${state.singer}, press Sing when you are ready.`) || // Party mode
   (hasPhone() ? 'The phone is ready. Share headphones, then press Record.' : 'Put on headphones, then press Record.');
 // What the camera has to say (video.js), or with no text the usual line again. The phone has its own status line, without the button
 export function cameraSays(text, warn, button) {

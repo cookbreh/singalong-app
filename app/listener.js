@@ -65,15 +65,17 @@ function show(text) {
   drawStrip();
 }
 const percent = ({ part }) => Math.floor(part * 100) + '%';
+// In Settings and in the window of Party mode
+const tell = (text) => ['finderMsg', 'partyMsg'].forEach((id) => setText($(id), text));
 function complain(problem) {
-  setText($('finderMsg'), problem);
+  tell(problem);
   toast(problem);
 }
 async function refresh() {
   ready = await hasModel();
   setText($('finderSet'), job?.loading ? 'Stop the download' : ready ? 'Turn off and delete the download' : 'Turn on');
   if (job?.loading) return;
-  setText($('finderMsg'), '');
+  tell('');
   show('');
   if (ready && needsTimes() && canHear()) listen();
 }
@@ -81,7 +83,7 @@ async function refresh() {
 async function turnOn() {
   const loading = (step) => {
     show(`Downloading, ${percent(step)}. You can keep singing.`);
-    setText($('finderMsg'), `Downloading, ${percent(step)}.`);
+    tell(`Downloading, ${percent(step)}.`);
   };
   const download = start(null, loading);
   loading({ part: 0 });
@@ -297,6 +299,14 @@ async function listenToSongNow() {
   else if (found) toast(`${found} of ${lines} lines have their time now.`);
   else if (why === 'ended' || why === 'slow') toast("The line times couldn't be found. Tap the lines instead.");
 }
+
+// For Party mode (party.js): how many words of each line were sung? null without the model, or while it does something else
+export async function countWords({ pcm, sr, start: from }, lines, onStep) {
+  if (job || !(await hasModel())) return null;
+  return start({ sound: await at16k(toBuffer(pcm, sr)), start: from, lines, words: true }, onStep);
+}
+export const stopCounting = () => job?.stop();
+export const downloadModel = () => job?.loading || turnOn();
 
 // lyrics.js calls this when other lyrics appear, main.js when there is a new recording
 export function wantTimes(lyrics, guessTimes, useTimes) {

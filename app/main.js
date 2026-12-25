@@ -52,6 +52,7 @@ import { linkedSongs } from './playlist.js?v=41';
 import { isBy, linkedVideo } from './titles.js?v=41';
 import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=41';
 import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=41';
+import { canJudge, hearSinger, judge, onParty, partyLine } from './party.js?v=41';
 import { joinTv, onMove, onTv, playerOf } from './tv.js?v=41';
 import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=41';
 
@@ -104,9 +105,9 @@ for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view &
 
 function updateButtons() {
   const { song, recording } = state;
-  setText($('rec').lastElementChild, recording ? 'Stop' : 'Record');
+  setText($('rec').lastElementChild, recording ? 'Stop' : state.singer ? 'Sing' : 'Record');
   $('lyrBtn').disabled = !song;
-  $('rec').disabled = !song || big || onTv();
+  $('rec').disabled = !song || ((big || onTv()) && !state.singer); // there nothing is recorded, but Party mode gives points
   for (const id of ['play', 'toStart', 'seek']) $(id).disabled = !song || recording;
 }
 
@@ -158,7 +159,7 @@ async function openSong(song, file, failed, here) {
   updateButtons();
   say(readyText());
   showLine();
-  loadLyrics(song);
+  loadLyrics(song).then(() => state.song === song && state.view === 'sing' && canJudge());
   $('more').hidden = song.kind !== 'yt';
   return true;
 }
@@ -179,8 +180,8 @@ const sayWithRetry = (e, again) => say(e.message, true, e.again && { textContent
 onSongFail((e) => {
   const { song } = state;
   if (!song) return; // it still loads: openSong tells it
-  if (state.recording) endOfRecording();
-  if (nextComes(e.message)) return;
+  if (state.recording) endOfRecording(true);
+  if (!state.singer && nextComes(e.message)) return;
   if (state.view === 'sing') songFailed(song, e);
   else say(e.message, true); // what you sang stays open
 });
@@ -204,7 +205,7 @@ onPick({ song: openSong, link: openLink });
 // "Sing now" needs no second click for "Record". Without a microphone, on the big screen and on a TV, the song only plays
 onOpen(openSong, async () => {
   const { song } = state;
-  if (big || onTv() || (!(await record()) && state.song === song && state.view === 'sing')) state.source.play();
+  if (((big || onTv()) && !state.singer) || (!(await record()) && state.song === song && state.view === 'sing')) state.source.play();
 });
 
 /* ---------- A song or a duet in the address ---------- */
@@ -257,7 +258,7 @@ const saveSongFile = ({ key }, file) =>
 /* ---------- Recording ---------- */
 let askingForMic = false;
 async function record() {
-  if (askingForMic) return;
+  if (askingForMic || !canJudge()) return;
   lastRecorded = lastOpened;
   stayAwake();
   const { song, source } = state;
@@ -265,7 +266,15 @@ async function record() {
   say('Allow the microphone if your browser asks.');
   try {
     const mic = await openMic();
-    if (state.song !== song || state.view !== 'sing' || big) return mic.close();
+    if (state.song !== song || state.view !== 'sing' || (big && !state.singer)) return mic.close();
+    if (state.singer) {
+      beginRecording(mic); // without a name nothing goes to the disk
+      updateButtons();
+      if (!(await hearSinger(mic))) return;
+      source.seek(0);
+      source.play();
+      return true;
+    }
     state.id = crypto.randomUUID();
     beginRecording(mic, state.id, { song, sungWith: state.voices[0]?.id });
     startVideo(mic);
@@ -284,6 +293,7 @@ async function record() {
 let stopping = false;
 async function stopRecording() {
   if (!state.recording || stopping) return;
+  if (state.singer) return endOfRecording();
   stopping = true;
   const { id } = state;
   // First everything goes to the disk, and only then the song stops: some browsers close when a long video stops
@@ -291,8 +301,14 @@ async function stopRecording() {
   stopping = false;
   if (state.id === id) endOfRecording(); // or else the song failed meanwhile, and it has ended already
 }
-function endOfRecording() {
+// failed: YouTube stopped the song
+function endOfRecording(failed) {
   state.source.pause();
+  if (state.singer) {
+    const sound = endRecording();
+    updateButtons();
+    return failed || !sound ? say(readyText()) : judge(sound);
+  }
   const film = endVideo(); // before the microphone closes
   const result = endRecording();
   const { id } = state;
@@ -398,10 +414,25 @@ onVoice(async (take, { start, sr, pcm }) => {
 });
 onSongEnd(async () => {
   if (state.recording) return stopRecording();
+  if (state.singer) return; // the next singer chooses a song
   if ((await songOver()) || !big || state.view !== 'sing') return;
   show('song'); // a group chooses the next one
   $('link').focus();
 });
+
+onParty(
+  () => {
+    show('song');
+    updateButtons();
+    $('link').focus();
+  },
+  () => {
+    show('sing');
+    state.source.seek(0);
+    state.source.pause();
+    updateButtons();
+  },
+);
 
 /* ---------- A TV comes or goes (tv.js): the song moves there or back, and stands still where it was ---------- */
 onMove(async () => {
@@ -672,6 +703,8 @@ setInterval(() => {
 
 let waitingSince = 0;
 function recordingStatus() {
+  const party = state.singer && partyLine();
+  if (party) return party;
   if (clock.running) {
     waitingSince = 0;
     return `Recording${state.round && hasPhone() ? ' both voices' : ''}, ${mmss(recordedSeconds())}`;

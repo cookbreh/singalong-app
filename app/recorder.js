@@ -28,7 +28,7 @@ async function micStream() {
   const ask = (id) =>
     navigator.mediaDevices.getUserMedia({
       audio: {
-        echoCancellation: $('noPhones').checked,
+        echoCancellation: $('noPhones').checked || !!state.singer, // in Party mode the room hears the song
         noiseSuppression: false,
         autoGainControl: false,
         channelCount: 1,
@@ -122,7 +122,7 @@ function setRecording(on) {
   document.body.classList.toggle('recording', on);
 }
 // about: { song, sungWith }, for the case that the browser closes before the recording is saved under this id
-// No id: nothing goes to the disk, because another device records the same (camera.js)
+// No id: nothing goes to the disk, because another device records the same (camera.js), or in Party mode nothing is kept
 export function beginRecording(openedMic, id, about) {
   mic = openedMic;
   mic.id = id;
