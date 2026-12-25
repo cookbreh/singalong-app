@@ -88,6 +88,7 @@ export const sources = {
     time: () => yt?.getCurrentTime?.() || 0,
     duration: () => yt?.getDuration?.() || 0,
     playing: () => yt?.getPlayerState?.() === 1,
+    rests: () => ![1, 3].includes(yt?.getPlayerState?.()), // 3: it loads, and goes on by itself
     volume: (v) => yt?.setVolume?.(v),
   },
   file: {
@@ -105,6 +106,7 @@ export const sources = {
     time: () => audio.currentTime,
     duration: () => audio.duration || 0,
     playing: () => !audio.paused && !audio.ended,
+    rests: () => audio.paused,
     volume: (v) => (audio.volume = v / 100),
   },
   pc: {

@@ -197,7 +197,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #v-edit{--gap:clamp(24px,3.6vh,36px);display:grid;gap:var(--gap);align-content:start}
 /* The video of the singers. Its room is 16:9 from the start, so nothing moves when the picture comes */
 #v-edit{--ratio:1.7778} /* width by height of the video: a phone's may be upright, then video.js says so here and calls it "tall" */
-#film{width:min(100%,80dvh);aspect-ratio:var(--ratio);background:var(--sumi)}
+#film{width:min(100%,80dvh);aspect-ratio:var(--ratio);background:var(--sumi);cursor:pointer}
 #film.tall{width:min(100%,70dvh*var(--ratio))}
 #wave{position:relative;height:var(--wave,104px)}
 #wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block} /* it takes the size of its box, never the other way round */
