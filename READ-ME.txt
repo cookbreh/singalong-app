@@ -53,6 +53,14 @@ Sing one after the other
   In Edit, press "Add a second voice". You hear the first voice while the
   second one is sung. Then choose "Voice 1" or "Voice 2" to change it.
 
+Party mode
+  Press "Party mode", at the bottom left, and type in who is playing. There
+  are three rounds, and in every round each of you sings one song. You get
+  points for lines that begin in time, for many of them in a row, and, if you
+  tick it, for the words. Keep the music softer than the singer. While one
+  of you sings, the others can add the next song. Nothing is recorded, and
+  only the points are kept, on this computer.
+
 On a TV
   Connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac:
   Screen Mirroring, Windows: Win+K). Open a song and press "Big screen".

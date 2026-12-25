@@ -760,7 +760,8 @@ body:not(.tv.file) #onTv,.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.
 #round{text-align:center;color:var(--voice);font-weight:650;margin-bottom:8px}
 #players{list-style:none;padding:0;display:grid}
 #players:empty{display:none}
-#players li{display:flex;align-items:center;gap:16px;min-height:52px;border-bottom:1px solid var(--line);& b{flex:1;font-size:1.1em;overflow-wrap:anywhere}& span{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}}
+#players:has(li:nth-child(6)){grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:28px} /* many: side by side, so all of them are seen */
+#players li{display:flex;align-items:center;gap:16px;min-height:48px;border-bottom:1px solid var(--line);& b{flex:1;font-size:1.1em;overflow-wrap:anywhere}& span{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}}
 #playerForm{display:flex;gap:10px}
 #partyMsg:empty,#scoreMsg:empty,#scoreWhy:empty{display:none}
 #streak{flex:none;font-weight:600;white-space:nowrap;& b{display:inline-block;min-width:1.1ch;color:var(--voice);font-size:1.7em;line-height:1;text-align:right;font-variant-numeric:tabular-nums}}

@@ -26,6 +26,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Films you while you sing, with your webcam or your phone: scan a QR code, and the computer shows live what the phone sees. In a duet, the phone can film too.
 - Adds a second voice, so two people can sing one song.
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
+- Party mode: type in who is playing, sing three rounds, and get points for lines that begin in time. The app only listens, on your own computer, and records nothing.
 - Plays the song on a TV, with large lyrics: open a page in the TV's browser, scan its code with your phone or type four letters on your computer. There you choose the songs.
 - Afterwards you set how loud your voice and the music are, and move your voice if it is early or late.
 - Brings a song from YouTube into Singalong with one click: with the button "Sing this" in your bookmarks bar, or as a small browser extension.
