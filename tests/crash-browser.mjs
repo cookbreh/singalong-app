@@ -234,7 +234,7 @@ async function own() {
 
   const { takes: both } = await kept(page);
   await page.evaluate(async (id) => {
-    const { deleteTake, savePart } = await import('./storage.js?v=42');
+    const { deleteTake, savePart } = await import('./storage.js?v=43');
     await savePart(id, 'about', 0, {});
     await deleteTake(id);
   }, both[0].id);
@@ -265,8 +265,8 @@ async function phoneFilms() {
   const pictures = await comes(
     page,
     async () => {
-      const { loadParts } = await import('./storage.js?v=42');
-      const { state } = await import('./base.js?v=42');
+      const { loadParts } = await import('./storage.js?v=43');
+      const { state } = await import('./base.js?v=43');
       return (await loadParts(state.id, 'film')).some(({ file }) => file.size > 4000);
     },
     null,
@@ -310,8 +310,8 @@ async function longOne() {
     const saved = await page
       .evaluate(
         async (minutes) => {
-          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=42');
-          const { saveVideo } = await import('./video.js?v=42');
+          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=43');
+          const { saveVideo } = await import('./video.js?v=43');
           // A piece of video for every second of five minutes, and the voice
           const parts = [];
           for (let second = 0; second < 300; second++) {
