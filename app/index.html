@@ -130,6 +130,7 @@
       <video id="lens" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
       <p data-status role="status"></p>
       <button id="lensOn" class="solid" type="button">Allow the camera</button>
+      <button id="lensMic" type="button" hidden>Allow the microphone</button>
       <button id="lensTurn" type="button" hidden></button>
     </section>
   </main>
@@ -166,7 +167,7 @@
 <dialog id="camDlg" class="side" closedby="any" aria-labelledby="camH">
   <form method="dialog"><h2 id="camH">Film with your phone</h2><button class="text">Close</button></form>
   <div class="part off">
-    <p>Your phone films you, and this computer records your voice. The video has no music.</p>
+    <p>Your phone films you, and this computer records your voice. The phone can do that too: choose it under "Microphone" afterwards. The video has no music.</p>
     <div id="cameraCode" role="img" aria-label="QR code for the phone"></div>
     <p id="camMsg" role="status">Scan this code with the phone's camera, then press "Allow the camera" there.</p>
     <small>Both devices need the same Wi-Fi. If a browser asks about your local network, press Allow.</small>

@@ -25,7 +25,7 @@ async function micStream() {
       },
     });
   try {
-    return await ask($('mic').value).catch((e) => {
+    return await ask(onPhone() ? settings.get('mic', '') : $('mic').value).catch((e) => {
       if (e.name !== 'OverconstrainedError') throw e;
       return ask(''); // the chosen microphone was unplugged
     });
@@ -198,21 +198,34 @@ export function endRecording(keepMic) {
 
 /* ---------- Microphone window ---------- */
 let test;
+// While a phone is the camera, it can record the voice too (camera.js). This device's own microphone goes on, in case the phone hears nothing
+let phoneMic = null;
+export const onPhone = () => $('mic').value === 'phone';
+export function offerPhone(on) {
+  if (on === !!phoneMic) return;
+  phoneMic = on ? el('option', { value: 'phone', textContent: 'Phone' }) : null;
+  listMics();
+}
 async function listMics() {
   const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) || [];
   const mics = devices.filter((d) => d.kind === 'audioinput' && d.label && d.deviceId !== 'default');
-  const chosen = settings.get('mic', '');
+  const chosen = onPhone() && phoneMic ? 'phone' : settings.get('mic', '');
   $('mic').replaceChildren(
     el('option', { value: '', textContent: 'Default microphone' }),
     ...mics.map((d) => el('option', { value: d.deviceId, textContent: d.label })),
+    phoneMic || '',
   );
-  if (mics.some((d) => d.deviceId === chosen)) $('mic').value = chosen;
+  if ([...$('mic').options].some((o) => o.value === chosen)) $('mic').value = chosen;
+  if (!test) endTest();
 }
 function endTest() {
   test?.close();
   test = null;
   $('micTest').textContent = 'Test';
-  $('micMsg').textContent = 'Press Test and sing. The line should move.';
+  $('micTest').hidden = onPhone();
+  $('micMsg').textContent = onPhone()
+    ? 'The phone records your voice. This computer listens too, in case the phone hears nothing.'
+    : 'Press Test and sing. The line should move.';
 }
 async function startTest() {
   try {
@@ -227,10 +240,11 @@ $('micTest').onclick = () => (test ? endTest() : startTest());
 $('micBtn').onclick = () => $('micDlg').showModal();
 $('micDlg').onclose = endTest;
 $('mic').onchange = () => {
-  settings.set('mic', $('mic').value);
-  if (!test) return;
+  const testing = !!test;
   endTest();
-  startTest();
+  if (onPhone()) return;
+  settings.set('mic', $('mic').value);
+  if (testing) startTest();
 };
 $('noPhones').checked = settings.get('noPhones', false);
 $('noPhones').onchange = () => settings.set('noPhones', $('noPhones').checked);

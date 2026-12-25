@@ -13,7 +13,7 @@ import { copyHere, onShare } from './share.js?v=24';
 import { linkedSongs } from './playlist.js?v=24';
 import { isBy, linkedVideo } from './titles.js?v=24';
 import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=24';
-import { fetching, filmFor, keepFilm, showLine, usePhone } from './camera.js?v=24';
+import { fetching, filmFor, keepFilm, onVoice, showLine, usePhone } from './camera.js?v=24';
 import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=24';
 
 /* ---------- The three steps ---------- */
@@ -262,6 +262,20 @@ onPhoneVideo((file, video, round) => {
   if (!take) return;
   saveVideo(take, video, file);
   if (state.view === 'edit' && state.voices.includes(take)) say(BOTH);
+});
+// A phone that is the camera recorded the voice too, better than this computer: it takes the place of the voice from here
+onVoice(async (take, { start, sr, pcm }) => {
+  start -= await lateness({ ...take, pcm: await loadSound(take.id) }, { start, sr, pcm });
+  if (!takes.includes(take)) return;
+  const later = take.start - start;
+  Object.assign(take, { start, sr, length: pcm.length / sr });
+  for (const part of take.video?.parts || []) for (const key of ['from', 'to', 'ahead']) part[key] += later;
+  saveTake(take, pcm).catch(() => toast("The phone's voice couldn't be saved here. Download it before you close the page."));
+  if (state.take === take) {
+    selectTake(null);
+    selectTake(take, pcm);
+  }
+  listChanged();
 });
 onSongEnd(async () => {
   if (state.recording) return stopRecording();

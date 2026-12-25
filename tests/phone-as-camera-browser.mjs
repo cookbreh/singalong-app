@@ -75,7 +75,7 @@ function wallClock() {
 }
 // The computer: no camera, and a microphone that hears a click every second. It is 0.1 s late, and says so.
 // How late the browser itself makes it is measured where the app gets the sound: heardAt has the moment of every click
-function computer({ camera }) {
+function computer({ camera, loud = 1 }) {
   const LATE = 0.1;
   const media = navigator.mediaDevices;
   const real = media.getUserMedia.bind(media);
@@ -92,6 +92,8 @@ function computer({ camera }) {
     silence.start();
     const click = ctx.createBuffer(1, ctx.sampleRate / 100, ctx.sampleRate);
     click.getChannelData(0).forEach((_, i, all) => (all[i] = 0.9 * Math.sin((2 * Math.PI * 1500 * i) / ctx.sampleRate)));
+    const ear = (window.ear = new GainNode(ctx, { gain: loud }));
+    ear.connect(out);
     const offsets = [];
     let next = Math.ceil(wall() / 1000) + 1;
     setInterval(() => {
@@ -101,7 +103,7 @@ function computer({ camera }) {
       if (offsets.length < 20 || clickIn(next) > wall() + 500) return;
       if (clickIn(next) < wall() + 50) return next++; // the page was busy
       const source = new AudioBufferSourceNode(ctx, { buffer: click });
-      source.connect(out);
+      source.connect(ear);
       source.start(clickIn(next++) / 1000 - offset + LATE);
     }, 20);
     const [track] = out.stream.getAudioTracks();
@@ -130,9 +132,11 @@ function computer({ camera }) {
 // The phone: its camera films the clock, and a microphone must never be asked for
 function phoneCamera() {
   const media = navigator.mediaDevices;
+  const hear = window.heardAt && media.getUserMedia; // it got a microphone from `computer`
   window.asked = [];
   window.cams = [];
   media.getUserMedia = async (wanted) => {
+    if (wanted.audio && hear) return hear(wanted); // that notes it too
     window.asked.push(wanted.audio ? 'microphone' : 'camera');
     if (window.refuse) throw new DOMException('refused', window.refuse);
     if (wanted.audio) throw new DOMException('refused', 'NotAllowedError');
@@ -218,7 +222,7 @@ async function device(name, options, ...scripts) {
 }
 const newComputer = (options = {}, ...more) => device('computer', { viewport: { width: 1280, height: 800 } }, [computer, options], ...more);
 const newPhone = (...more) =>
-  device('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, [phoneCamera], ...more);
+  device('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, ...(more.length ? more : [[phoneCamera]]));
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const comes = (page, test, arg, timeout = 15000) =>
   page.waitForFunction(test, arg, { timeout, polling: 50 }).then(
@@ -387,9 +391,7 @@ async function inStep(name, pc) {
   }
   return seen;
 }
-// Seen twice, and not again under the same load: from one moment on, many pictures of a film stand at the same place. The second
-// time it was in every film on the machine at once: the browser's recorder had given the pictures no length. Why is not known.
-// So a file that fails is kept, with the phone's own film, and read a second time: is it the file, or the reading?
+// A file that fails is kept, with the phone's own film, and read a second time: is it the file, or the reading?
 async function keepEvidence(pc, bytes) {
   const film = await pc.evaluate(async () => {
     const blob = await (await fetch(document.getElementById('film').src)).blob();
@@ -555,8 +557,59 @@ async function ownCamera() {
   await close(pc);
 }
 
+// The phone's microphone is chosen on a computer that has a webcam and a microphone itself. The phone hears half as loud: so the voices can be told apart
+async function phoneVoice() {
+  const pc = await openComputer({ camera: true });
+  await pc.selectOption('#cam', 'phone');
+  const phone = await openPhone(await codeOf(pc), [computer, { loud: 0.5 }], [phoneCamera]);
+  check('"Phone" is no microphone yet', !(await pc.locator('#mic option[value=phone]').count()));
+  await phone.tap('#lensOn');
+  await liveShows(pc);
+  await goOn(pc);
+  await pc.click('#micBtn');
+  check('now it is', await comes(pc, () => document.querySelector('#mic option[value=phone]')));
+  check('the phone was not asked for its microphone', !(await phone.evaluate(() => window.asked)).includes('microphone'));
+  await pc.selectOption('#mic', 'phone');
+  check('chosen, the window says how it works', (await pc.textContent('#micMsg')).startsWith('The phone records your voice.'));
+  await pc.click('#micDlg form button');
+  check('the phone opens it', await comes(phone, () => window.asked.includes('microphone') && lensMic.hidden), await tells(phone));
+  await comes(pc, () => !document.querySelector('.warn[role=status]'));
+
+  await record(pc, phone, 6);
+  await pc.click('#rec');
+  const one = await filmed(pc, (take) => take.length > 5);
+  check('one song is one recording with one video', one.has && one.takes.length === 1 && one.files.length === 1, one);
+  const settled = () =>
+    comes(pc, async () => !(await import('./camera.js?v=' + document.querySelector('[name=singalong-version]').content)).fetching());
+  check('the voice of the phone comes too', await settled(), await status(pc));
+  await sleep(500);
+  const heard = await inStep("with the phone's voice", pc);
+  check('it is the voice of the phone', heard.loudest > 0.3 && heard.loudest < 0.6, heard.loudest);
+  check('it is as long as the recording', Math.abs(heard.length - one.take.length) < 1, [heard.length, one.take.length]);
+
+  await pc.click('#again');
+  await phone.evaluate(() => (window.ear.gain.value = 0));
+  await record(pc, phone, 4);
+  await pc.click('#rec');
+  check('a phone that hears nothing: the page says it', await comes(pc, () => toast.textContent.startsWith('The phone heard nothing')));
+  await filmed(pc);
+  const own = await inStep("then with the computer's voice", pc);
+  check('and the voice of the computer stays', own.loudest > 0.75, own.loudest);
+  check(
+    'the browser asked for the microphone once',
+    (await phone.evaluate(() => window.asked)).filter((x) => x === 'microphone').length === 1,
+  );
+  await pc.click('#tab-sing');
+  await pc.selectOption('#cam', '');
+  check(
+    'without the phone, the own microphone is chosen again',
+    await comes(pc, () => mic.value === '' && !document.querySelector('#mic option[value=phone]')),
+  );
+  await close(pc, phone);
+}
+
 // One after the other: the more runs at once, the less steady is the sound that is measured
-for (const part of [twoSongs, trouble, ownCamera])
+for (const part of [twoSongs, trouble, ownCamera, phoneVoice])
   // A page that never answers must not hold up everything: it is a failure, and this file says where
   await Promise.race([part(), sleep(180000).then(() => Promise.reject(Error('it hangs')))]).catch((e) =>
     check(`${part.name} runs to its end`, false, e.message.slice(0, 500)),
