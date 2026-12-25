@@ -125,11 +125,17 @@ try {
     await picture(page, `${name} mostly`);
 
     await page.uncheck('#mostly');
+    const top = () => page.evaluate(() => rec.getBoundingClientRect().top);
+    const before = await top();
     await page.click('#rec');
     await page.waitForFunction(() => document.body.classList.contains('recording') && standIn.state === 1);
     await page.evaluate(() => standIn.seekTo(20));
     await page.waitForTimeout(900);
     const recording = await look(page);
+    if (width > 640 && height > 700)
+      check(`${name}: the video stays as large`, recording.video.join() === usual.video.join(), [usual.video, recording.video]);
+    if (width > 640 && height > 500)
+      check(`${name}: Stop is where Record was`, Math.abs((await top()) - before) < 1, [before, await top()]);
     check(`${name}: the box is there while recording`, recording.box && !recording.clash, recording);
     await picture(page, `${name} usual recording`);
     await page.check('#mostly');
