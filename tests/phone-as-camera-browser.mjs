@@ -30,6 +30,10 @@ const HOME = `http://127.0.0.1:${server.address().port}`;
 const APP = HOME + '/app/';
 const YOUTUBE = await readFile(join(ROOT, 'tests/youtube-stand-in.js'), 'utf8');
 
+// A line every 2 seconds
+const words = Array.from({ length: 60 }, (_, i) => `[0${Math.floor(i / 30)}:${String((i % 30) * 2).padStart(2, '0')}.00]Line ${i + 1}`);
+const LYRICS = { id: 1, trackName: 'A Long Song', artistName: 'A Singer', duration: 300, syncedLyrics: words.join('\n') };
+
 let failed = 0;
 let checks = 0;
 function check(name, ok, seen = '') {
@@ -202,7 +206,7 @@ async function device(name, options, ...scripts) {
     const url = new URL(route.request().url());
     if (url.pathname === '/iframe_api') return route.fulfill({ contentType: 'text/javascript', body: YOUTUBE });
     if (url.pathname === '/oembed') return route.fulfill({ json: { title: 'A Long Song', author_name: 'A Singer' } });
-    if (url.hostname === 'lrclib.net') return route.fulfill({ status: 404, json: {} });
+    if (url.hostname === 'lrclib.net') return route.fulfill({ json: url.pathname.includes('search') ? [LYRICS] : LYRICS });
     return route.abort();
   });
   // A relay passes every note on to those who asked for its topic
@@ -479,7 +483,21 @@ async function twoSongs() {
 
   await pc.click('#again');
   await phone.evaluate(() => (window.oddTimes = true));
+  await phone.tap('#lensWords');
+  check(
+    'the phone can show only the lyrics, without its picture or a text',
+    (await phone.isVisible('#lines button')) &&
+      (await phone.isHidden('#v-camera [data-status]')) &&
+      (await phone.locator('#lens').boundingBox()).width < 2,
+  );
   await record(pc, phone, 5);
+  const line = (page) => page.evaluate(() => document.querySelector('#lines .cur')?.textContent);
+  let both = [];
+  for (let i = 0; i < 5 && !(both[0] && both[0] === both[1]); i++) {
+    if (i) await sleep(200); // they go to the next line up to 0.02 s apart
+    both = await Promise.all([line(pc), line(phone)]);
+  }
+  check('while it films, it stands at the same line as the computer', both[0] && both[0] === both[1], both);
   await pc.click('#rec');
   const two = await filmed(pc);
   check('a second song needs no new scan and gets its own video', two.has && two.files.length === 2 && two.take.id !== one.take.id, two);
@@ -487,6 +505,8 @@ async function twoSongs() {
   check('the phone was never asked for a microphone', !(await phone.evaluate(() => window.asked)).includes('microphone'));
   const left = await stored(phone);
   check('and keeps nothing', !left.takes.length && !left.files.length, left);
+  await phone.tap('#lensWords');
+  check('and back to the camera', (await phone.locator('#lens').boundingBox()).width > 100 && (await phone.isHidden('#v-sing')));
   await close(pc, phone);
 }
 

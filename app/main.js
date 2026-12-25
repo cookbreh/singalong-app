@@ -1,20 +1,20 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=24';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=24';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=24';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=24';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=24';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=24';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=24';
-import { findOtherUpload, onPick } from './search.js?v=24';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=24';
-import { sungSongs } from './sung.js?v=24';
-import { copyHere, onShare } from './share.js?v=24';
-import { linkedSongs } from './playlist.js?v=24';
-import { isBy, linkedVideo } from './titles.js?v=24';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=24';
-import { fetching, filmFor, keepFilm, onVoice, showLine, usePhone } from './camera.js?v=24';
-import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=24';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=25';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=25';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=25';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=25';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=25';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=25';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=25';
+import { findOtherUpload, onPick } from './search.js?v=25';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=25';
+import { sungSongs } from './sung.js?v=25';
+import { copyHere, onShare } from './share.js?v=25';
+import { linkedSongs } from './playlist.js?v=25';
+import { isBy, linkedVideo } from './titles.js?v=25';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=25';
+import { fetching, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=25';
+import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=25';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -518,9 +518,9 @@ setInterval(() => {
   setText($('len'), length ? mmss(length) : '');
   setText($('play'), playing ? 'Pause' : 'Play');
   setText($('listen'), playing ? 'Pause' : 'Listen');
-  if (state.view === 'sing') drawLyrics(time);
-  else drawWave(time);
-  if (!state.recording) return;
+  if (state.view === 'edit') drawWave(time);
+  else drawLyrics(time); // also on a phone that is the camera
+  if (!state.recording || state.view === 'camera') return;
   if (micStopped()) say('The microphone stopped. What you sang until now is kept: press Stop.', true);
   else say(recordingStatus());
 }, 80);
@@ -529,7 +529,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
-setupVideo(clock, cameraSays, usePhone, cameraToPc);
+setupVideo(clock, cameraSays, cameraToPc);
 show('song');
 updateButtons();
 loadTakes()

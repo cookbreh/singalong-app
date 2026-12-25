@@ -1,11 +1,12 @@
 // A phone as the camera of a computer. The computer plays the song and records the voice, and the phone only films.
 // The phone opens this app with a QR code. It gets the song's round and the computer's clock, and sends its video while it films.
-import { $, clamp, now, say, setText, state, toast } from './base.js?v=24';
-import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=24';
-import { beginRecording, endRecording, offerPhone, onPhone, openMic, stayAwake } from './recorder.js?v=24';
-import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=24';
-import { canFilmAlone, checkedVideo, filmAlone, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=24';
-import { newSecret, openLink } from './link.js?v=24';
+import { $, clamp, now, say, settings, setText, state, toast } from './base.js?v=25';
+import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=25';
+import { beginRecording, endRecording, offerPhone, onPhone, openMic, stayAwake } from './recorder.js?v=25';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=25';
+import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=25';
+import { canFilmAlone, checkedVideo, filmAlone, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=25';
+import { newSecret, openLink } from './link.js?v=25';
 
 let link = null;
 let linked = false;
@@ -29,11 +30,11 @@ let shut = false; // something else was chosen: then a phone that comes back lea
 let gone = false; // the phone didn't come back in time
 let camera = null; // the phone's, once it told: { on, front, mic }
 let sees = null; // its live picture
-let goneSoon, told;
+let goneSoon, told, sentSong;
 
 const newCode = (code) => showCode('camera', (secret = code));
 // "Phone" was chosen, or there is no other. The window shows the code, and then what the phone sees
-export function usePhone() {
+function usePhone() {
   if (state.song) state.source.pause(); // the window lies over the song's video
   shut = false;
   if (!secret) connect(newSecret());
@@ -105,6 +106,9 @@ function tell(asked) {
   }
   // A phone that was opened again doesn't film the same song a second time
   link?.say({ ...songNow(asked), round: film && !films.get(state.id)?.last ? state.id : null, film, mic: onPhone() });
+  const song = JSON.stringify({ song: state.song, lyrics: state.song && lyricsNow() }); // the phone can show the lyrics too
+  if (song !== sentSong) link?.say(JSON.parse(song));
+  sentSong = song;
 }
 // A phone that comes while a song is recorded takes over afterwards
 function arrive() {
@@ -116,7 +120,7 @@ setInterval(() => {
   if (changes() !== told && link) tell();
   if (!linked || !hasPhone() || state.recording || fetching()) return;
   end();
-  toast('In a duet, the phone that sings can film too: choose "With video" there.');
+  toast('In a duet, the phone that sings films. For that, choose "Phone" again.');
 }, 50);
 
 async function connect(first) {
@@ -125,6 +129,7 @@ async function connect(first) {
     onSecret: newCode,
     onState(isLinked) {
       const was = linked; // not after "Disconnect the phone"
+      sentSong = null;
       linked = isLinked;
       clearTimeout(goneSoon);
       if (linked) {
@@ -291,6 +296,11 @@ export function filmFor(code) {
     facing = facing === 'user' ? 'environment' : 'user';
     openLens();
   };
+  $('lensWords').onclick = () => {
+    words = !words;
+    settings.set('words', words);
+    showWords();
+  };
   addEventListener('resize', fit);
   // Another app or the lock takes the camera away: the video ends here, and the camera opens again when the phone is back
   document.addEventListener('visibilitychange', () => {
@@ -308,6 +318,12 @@ function onState(isLinked, reached) {
 }
 function follow(news) {
   if (news.over) return location.replace(location.pathname);
+  if ('song' in news) {
+    if (news.song?.key !== state.song?.key) clock.reset();
+    state.song = news.song;
+    showLyricsOfPc(news.lyrics);
+    return showWords();
+  }
   hearPc(news);
   const { round, film: on } = news;
   if (film && film.round !== round) {
@@ -358,6 +374,15 @@ function tellMic() {
   showHere();
 }
 
+// Only the lyrics, instead of what the camera sees
+let words = settings.get('words', false);
+function showWords() {
+  const on = words && !!lens && !!state.song;
+  $('lensWords').hidden = !lens || !state.song; // a computer with an older version tells no song
+  setText($('lensWords'), words ? 'Show the camera' : 'Show only the lyrics');
+  if (document.body.classList.toggle('words', on)) focusLyrics();
+}
+
 function closeLens() {
   opens++;
   if (filming()) stopFilm();
@@ -365,6 +390,7 @@ function closeLens() {
   lens = $('lens').srcObject = null;
   link?.show(null);
   $('lens').hidden = $('lensTurn').hidden = true;
+  showWords();
 }
 async function openLens() {
   closeLens(); // phones open only one camera at a time
@@ -382,6 +408,7 @@ async function openLens() {
     $('lens').classList.toggle('mirror', (track.getSettings().facingMode || facing) === 'user');
     Object.assign($('lens'), { srcObject: stream, hidden: false });
     $('lensOn').hidden = true;
+    showWords();
     link?.say(myCam());
     link?.show(track);
     showHere();

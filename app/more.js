@@ -1,8 +1,8 @@
 // Songs to sing after a song, without a key: YouTube has a mix for every video, and its player tells which videos are in it.
-import { lyricsOf, singer } from './lyrics.js?v=24';
-import { songOf, videosIn } from './playlist.js?v=24';
-import { findVideos, hasKey } from './search.js?v=24';
-import { isBy, isSameSong } from './titles.js?v=24';
+import { lyricsOf, singer } from './lyrics.js?v=25';
+import { songOf, videosIn } from './playlist.js?v=25';
+import { findVideos, hasKey } from './search.js?v=25';
+import { isBy, isSameSong } from './titles.js?v=25';
 
 const TITLES = 15; // asked at once
 const LYRICS = 3; // asked at once: once or twice, and up to four times if no song has any

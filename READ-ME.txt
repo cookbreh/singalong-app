@@ -37,8 +37,9 @@ Sing with someone in the same room, with a phone
      the computer. The phone shows the same lyrics and records too.
   3. After "Stop", the phone sends its voice to the computer. There you hear
      both, and "Computer" and "Phone" each have their own volume and timing.
-     The phone can film too: choose "With video" on the phone before you
-     record. The computer shows it live, and gets the video with the voice.
+     One camera can film too: choose "Webcam" or "Phone" on the computer, or
+     "With video" on the phone, before you record. The computer shows the
+     phone's picture live, and gets the video with the voice.
   4. "Songs" on the phone is for choosing: add a song there, start the next
      one, or press "Record" and "Play" of the computer from where you are.
   If the connection breaks for good, the voice stays on the phone. Open
@@ -62,9 +63,11 @@ Film yourself
   Or choose "Phone": a code appears. Scan it with your phone and press
   "Allow the camera" there. The computer then shows live what the phone sees.
   Lean the phone on something at eye level, and choose its front or back
-  camera on the phone. It films whenever you record, for as many songs as
+  camera on the phone. "Show only the lyrics" there turns the phone into your
+  lyrics while it films. It films whenever you record, for as many songs as
   you like, and the computer records your voice. Both devices need the same
-  Wi-Fi.
+  Wi-Fi. To record your voice with the phone too, choose "Phone" under
+  "Microphone" on the computer.
 
 From YouTube to Singalong with one click
   Press "From YouTube with one click" at the top. Pull the red button "Sing
