@@ -8,7 +8,7 @@
 import { createServer } from 'node:http';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { tmpdir, uptime } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -157,6 +157,11 @@ function phoneCamera() {
     return new MediaStream([track]);
   };
   media.enumerateDevices = async () => [{ kind: 'videoinput' }, { kind: 'videoinput' }];
+  // Now and then a browser says an impossible time for a picture
+  const ask = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (use) {
+    return ask.call(this, (time, about) => use(window.oddTimes ? -50000 : time, about));
+  };
   // Another app comes to the front: the page is hidden, and the camera gives nothing more
   let hidden = false;
   Object.defineProperty(document, 'hidden', { get: () => hidden });
@@ -391,6 +396,10 @@ async function keepEvidence(pc, bytes) {
   const folder = await mkdtemp(join(tmpdir(), 'phone-as-camera-'));
   await writeFile(join(folder, 'download.mp4'), bytes);
   await writeFile(join(folder, 'film.mp4'), Buffer.from(film.split(',')[1], 'base64'));
+  const parts = await pc.evaluate(
+    async () => (await import('./base.js?v=' + document.querySelector('[name=singalong-version]').content)).state.take.video.parts,
+  );
+  console.log(`     its parts: ${JSON.stringify(parts)}, the machine runs for ${Math.round(uptime())} s`);
   console.log(`     both files are in ${folder}. Read again: ${JSON.stringify(await measure(pc, bytes))}`);
 }
 
@@ -465,6 +474,7 @@ async function twoSongs() {
   check(`on Edit it plays in step with the song (${ms(middle(early))} early)`, Math.abs(middle(early)) <= 80, early);
 
   await pc.click('#again');
+  await phone.evaluate(() => (window.oddTimes = true));
   await record(pc, phone, 5);
   await pc.click('#rec');
   const two = await filmed(pc);
