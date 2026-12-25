@@ -1,16 +1,16 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
-import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=35';
-import { MOST, nextLine, nextSongs, playNext } from './next.js?v=35';
-import { isListening } from './listener.js?v=35';
-import { singer, singerKnown } from './lyrics.js?v=35';
-import { moreSongs } from './more.js?v=35';
-import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=35';
-import { linkedSongs } from './playlist.js?v=35';
-import { card, findVideos, hasKey, isLink } from './search.js?v=35';
-import { sungSongs } from './sung.js?v=35';
-import { isBy, linkedList, linkedVideo } from './titles.js?v=35';
-import { readyText } from './duet.js?v=35';
+import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=36';
+import { MOST, nextLine, nextSongs, playNext } from './next.js?v=36';
+import { isListening } from './listener.js?v=36';
+import { singer, singerKnown } from './lyrics.js?v=36';
+import { moreSongs } from './more.js?v=36';
+import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=36';
+import { linkedSongs } from './playlist.js?v=36';
+import { card, findVideos, hasKey, isLink } from './search.js?v=36';
+import { sungSongs } from './sung.js?v=36';
+import { isBy, linkedList, linkedVideo } from './titles.js?v=36';
+import { readyText } from './duet.js?v=36';
 
 export const list = nextSongs(settings);
 // What the app offers while the list is empty. It is forgotten when the page closes
@@ -79,7 +79,7 @@ export async function askFor(text, by, outdated, place) {
   if (!linkedVideo(text) && !linkedList(text))
     return { said: 'That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.' };
   try {
-    const { songs, refused } = await linkedSongs(text, place);
+    const { songs, refused } = await linkedSongs(text, place, outdated);
     if (outdated()) return {};
     return linkedVideo(text) ? add(songs[0], by) : { said: addAll(songs, refused), added: true };
   } catch (e) {
@@ -251,8 +251,9 @@ function close() {
   // The player doesn't stay at the edge any more: it is brought back at once, before anybody sees it gone
   $('screen').scrollIntoView({ block: 'nearest' });
 }
-// The small player would be hidden there, or have no room. These clicks come before those in main.js
-for (const id of ['tab-song', 'bigBtn', 'rec']) $(id).addEventListener('click', () => looking && close());
+// The small player would be hidden there, or have no room. These clicks come before those in main.js, which does it for the Song page
+export const stopLooking = () => looking && close();
+for (const id of ['bigBtn', 'rec']) $(id).addEventListener('click', stopLooking);
 
 const look = (count, pressed) => (looking ||= lookFor(count, pressed));
 async function lookFor(count, pressed) {
@@ -273,7 +274,7 @@ async function lookFor(count, pressed) {
   const first = !mine.length;
   if (first) showMore(offers.all(), name);
   const missing = first ? count - mine.length : count;
-  const songs = await moreSongs(state.song, [...opened, ...list.all(), ...mine], missing, more, pressed).catch(() => []);
+  const songs = await moreSongs(state.song, [...opened, ...list.all(), ...mine], missing, more, pressed, outdated).catch(() => []);
   sung.keep(name, songs);
   if (outdated()) return;
   looking = null;

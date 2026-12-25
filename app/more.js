@@ -1,8 +1,8 @@
 // Songs to sing after a song, without a key: YouTube has a mix for every video, and its player tells which videos are in it.
-import { lyricsOf, singer } from './lyrics.js?v=35';
-import { songOf, videosIn } from './playlist.js?v=35';
-import { findVideos, hasKey } from './search.js?v=35';
-import { isBy, isSameSong } from './titles.js?v=35';
+import { lyricsOf, singer } from './lyrics.js?v=36';
+import { songOf, videosIn } from './playlist.js?v=36';
+import { findVideos, hasKey } from './search.js?v=36';
+import { isBy, isSameSong } from './titles.js?v=36';
 
 const TITLES = 15; // asked at once
 const LYRICS = 3; // asked at once: once or twice, and up to four times if no song has any
@@ -14,9 +14,9 @@ let mix = []; // videos to choose from. It serves for all songs that come from i
 let from; // the list that it began with
 
 const lists = new Map(); // what YouTube answered about lists and mixes. A list that it refuses has no videos
-async function listOf(name, place) {
+async function listOf(name, place, outdated) {
   try {
-    if (!lists.has(name)) lists.set(name, await videosIn(name, place, PATIENCE));
+    if (!lists.has(name)) lists.set(name, await videosIn(name, place, outdated, PATIENCE));
   } catch (e) {
     if (!e.again) lists.set(name, []); // else there was no answer: it may be asked again later
   }
@@ -41,21 +41,23 @@ async function songsOf(ids, besides) {
 // The best ones for after this song: first the same singer, and songs with lyrics.
 // They come from the list in the song's link, if it has one, or else from YouTube's mix for the song.
 // besides: songs that aren't wanted. place: where YouTube's player may be seen for a second.
+// outdated: tells if nobody waits for them any more.
 // pressed: somebody asks for more songs. Then all songs of the singer come before the others, a used up mix goes on with the mix of
 // another song of the singer, and with a key the singer is searched if there are few: that costs one of 100 free searches a day
 let last = Promise.resolve();
-export function moreSongs(song, besides, count, place, pressed = false) {
+export function moreSongs(song, besides, count, place, pressed = false, outdated = () => false) {
   const name = singer(); // now, because another song may be open after the wait
-  const songs = last.then(() => choose(song, name, besides, count, place, pressed));
-  last = songs.catch(() => {}); // one after the other: they share the mix, and only one small player may be open
+  const songs = last.then(() => choose(song, name, besides, count, place, pressed, outdated));
+  last = songs.catch(() => {}); // one after the other: they share the mix
   return songs;
 }
-async function choose(song, name, besides, count, place, pressed) {
+async function choose(song, name, besides, count, place, pressed, outdated) {
+  if (outdated()) return [];
   const { key, list } = song;
   const bySinger = (s) => isBy(s, name);
   const singerFirst = (a, b) => bySinger(b) - bySinger(a);
   if (!mix.includes(key) || (list && list !== from)) {
-    const ids = list ? await listOf(list, place) : [];
+    const ids = list ? await listOf(list, place, outdated) : [];
     const at = ids.indexOf(key) + 1;
     mix = [key, ...ids.slice(at), ...ids.slice(0, at)];
     from = lists.has(list) && list;
@@ -65,7 +67,7 @@ async function choose(song, name, besides, count, place, pressed) {
     const others = pressed ? besides.filter((s) => s.kind === 'yt' && bySinger(s)) : [];
     for (const mixOf of [song, ...others].map((s) => 'RD' + s.key)) {
       const asked = lists.has(mixOf);
-      mix.push(...(await listOf(mixOf, place)));
+      mix.push(...(await listOf(mixOf, place, outdated)));
       if (!asked) break; // one new mix is enough
     }
     mix = [...new Set(mix)];

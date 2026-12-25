@@ -53,11 +53,13 @@ function check(name, ok, details = '') {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${details !== '' && !ok ? ': ' + JSON.stringify(details) : ''}`);
 }
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const comes = (page, test, arg, timeout = 15000) =>
-  page.waitForFunction(test, arg, { timeout, polling: 50 }).then(
-    () => true,
-    () => false,
-  );
+// waitForFunction doesn't wait for a test that is async: it takes the promise for a yes
+const comes = async (page, test, arg, timeout = 15000) => {
+  for (const end = Date.now() + timeout; Date.now() < end; await sleep(50)) {
+    if (await page.evaluate(test, arg).catch(() => false)) return true;
+  }
+  return false;
+};
 const args = ['--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
 
 /* ---------- A computer whose browser can be closed hard ---------- */
@@ -232,7 +234,7 @@ async function own() {
 
   const { takes: both } = await kept(page);
   await page.evaluate(async (id) => {
-    const { deleteTake, savePart } = await import('./storage.js?v=35');
+    const { deleteTake, savePart } = await import('./storage.js?v=36');
     await savePart(id, 'about', 0, {});
     await deleteTake(id);
   }, both[0].id);
@@ -263,8 +265,8 @@ async function phoneFilms() {
   const pictures = await comes(
     page,
     async () => {
-      const { loadParts } = await import('./storage.js?v=35');
-      const { state } = await import('./base.js?v=35');
+      const { loadParts } = await import('./storage.js?v=36');
+      const { state } = await import('./base.js?v=36');
       return (await loadParts(state.id, 'film')).some(({ file }) => file.size > 4000);
     },
     null,
@@ -308,8 +310,8 @@ async function longOne() {
     const saved = await page
       .evaluate(
         async (minutes) => {
-          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=35');
-          const { saveVideo } = await import('./video.js?v=35');
+          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=36');
+          const { saveVideo } = await import('./video.js?v=36');
           // A piece of video for every second of five minutes, and the voice
           const parts = [];
           for (let second = 0; second < 300; second++) {
