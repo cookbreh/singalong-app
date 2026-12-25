@@ -125,7 +125,10 @@ let own = null; // how loud the singer is, from the few words before the song. n
 let quiet = false; // nothing was heard for some seconds
 let slots, watch, line;
 // Before the song: how loud is this singer? main.js waits for the answer. False: somebody pressed Stop
+let turn; // whoever pressed Stop may press Sing again at once
 export async function hearSinger(mic) {
+  const mine = (turn = {});
+  const over = () => !state.recording || turn !== mine;
   own = null;
   quiet = false;
   slots = [];
@@ -139,7 +142,7 @@ export async function hearSinger(mic) {
   };
   const sr = mic.ctx.sampleRate;
   const listen = () => {
-    if (!state.recording) return true;
+    if (over()) return true;
     const last = heard.slice(-Math.ceil((10 * sr) / (heard[0]?.length || 1)));
     const pcm = new Float32Array(last.reduce((sum, part) => sum + part.length, 0));
     last.reduce((at, part) => (pcm.set(part, at), at + part.length), 0);
@@ -152,7 +155,7 @@ export async function hearSinger(mic) {
     return own !== null;
   };
   for (let done = false; !done; done = listen()) await new Promise((ok) => setTimeout(ok, 200));
-  if (!state.recording) return false;
+  if (over()) return false;
   mic.onSound = onSound;
   watch = setInterval(follow, 500);
   return true;

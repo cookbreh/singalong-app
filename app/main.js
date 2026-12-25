@@ -264,28 +264,26 @@ async function record() {
   const { song, source } = state;
   askingForMic = true;
   say('Allow the microphone if your browser asks.');
+  let mic;
   try {
-    const mic = await openMic();
+    mic = await openMic();
     if (state.song !== song || state.view !== 'sing' || (big && !state.singer)) return mic.close();
-    if (state.singer) {
-      beginRecording(mic); // without a name nothing goes to the disk
-      updateButtons();
-      if (!(await hearSinger(mic))) return;
-      source.seek(0);
-      source.play();
-      return true;
+    if (state.singer) beginRecording(mic); // without a name nothing goes to the disk
+    else {
+      state.id = crypto.randomUUID();
+      beginRecording(mic, state.id, { song, sungWith: state.voices[0]?.id });
+      startVideo(mic);
+      if (!state.voices.length) state.round = state.id; // a phone in the duet records too
+      listenAlong();
     }
-    state.id = crypto.randomUUID();
-    beginRecording(mic, state.id, { song, sungWith: state.voices[0]?.id });
-    startVideo(mic);
-    if (!state.voices.length) state.round = state.id; // a phone in the duet records too
-    listenAlong();
   } catch (e) {
     return say(e.message, true);
   } finally {
     askingForMic = false;
   }
-  if (source.time() > source.duration() - 1) source.seek(0);
+  updateButtons();
+  if (state.singer && !(await hearSinger(mic))) return;
+  if (state.singer || source.time() > source.duration() - 1) source.seek(0);
   source.play();
   updateButtons();
   return true;

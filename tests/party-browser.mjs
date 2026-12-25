@@ -37,7 +37,7 @@ async function withSinger(page) {
   await page.reload();
 }
 const openParty = async (page) => {
-  await page.click('#moreBtn');
+  if (await page.isVisible('#moreBtn')) await page.click('#moreBtn'); // on a phone
   await page.click('#partyBtn');
 };
 async function choose(page, id) {
