@@ -17,6 +17,7 @@ export const fetching = () => rounds.size > 0 || [...films.values()].some((film)
 const inUse = () => $('cam').value === 'phone';
 const SCAN = $('camMsg').textContent;
 const COMING = 'The video is still coming from the phone…';
+const CAMERA_OFF = "The phone's camera is off. Look at the phone.";
 const CAMERA_STOPPED = "The phone's camera stopped. Your voice is still recorded.";
 const films = new Map(); // by round: { parts, type, began, last } from the phone, { take, pieces } from the recording
 let secret;
@@ -24,26 +25,27 @@ let shut = false; // something else was chosen: then a phone that comes back lea
 let gone = false; // the phone didn't come back in time
 let camera = null; // the phone's, once it told: { on, front }
 let sees = null; // its live picture
-let leaving = false; // it was disconnected while it was away, and has to hear it when it is back
 let goneSoon, told;
 
 const newCode = (code) => showCode('camera', (secret = code));
 // "Phone" was chosen, or there is no other. The window shows the code, and then what the phone sees
 export function usePhone() {
   if (state.song) state.source.pause(); // the window lies over the song's video
-  leaving = shut = false;
+  shut = false;
   if (!secret) connect(newSecret());
   else if (!linked) newCode(secret);
   $('cam').value = 'phone';
-  setText($('camMsg'), gone ? 'The phone is gone. Wake it up, or scan the code again.' : SCAN);
   draw();
   if (!$('camDlg').open) $('camDlg').showModal();
 }
 // Shows what the phone sees, in the window and on Sing
 function draw() {
   const on = linked && inUse() && !!camera?.on;
+  const was = $('camDlg').classList.contains('sees');
   $('camDlg').classList.toggle('sees', on);
-  showLive(on ? sees : null, camera?.front);
+  const off = linked && camera && !camera.on;
+  setText($('camMsg'), gone ? 'The phone is gone. Wake it up, or scan the code again.' : off ? CAMERA_OFF : SCAN);
+  if (on || was) showLive(on ? sees : null, camera?.front); // or it would close the picture of a duet's phone
   showLine();
 }
 $('camDlg').onclose = () => {
@@ -66,7 +68,6 @@ $('camEnd').onclick = () => {
   $('camDlg').close();
 };
 function end() {
-  leaving = !linked;
   link.say({ over: true });
   sessionStorage.removeItem('camera');
   forget();
@@ -84,7 +85,7 @@ export function showLine(onlyTrouble) {
   const button = (textContent) => ({ textContent, className: 'text film', onclick: usePhone });
   if (gone) say('The phone is gone.', true, button('Show the code'));
   else if (!linked) return;
-  else if (camera && !camera.on) say("The phone's camera is off. Look at the phone.", true);
+  else if (camera && !camera.on) say(CAMERA_OFF, true);
   else if (!onlyTrouble) say('Phone connected. Put on headphones.', false, button('Show the picture'));
 }
 
@@ -101,7 +102,7 @@ function tell(asked) {
 }
 // A phone that comes while a song is recorded takes over afterwards
 function arrive() {
-  if (!shut && !(state.recording && !inUse())) $('cam').value = 'phone';
+  if (!shut && !hasPhone() && !(state.recording && !inUse())) $('cam').value = 'phone';
   draw();
 }
 setInterval(() => {
@@ -117,19 +118,15 @@ async function connect(first) {
   link = await openLink(first, 'pc', {
     onSecret: newCode,
     onState(isLinked) {
+      const was = linked; // not after "Disconnect the phone"
       linked = isLinked;
       clearTimeout(goneSoon);
-      if (linked && leaving) {
-        linked = leaving = false;
-        return link.say({ over: true });
-      }
       if (linked) {
         gone = false;
         return arrive();
       }
-      camera = sees = null;
       draw();
-      goneSoon = setTimeout(phoneGone, 5000); // often it is back at once
+      if (was) goneSoon = setTimeout(phoneGone, 5000); // often it is back at once
     },
     onMessage(news) {
       if (news.asked) tell(news.asked);
@@ -173,7 +170,7 @@ function phoneGone() {
   gone = true;
   for (const film of films.values()) if (film.take && !film.kept) keep(film, 'The phone is gone');
   if (state.recording) toast('The phone is gone. Your voice is still recorded.');
-  showLine();
+  draw();
 }
 // Saves what is here. why: nothing more comes, or not soon. If the phone does come back with the rest, that is saved too
 function keep(film, why = film.why) {

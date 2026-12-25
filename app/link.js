@@ -161,7 +161,8 @@ export async function openLink(
   }
 
   /* The live picture. It is added when the connection stands, so the two find each other as fast as without it */
-  async function show(track) {
+  const halfway = (act) => (what) => act(what).catch(() => {}); // the connection may end halfway. The next one starts it anew
+  const show = halfway(async (track) => {
     shown = track;
     const mine = peer;
     if (!linked || (!track && !mine.picture)) return;
@@ -169,14 +170,14 @@ export async function openLink(
     mine.picture = mine.addTransceiver(track, { direction: 'sendonly', sendEncodings: [{ maxBitrate: LIVE }] }).sender;
     await mine.setLocalDescription();
     talk.send(JSON.stringify({ sdp: mine.localDescription.sdp }));
-  }
-  async function agree(sdp) {
+  });
+  const agree = halfway(async (sdp) => {
     const mine = peer;
     await mine.setRemoteDescription({ type: me === 'pc' ? 'offer' : 'answer', sdp });
     if (me !== 'pc') return;
     await mine.setLocalDescription();
     talk.send(JSON.stringify({ sdp: mine.localDescription.sdp }));
-  }
+  });
 
   /* Files: a message that says what comes, an answer that says from where, then the bytes in pieces */
   function receive(data) {

@@ -38,6 +38,8 @@ export function cameraToPc(track) {
   link?.say({ camera: !!track });
 }
 let phoneSees = null; // the live picture
+let phoneFilms = false; // its camera is on
+const drawPhone = () => showLive(hasPhone() && phoneFilms ? phoneSees : null, true);
 let waiting = false; // the phone has recorded a voice that isn't here yet
 let filmComing = false; // and a video of which only a part is here
 const FILM_COMING = 'The phone is sending its video…';
@@ -133,7 +135,7 @@ async function openDuet(secret) {
       document.body.classList.toggle('duet', linked);
       setText($('duetMsg'), 'The phone is gone. Scan the code again.');
       $('duetMsg').classList.add('warn');
-      if (!linked) showLive((phoneSees = null));
+      drawPhone();
       if (linked) aboutPhone();
       else setTimeout(() => !hasPhone() && aboutPhone(), 4000); // often it is back at once
     },
@@ -141,7 +143,10 @@ async function openDuet(secret) {
       if (news.asked) tell(news.asked);
       if (typeof news.wish === 'string' && news.wish.trim()) wish(news.wish, news.by);
       if (news.press) press(news.press, news.key);
-      if ('camera' in news) showLive(news.camera ? phoneSees : null, true);
+      if ('camera' in news) {
+        phoneFilms = news.camera === true;
+        drawPhone();
+      }
       if (news.nothing) {
         waiting = false;
         if (state.view === 'edit') say('The phone recorded nothing.', true);
@@ -153,7 +158,10 @@ async function openDuet(secret) {
       }
       checkVersion(news.version);
     },
-    onShow: (stream) => showLive((phoneSees = stream), true),
+    onShow(stream) {
+      phoneSees = stream;
+      drawPhone();
+    },
     onProgress(bytes, size, about) {
       if (filmComing || !about?.video || bytes >= size) return;
       filmComing = true;

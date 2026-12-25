@@ -108,8 +108,9 @@ async function openCam() {
     toPc(cam.getVideoTracks()[0]);
     if (voice) startVideo(voice); // Record was pressed while the browser asked for the camera
   } catch (e) {
-    if (e?.name === 'NotFoundError' && alone()) usePhone();
-    else switchOff(whyNot(e, onPhone()));
+    const still = $('cam').value === 'own'; // or something else was chosen while the browser asked
+    if (still && e?.name === 'NotFoundError' && alone()) usePhone();
+    else if (still) switchOff(whyNot(e, onPhone()));
   }
   opening = false;
   followSwitch(); // it may have changed meanwhile
