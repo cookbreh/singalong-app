@@ -98,7 +98,7 @@ const look = (page) =>
 const smallPlayer = (page, place) =>
   page.evaluate((place) => {
     document.querySelector('.lister')?.remove();
-    document.getElementById('more').hidden = place !== '#more';
+    document.getElementById('more').open = place === '#more'; // as after a song
     if (!place) return;
     const box = Object.assign(document.createElement('div'), { className: 'lister' });
     document.querySelector(place).append(box);

@@ -1,7 +1,7 @@
 // Plays the song: YouTube's own player or an audio file, both used the same way.
 // On the phone in a duet the song plays on the PC instead: `pc` is used like the others, but it can't start or stop anything.
 // Also keeps the song clock that lyrics, recording and playback follow.
-import { $, el, median, now, state, toast, until } from './base.js?v=17';
+import { $, el, median, now, state, toast, until } from './base.js?v=22';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 export const YT_ERRORS = {
@@ -123,7 +123,7 @@ let pc = { running: false, stands: 0, length: 0 }; // what the PC said last, see
 const limits = [];
 const atLeast = () => Math.max(...limits.map(([low]) => low));
 const atMost = () => Math.min(...limits.map(([, high]) => high));
-const pcAhead = () => (atLeast() + atMost()) / 2;
+export const pcAhead = () => (atLeast() + atMost()) / 2;
 
 // Phone: it asks four times a second, and this gets the answers
 export function hearPc({ asked, ...news }) {

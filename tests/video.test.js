@@ -1,7 +1,19 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ending, endVideo, keepVideo, pictureAt, placeVideo, startVideo, TYPES, videoType, whyNot, WORDS } from '../app/video.js';
+import {
+  checkedVideo,
+  ending,
+  endVideo,
+  keepVideo,
+  pictureAt,
+  placeVideo,
+  startVideo,
+  TYPES,
+  videoType,
+  whyNot,
+  WORDS,
+} from '../app/video.js';
 
 const MP4 = 'video/mp4;codecs="avc1.42E01E,mp4a.40.2"';
 const only =
@@ -55,6 +67,8 @@ test('every camera failure has its sentence', () => {
   assert.equal(whyNot(failure('NotAllowedError')), WORDS.blocked);
   assert.equal(whyNot(failure('NotFoundError')), WORDS.none);
   assert.equal(whyNot(failure('NotReadableError')), WORDS.busy);
+  assert.equal(whyNot(failure('NotFoundError'), true), WORDS.nonePhone); // on a phone nothing can be plugged in
+  assert.equal(whyNot(failure('NotAllowedError'), true), WORDS.blocked);
   assert.equal(whyNot(failure('AbortError', 'it broke')), WORDS.other + 'it broke');
   assert.equal(whyNot('text'), WORDS.other + 'text');
   assert.equal(whyNot(undefined), WORDS.other + 'undefined');
@@ -106,4 +120,32 @@ test('where nothing was sung, the nearest picture stands still', () => {
   near(pictureAt(parts, -3), 1, true);
   near(pictureAt(parts, 20), 22, true);
   near(pictureAt(parts, 99), 32, true);
+});
+
+test("of a phone's video only what a video's details can be is taken", () => {
+  const parts = [{ from: 0, to: 4.5, ahead: -0.31 }];
+  const type = 'video/webm;codecs="vp9,opus"';
+  assert.deepEqual(checkedVideo({ type, size: 5, parts, more: 1 }), { type, parts });
+  assert.deepEqual(checkedVideo({ type: 'video/mp4', parts: [{ ...parts[0], more: 1 }] }), { type: 'video/mp4', parts });
+  for (const known of TYPES) assert.ok(checkedVideo({ type: known, parts }), known);
+  const bad = [
+    undefined,
+    null,
+    'video',
+    {},
+    { type },
+    { type, parts: [] },
+    { type, parts: 'many' },
+    { type, parts: [null] },
+    { type, parts: [{ from: 0, to: 1 }] },
+    { type, parts: [{ from: 0, to: '1', ahead: 0 }] },
+    { type, parts: [{ from: 0, to: Infinity, ahead: 0 }] },
+    { type, parts: [...parts, { from: NaN, to: 1, ahead: 0 }] },
+    { type, parts: Array(501).fill(parts[0]) },
+    { type: 'text/html', parts },
+    { type: 'video/webm<script>', parts },
+    { type: 'video/ogg', parts },
+    { type: 5, parts },
+  ];
+  for (const video of bad) assert.equal(checkedVideo(video), null, JSON.stringify(video));
 });

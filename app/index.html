@@ -6,36 +6,39 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="17">
+<meta name="singalong-version" content="22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8e8e5'/%3E%3Crect width='10' height='32' fill='%23e5533a'/%3E%3Ccircle cx='21' cy='16' r='6' fill='%23161615'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=22">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=17">
-<link rel="modulepreload" href="base.js?v=17">
-<link rel="modulepreload" href="storage.js?v=17">
-<link rel="modulepreload" href="player.js?v=17">
-<link rel="modulepreload" href="recorder.js?v=17">
-<link rel="modulepreload" href="sound.js?v=17">
-<link rel="modulepreload" href="lyrics.js?v=17">
-<link rel="modulepreload" href="listener.js?v=17">
-<link rel="modulepreload" href="hear.js?v=17">
-<link rel="modulepreload" href="match.js?v=17">
-<link rel="modulepreload" href="model.js?v=17">
-<link rel="modulepreload" href="titles.js?v=17">
-<link rel="modulepreload" href="edit.js?v=17">
-<link rel="modulepreload" href="search.js?v=17">
-<link rel="modulepreload" href="upnext.js?v=17">
-<link rel="modulepreload" href="playlist.js?v=17">
-<link rel="modulepreload" href="more.js?v=17">
-<link rel="modulepreload" href="next.js?v=17">
-<link rel="modulepreload" href="share.js?v=17">
-<link rel="modulepreload" href="duet.js?v=17">
-<link rel="modulepreload" href="video.js?v=17">
-<link rel="modulepreload" href="link.js?v=17">
-<link rel="modulepreload" href="introduce.js?v=17">
-<link rel="modulepreload" href="schnorr.js?v=17">
-<link rel="modulepreload" href="qr.js?v=17">
+<link rel="modulepreload" href="main.js?v=22">
+<link rel="modulepreload" href="base.js?v=22">
+<link rel="modulepreload" href="storage.js?v=22">
+<link rel="modulepreload" href="player.js?v=22">
+<link rel="modulepreload" href="recorder.js?v=22">
+<link rel="modulepreload" href="sound.js?v=22">
+<link rel="modulepreload" href="lyrics.js?v=22">
+<link rel="modulepreload" href="listener.js?v=22">
+<link rel="modulepreload" href="hear.js?v=22">
+<link rel="modulepreload" href="match.js?v=22">
+<link rel="modulepreload" href="model.js?v=22">
+<link rel="modulepreload" href="titles.js?v=22">
+<link rel="modulepreload" href="edit.js?v=22">
+<link rel="modulepreload" href="search.js?v=22">
+<link rel="modulepreload" href="upnext.js?v=22">
+<link rel="modulepreload" href="playlist.js?v=22">
+<link rel="modulepreload" href="more.js?v=22">
+<link rel="modulepreload" href="next.js?v=22">
+<link rel="modulepreload" href="sung.js?v=22">
+<link rel="modulepreload" href="share.js?v=22">
+<link rel="modulepreload" href="duet.js?v=22">
+<link rel="modulepreload" href="video.js?v=22">
+<link rel="modulepreload" href="join.js?v=22">
+<link rel="modulepreload" href="camera.js?v=22">
+<link rel="modulepreload" href="link.js?v=22">
+<link rel="modulepreload" href="introduce.js?v=22">
+<link rel="modulepreload" href="schnorr.js?v=22">
+<link rel="modulepreload" href="qr.js?v=22">
 </head>
 <body data-view="song">
 <header id="obi">
@@ -65,7 +68,8 @@
       <p class="hint with-key">Can't find it? Paste the link of a YouTube video or playlist into the same field.</p>
       <p class="hint no-key">Find your song on <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a>, copy its link and paste it here. A playlist works too.</p>
       <div class="acts"><label class="text" for="songFile">Use an audio file</label><input id="songFile" type="file" accept="audio/*,video/mp4,video/webm"><button id="turnOn" class="text no-key" type="button">Search songs by name</button><button id="resume" class="text" type="button" hidden></button><button id="nextStart" class="text" type="button" hidden></button></div>
-      <div id="library" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
+      <div id="sung" class="shelf" hidden><h2>More from singers you sang</h2><ul></ul></div>
+      <div id="library" class="shelf" hidden><h2>Recordings</h2><ul id="takes"></ul></div>
       <small>By using Singalong you agree to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's Terms of Service</a> and to the <button class="text privacy" type="button">privacy notes</button>.</small>
     </section>
 
@@ -77,6 +81,8 @@
       <div id="controls">
         <p id="time"><span id="now">0:00</span><span id="len"></span></p>
         <video id="camView" class="sing" muted playsinline hidden aria-label="What the camera sees"></video>
+        <img id="camStill" class="sing" hidden alt="What the phone's camera sees">
+        <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
         <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><label class="check text"><input id="cam" type="checkbox">With video</label><button id="bigBtn" class="text" type="button">Big screen</button><button id="layoutBtn" class="text" type="button"></button></div></div>
         <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button><div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div></div>
@@ -94,8 +100,12 @@
           </details>
           <button id="nextNow" class="text" type="button" hidden>Sing now</button>
         </div>
+        <details id="more" hidden><summary>More songs</summary>
+          <div id="moreSongs"></div>
+          <p id="moreMsg" role="status"></p>
+          <button id="moreLoad" class="text" type="button" hidden>Load more</button>
+        </details>
       </div>
-      <div id="more" hidden><h2 id="moreTitle"></h2><ul id="moreSongs" class="songs"></ul></div>
     </section>
 
     <section id="v-sing" aria-label="Lyrics">
@@ -115,6 +125,13 @@
       <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
       <div id="main-fx" class="fx"></div>
       <div id="editBar"><button id="dlVideo" type="button" class="solid" hidden>Download video</button><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
+    </section>
+
+    <section id="v-camera" aria-label="Camera">
+      <video id="lens" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
+      <p data-status role="status"></p>
+      <button id="lensOn" class="solid" type="button">Allow the camera</button>
+      <button id="lensTurn" class="text" type="button" hidden></button>
     </section>
   </main>
 </div>
@@ -141,9 +158,18 @@
     <p>Share one pair of headphones, one ear each. Don't use loudspeakers: YouTube's sound must not be recorded.</p>
     <p>Then choose a song and press Record, here or on the phone under Songs. The other one starts by itself.</p>
     <p>Turn off Bluetooth on the phone, or its headphones become the microphone.</p>
+    <p>The phone can film too: tick "With video" there.</p>
     <button id="duetGo" class="solid" type="button">Continue</button>
     <button id="duetEnd" class="text" type="button">End duet</button>
   </div>
+</dialog>
+
+<dialog id="camDlg" class="side" closedby="any" aria-labelledby="camH">
+  <form method="dialog"><h2 id="camH">Film with your phone</h2><button class="text">Close</button></form>
+  <p>Your phone films you, and this computer records your voice. The video has no music.</p>
+  <div id="cameraCode" role="img" aria-label="QR code for the phone"></div>
+  <p id="camMsg" role="status">Scan this code with the phone's camera, then press "Allow the camera" there.</p>
+  <small>Both devices need the same Wi-Fi. If a browser asks about your local network, press Allow.</small>
 </dialog>
 
 <dialog id="ytbDlg" closedby="any" aria-labelledby="ytbH">
@@ -234,16 +260,16 @@
   <form method="dialog"><h2 id="privH">Privacy</h2><button class="text">Close</button></form>
   <p>Singalong runs in your browser. It has no server, no account and no tracking of its own. If you use it as a website, GitHub delivers the page.</p>
   <h3>What stays on your computer</h3>
-  <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. The songs you want to sing next are deleted after 30 days. To delete everything, clear the data of this page in your browser.</p>
+  <p>Your recordings, your song files, your settings and your Google key are kept in this browser. You can delete each recording in the list. The songs you want to sing next, and the songs shown from singers you sang, are deleted after 30 days. To delete everything, clear the data of this page in your browser.</p>
   <p>If you let Singalong listen to a song, this page hears the sound of its own tab while the song plays, to find when each line is sung. The sound is held only for a short time, until the speech model has heard it, and then thrown away. It is not kept, not sent anywhere, and never put into a recording or a download. Singalong takes only the sound, not the picture. Your browser asks you before each song, and the listening stops by itself. This works in Chrome and Edge on a computer. Recordings still hold only your voice.</p>
-  <p>The camera is on only while "With video" is on. A video holds only what the camera and the microphone record. It stays in this browser, is never sent anywhere, and is deleted with its recording.</p>
+  <p>The camera is on only while "With video" is ticked, and only on the device where you ticked it, or on the phone that films for it. A video holds only what the camera and the microphone record. It stays in the browser that made it and is deleted with its recording. A phone in a duet, or one that is only the camera, gives its video to the computer and keeps none. While that camera is on, the computer also gets small pictures of what it sees, and doesn't keep them.</p>
   <h3>What others receive</h3>
-  <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. After a song it is asked for similar ones. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
-  <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. After a song it also gets the names of some similar ones.</p>
+  <p><b>YouTube (Google)</b> plays the songs. Singalong uses YouTube API Services. YouTube gets the links you open, what you search for and your key. When a song is over or you press "More songs", it is asked for similar ones. With your key, that can use one search. It can show ads and set cookies. See <a href="https://www.google.com/policies/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.</p>
+  <p><b>lrclib.net</b> gets the name of the song and the singer, or of your song file, to find the lyrics. When YouTube is asked for similar songs, it also gets the names of some of them.</p>
   <p><b>Hugging Face</b> delivers the speech model that finds line times, only if you turn it on. The model then listens on your computer.</p>
-  <p><b>In a duet</b>, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, the song or the lyrics.</p>
+  <p><b>In a duet</b>, or when a phone is the camera, public relays (Nostr) and an address server of Cloudflare help the phone and the computer find each other. They see the internet addresses of both, and the relays also your browser and a random number. They don't see your voice, your video, the song or the lyrics.</p>
   <p>The phone can also add songs to the computer's list and press its buttons. What you type there goes straight to the computer, and the computer asks YouTube. Your Google key stays on the computer. The phone only loads the small pictures of the songs that were found.</p>
-  <p>Your voice is never sent to anyone. Only in a duet, the phone sends its recording to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with. And when you copy your recordings to your other device, they go there the same way: directly, encrypted, with the same helpers as in a duet.</p>
+  <p>Your voice and your video are never sent to anyone. Only a phone that scanned the code sends its recording, or its video, to the computer that showed the code: directly, and encrypted. The code works once. Show it only to the person you sing with, or scan it yourself. And when you copy your recordings to your other device, they go there the same way: directly, encrypted, with the same helpers as in a duet.</p>
 </dialog>
 
 <dialog id="lyrDlg" aria-labelledby="lyrH">
@@ -260,6 +286,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=17" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=22" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>

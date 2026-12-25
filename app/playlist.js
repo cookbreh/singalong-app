@@ -1,7 +1,7 @@
 // The songs behind a pasted YouTube link: one video, or all videos of a public playlist. It needs no key and no login.
-import { el, until } from './base.js?v=17';
-import { loadApi, noPlayer, OWNER_BLOCKS } from './player.js?v=17';
-import { linkedList, linkedVideo, listOfVideo } from './titles.js?v=17';
+import { el, until } from './base.js?v=22';
+import { loadApi, noPlayer, OWNER_BLOCKS } from './player.js?v=22';
+import { linkedList, linkedVideo, listOfVideo } from './titles.js?v=22';
 
 const UNKNOWN = "YouTube doesn't know this video. Check the link.";
 const REFUSED = { 400: UNKNOWN, 401: OWNER_BLOCKS, 403: OWNER_BLOCKS, 404: UNKNOWN };
@@ -29,10 +29,12 @@ export async function videosIn(list, place, patience = 8000) {
   await loadApi();
   const box = el('div', { className: 'lister' });
   place.append(box);
-  box.scrollIntoView({ block: 'center' });
+  box.scrollIntoView({ block: 'nearest' });
+  const gone = () => !box.isConnected || place.open === false; // "More songs" was closed, see upnext.js
   let silent = 0;
   try {
     for (const index of [0, 1, 2, 4, 8, 16]) {
+      if (gone()) throw noPlayer();
       let refused = false;
       box.replaceChildren(el('div'));
       const player = new window.YT.Player(box.firstChild, {
@@ -42,7 +44,7 @@ export async function videosIn(list, place, patience = 8000) {
         events: { onError: () => (refused = true) },
       });
       const videos = () => player.getPlaylist?.() || [];
-      await until(() => refused || videos().length, patience);
+      await until(() => refused || videos().length || gone(), patience);
       const ids = new Set(videos());
       player.destroy();
       if (ids.size) return [...ids];

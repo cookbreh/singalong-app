@@ -4,7 +4,7 @@ Sing along to songs on YouTube, record your voice, and hear it with the song. It
 
 **[Open Singalong](https://cookbreh.github.io/singalong-app/)** in Chrome or Edge, or [run it on your own computer](#run-it-on-your-own-computer).
 
-[![An 18-second tour: paste a link, sing while the lyrics follow, sing together with a phone, change your voice, and the next song comes by itself](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
+[![An 18-second tour: paste a link, sing while the lyrics follow, sing together with a phone, listen to yourself, and the next song comes by itself](docs/singalong.gif)](https://cookbreh.github.io/singalong-app/docs/singalong.mp4)
 
 This preview has no sound. [Watch it with sound](https://cookbreh.github.io/singalong-app/docs/singalong.mp4).
 
@@ -14,13 +14,15 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
+- Makes the video small and gives its room to the lyrics, if you tick "Mostly lyrics".
 - Asks for a few taps when the lyrics have no line times: one on each line with a red square. Then they follow the song.
 - Or finds the line times itself by listening to the song once while it plays, in Chrome and Edge on a computer, if you turn that on.
 - Or by listening to your singing, in any browser. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Takes the link of a whole YouTube playlist: its songs come one after the other.
+- Shows more songs by the same singer and similar ones, also while a song plays. A plus puts one on the list of next songs.
 - Offers three more songs after each song. The first one starts by itself if you don't press anything.
 - Records only your voice, in step with the song.
-- Films you with the computer's camera while you sing, if you turn on "With video".
+- Films you while you sing, if you turn on "With video". No camera on your computer? Scan a QR code, and your phone films. In a duet, the phone can film too.
 - Adds a second voice, so two people can sing one song.
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
 - Afterwards you set how loud your voice and the music are, and move your voice if it is early or late.
@@ -44,8 +46,8 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - With YouTube you can download only your voice, not the music. Use headphones: with loudspeakers, the microphone would record YouTube's sound too, and YouTube doesn't allow that.
 - On a TV: connect the laptop with an HDMI cable, or cast the tab from Chrome (Mac: Screen Mirroring, Windows: Win+K). Open a song and press "Big screen". "Layout" there changes the size of the video and the lyrics. Sing for fun there, and record with headphones, because the microphone would record the TV's sound too.
 - When Singalong listens to a song to find its line times, it only hears it. The sound is not kept, not sent anywhere, and never put into a recording or a download.
-- A video holds your picture and your voice, not the music: with headphones, the microphone hears only you. It stays in your browser like the recordings.
-- A duet with a phone works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.
+- A video holds your picture and your voice, not the music: with headphones, the microphone hears only you. It stays in the browser that made it, like the recordings. Only a phone that films for the computer sends its video there, directly and encrypted, and keeps nothing.
+- A duet with a phone, or a phone as the camera, works in a normal home Wi-Fi. Many guest and hotel networks keep devices apart, so it can't work there.
 - Searching songs by name needs a free key from Google. The app shows how to get it. Pasting links works without a key.
 
 ## Privacy and rules

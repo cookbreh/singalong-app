@@ -62,6 +62,7 @@ export const state = {
   pcm: null, // the sound of that recording, loaded when Edit opens
   voices: [], // the recordings you hear with the song: in Edit the open one and the other voice of a duet, in Sing the one you sing with
   recording: false,
+  id: null, // the id of the recording that runs
   round: null, // in a duet with a phone: the id of the recording that both make now
 };
 
@@ -123,4 +124,4 @@ function closeToast() {
 
 export const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Brings something into view that may be below the edge of a small screen
-export const seen = (e) => e.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' });
+export const seen = (e, block = 'nearest') => e.scrollIntoView({ block, behavior: lessMotion() ? 'auto' : 'smooth' });

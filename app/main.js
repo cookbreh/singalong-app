@@ -1,29 +1,33 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=17';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=17';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=17';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=17';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=17';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=17';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=17';
-import { findOtherUpload, onPick } from './search.js?v=17';
-import { addAll, nextComes, onOpen, songOpens, songOver } from './upnext.js?v=17';
-import { copyHere, onShare } from './share.js?v=17';
-import { linkedSongs } from './playlist.js?v=17';
-import { linkedVideo } from './titles.js?v=17';
-import { aboutPhone, hasPhone, joinDuet, lateness, onPhoneVoice, readyText } from './duet.js?v=17';
-import { endVideo, keepVideo, setup as setupVideo, startVideo } from './video.js?v=17';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=22';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=22';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=22';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=22';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=22';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=22';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=22';
+import { findOtherUpload, onPick } from './search.js?v=22';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=22';
+import { sungSongs } from './sung.js?v=22';
+import { copyHere, onShare } from './share.js?v=22';
+import { linkedSongs } from './playlist.js?v=22';
+import { isBy, linkedVideo } from './titles.js?v=22';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=22';
+import { fetching, filmFor, keepFilm, showLine, usePhone } from './camera.js?v=22';
+import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=22';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
 function show(view, singWith) {
   if (state.recording) return;
   if (view !== state.view && state.song) state.source.pause();
+  if (view !== state.view && view === 'song') drawSung();
   stopVoice();
   state.view = document.body.dataset.view = view;
   document.body.classList.toggle('big', big && view === 'sing');
   if (state.song) chooseSource();
   say(view === 'sing' && state.song ? readyText() : '');
+  showLine(); // of a phone that is the camera
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
   if (view === 'sing') {
@@ -70,6 +74,7 @@ async function openSong(song, file, failed) {
     if (outdated()) return;
     $('ytBox').hidden = song.kind !== 'yt';
     $('fileBox').hidden = song.kind !== 'file';
+    document.body.classList.toggle('file', song.kind === 'file');
     setText($('fileName'), song.title);
     clock.reset();
     state.source = sources[song.kind];
@@ -87,7 +92,9 @@ async function openSong(song, file, failed) {
   $('resume').hidden = true;
   updateButtons();
   say(readyText());
+  showLine();
   loadLyrics(song);
+  $('more').hidden = song.kind !== 'yt';
   return true;
 }
 
@@ -132,7 +139,7 @@ onPick({ song: openSong, link: openLink });
 onOpen(openSong);
 
 /* ---------- A song or a duet in the address ---------- */
-// "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" is in the QR code for the phone.
+// "#song=VIDEO" comes from the button on YouTube, a link, Back or a reload. "#duet=SECRET" and "#camera=SECRET" are in a QR code.
 // What follows # is never sent to a server, and a new song there doesn't reload the page.
 const addressOf = (song) => location.pathname + (song.kind === 'yt' ? '#song=' + song.key : '');
 function openAddress() {
@@ -146,6 +153,10 @@ function openAddress() {
   if (address.has('duet')) {
     show('sing');
     return joinDuet(address.get('duet'));
+  }
+  if (address.has('camera')) {
+    show('camera');
+    return filmFor(address.get('camera'));
   }
   if (address.has('copy')) return copyHere(address.get('copy'));
   const text = address.get('song');
@@ -183,7 +194,8 @@ async function record() {
     if (state.song !== song || state.view !== 'sing' || big) return mic.close();
     beginRecording(mic);
     startVideo(mic);
-    if (!state.voices.length) state.round = crypto.randomUUID(); // a phone in the duet records too
+    state.id = crypto.randomUUID();
+    if (!state.voices.length) state.round = state.id; // a phone in the duet records too
     listenAlong();
   } catch (e) {
     return say(e.message, true);
@@ -199,8 +211,8 @@ function stopRecording() {
   state.source.pause();
   const film = endVideo(); // before the microphone closes
   const result = endRecording();
-  const id = state.round || crypto.randomUUID();
-  state.round = null;
+  const { id } = state;
+  state.id = state.round = null;
   if (!result) {
     updateButtons();
     return say("Nothing was recorded because the song didn't play. If an ad was showing, wait until the song starts.", true);
@@ -213,6 +225,7 @@ function stopRecording() {
   show('edit');
   newRecording();
   if (clock.last > state.source.duration() * 0.85) songOver(); // sung to the end, or almost
+  keepFilm(take, result.pieces);
   if (loudest < 0.01) say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
   else aboutPhone();
 }
@@ -229,6 +242,7 @@ function keep({ start, sr, pcm }, details, file) {
     .catch(() => say("This recording couldn't be saved here. Download it before you close the page.", true));
   return take;
 }
+const BOTH = 'Both voices play together. Volume and timing change one voice.';
 // The voice of someone who sang along on a phone, in the same room. `round` is the recording made here meanwhile.
 onPhoneVoice(async (result, { round, song }) => {
   const mine = takes.find((t) => t.id === round);
@@ -238,7 +252,16 @@ onPhoneVoice(async (result, { round, song }) => {
   if (takes.includes(take)) saveDetails(take);
   if (state.take !== mine || state.view !== 'edit') return toast("The phone's voice is here. Find it under Recordings.");
   listChanged();
-  say('Both voices play together. Volume and timing change one voice.');
+  say(BOTH);
+  aboutPhone(); // its video may still be on the way
+});
+// The phone filmed its singer too. The video comes after the voice and belongs to the newest recording of that round.
+// If that one was deleted meanwhile, the video is dropped. On Edit it shows by itself (video.js)
+onPhoneVideo((file, video, round) => {
+  const take = typeof round === 'string' && takes.find((t) => t.sameRoom && t.sungWith === round);
+  if (!take) return;
+  saveVideo(take, video, file);
+  if (state.view === 'edit' && state.voices.includes(take)) say(BOTH);
 });
 onSongEnd(async () => {
   if (state.recording) return stopRecording();
@@ -281,6 +304,16 @@ $('layoutBtn').onclick = (e) => {
   if (e.detail) $('lines').focus(); // a click with the mouse: the space key is for the song again
 };
 
+/* ---------- Mostly lyrics: for people who don't want to watch the video ---------- */
+// The video gets as small as YouTube allows, and the lyrics get its room, see style.css. It is only restyled, so the song plays on
+$('mostly').checked = settings.get('mostly', false);
+$('mostly').onchange = () => {
+  document.body.classList.toggle('mostly', $('mostly').checked);
+  settings.set('mostly', $('mostly').checked);
+  focusLyrics(); // the lines have more or less room now
+};
+document.body.classList.toggle('mostly', $('mostly').checked);
+
 /* ---------- The list of recordings ---------- */
 let takes = []; // newest first
 // The second voice of a duet knows the first one: of several tries, the newest is heard
@@ -309,6 +342,27 @@ function drawLibrary() {
           ariaLabel: `Delete ${niceTitle(take.song.title)}, ${date(take.made)}`,
           onclick: () => remove(take),
         }),
+      ),
+    ),
+  );
+}
+// A few songs by the singers of the last days. They were found while you sang, so nobody is asked now
+const sung = sungSongs(settings);
+function drawSung() {
+  const besides = [settings.get('last'), ...takes.map((take) => take.song)].filter(Boolean);
+  const songs = sung.few(besides).slice(0, takes.length ? 2 : 4); // room for the recordings
+  $('sung').hidden = !songs.length;
+  $('sung').lastElementChild.replaceChildren(
+    ...songs.map(({ by, added, ...song }) =>
+      el(
+        'li',
+        {},
+        el(
+          'button',
+          { type: 'button', className: 'open', onclick: () => openSong(song) },
+          niceTitle(song.title),
+          isBy({ title: song.title, author: '' }, by) ? '' : el('small', { textContent: by }),
+        ),
       ),
     ),
   );
@@ -383,6 +437,7 @@ function singAgain(singWith) {
   state.source.seek(from);
   state.source.pause(); // a jump starts a YouTube video that has not played yet
   say(singWith ? 'Put on headphones. You hear the other voice while you sing.' : 'Press Record when you are ready.');
+  showLine(!!singWith);
 }
 $('again').onclick = () => singAgain(sameRoom() ? null : state.voices.find((t) => t !== state.take));
 $('addVoice').onclick = () => singAgain(state.take);
@@ -415,7 +470,7 @@ addEventListener('keydown', (e) => {
   if (!e.repeat) button.click();
 });
 // The browser asks before it closes the page if a recording would be lost
-addEventListener('beforeunload', (e) => (state.recording || unsaved.size) && e.preventDefault());
+addEventListener('beforeunload', (e) => (state.recording || unsaved.size || fetching()) && e.preventDefault());
 
 /* ---------- Following the song ---------- */
 setInterval(() => {
@@ -436,7 +491,7 @@ function recordingStatus() {
 setInterval(() => {
   const playing = !!state.song && state.source.playing();
   if (state.source !== sources.pc) keepAwake(askingForMic || state.recording || (playing && state.view === 'sing'));
-  document.body.classList.toggle('playing', playing);
+  if (playing) songPlays();
   if (!state.song || state.view === 'song') return;
   const time = clock.time();
   const length = state.source.duration();
@@ -460,7 +515,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
-setupVideo(clock, readyText);
+setupVideo(clock, cameraSays, usePhone);
 show('song');
 updateButtons();
 loadTakes()
@@ -471,7 +526,10 @@ loadTakes()
     sweepFiles();
   })
   .catch(() => toast("This browser window doesn't keep recordings. Download them before you close it."))
-  .then(() => location.hash && openAddress());
+  .then(() => {
+    drawSung(); // only now: it leaves out what was recorded
+    if (location.hash && !lastOpened) openAddress(); // a link that came meanwhile is open already
+  });
 const last = settings.get('last', null);
 if (last) {
   $('resume').hidden = false;
