@@ -145,7 +145,9 @@ function phoneCamera() {
     const out = track.writable.getWriter();
     const see = () => {
       drawWall(g);
-      out.write(new VideoFrame(canvas, { timestamp: performance.now() * 1000 })).catch(() => {});
+      // Chromium takes this for the machine's own clock if they are less than a minute apart. So on a machine that has just started
+      // the pictures got wrong times. 10 days more, and it uses the time at which a picture comes, as with a camera
+      out.write(new VideoFrame(canvas, { timestamp: (864e6 + performance.now()) * 1000 })).catch(() => {});
     };
     see();
     const cam = { track, canvas, films: true };
@@ -542,7 +544,7 @@ async function ownCamera() {
     await status(pc),
   );
   await goOn(pc);
-  await record(pc, phone, 6);
+  await record(pc, phone, 10); // the first pictures arrive after 7 s: a piece is about 3 s long, and one always waits on the phone
   await close(phone);
   await pc.click('#rec');
   await pc.click('#tab-sing');
