@@ -336,7 +336,8 @@ try {
     ]);
     check('and starts nothing', seen.listen === 'Listen' && seen.video !== 1 && seen.sounding === '', seen);
 
-    /* Someone presses play on the video itself */
+    /* Someone presses play on the video itself. Nobody does it before the page has seen the video stand still: it looks every 20 ms */
+    await page.evaluate(() => new Promise((ok) => setTimeout(ok, 100)));
     await page.evaluate(() => window.standIn.playVideo());
     const both = (await listens(page)) && (await comes(page, () => window.sounding().length === 1));
     seen = await look(page);
