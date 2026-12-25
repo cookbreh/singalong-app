@@ -1,8 +1,8 @@
 // The page of a TV: YouTube's player and large lyrics. It decides nothing: a phone or a computer tells it what to do (tv.js there).
 // The browsers of TVs are old. So nothing here, and in the files it imports, may be newer than Chromium 68: no "?.", "??" or "||=".
 // tests/tv.test.js finds them. That is why this page doesn't use player.js and lyrics.js.
-import { newSecret, openLink } from './link.js?v=43';
-import { qrCode } from './qr.js?v=43';
+import { newSecret, openLink } from './link.js?v=45';
+import { qrCode } from './qr.js?v=45';
 
 window.singalong = true; // this browser can read the file, see tv.html
 const $ = (id) => document.getElementById(id);
