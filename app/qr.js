@@ -107,12 +107,12 @@ function badness(rows) {
   const columns = [...rows[0]].map((_, x) => rows.map((row) => row[x]).join(''));
   let sum = 0;
   for (const line of [...rows, ...columns]) {
-    for (const [run] of line.matchAll(/0{5,}|1{5,}/g)) sum += run.length - 2;
-    sum += 40 * [...line.matchAll(/(?=10111010000|00001011101)/g)].length;
+    for (const run of line.match(/0{5,}|1{5,}/g) || []) sum += run.length - 2;
+    sum += 40 * (line.match(/(?=10111010000|00001011101)/g) || []).length;
   }
   for (let y = 1; y < rows.length; y++)
     for (let x = 1; x < rows.length; x++) if (/^(0000|1111)$/.test(rows[y - 1].slice(x - 1, x + 1) + rows[y].slice(x - 1, x + 1))) sum += 3;
-  const dark = rows.join('').replaceAll('0', '').length / rows.length ** 2;
+  const dark = rows.join('').replace(/0/g, '').length / rows.length ** 2;
   return sum + 10 * Math.floor(Math.abs(dark - 0.5) * 20);
 }
 
@@ -147,7 +147,7 @@ export function qrCode(text) {
     const from = i * short + Math.max(0, i - shortBlocks);
     return data.slice(from, from + short + (i < shortBlocks ? 0 : 1));
   });
-  const inTurn = (lists) => Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i])).flat();
+  const inTurn = (lists) => [].concat(...Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i])));
   const all = [...inTurn(parts), ...inTurn(parts.map((part) => checkBytes(part, checks)))].filter((b) => b !== undefined);
 
   // Of the eight standard masks, the one that is easiest to read
@@ -157,12 +157,13 @@ export function qrCode(text) {
     free.forEach(([x, y], i) => (grid[y][x] = ((all[i >> 3] >> (7 - (i % 8))) & 1) ^ !mask(x, y)));
     const rows = grid.map((row) => row.join(''));
     const bad = badness(rows);
-    if (!(best?.bad <= bad)) best = { bad, rows };
+    if (!(best && best.bad <= bad)) best = { bad, rows };
   });
 
   // Always dark on light, also in the dark theme, with the light border of 4 squares: many readers don't find it otherwise
   const wide = best.rows.length + 8;
-  const squares = best.rows.flatMap((row, y) => [...row.matchAll(/1+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`));
+  const squares = [];
+  best.rows.forEach((row, y) => row.replace(/1+/g, (run, x) => squares.push(`M${x} ${y}h${run.length}v1h-${run.length}z`)));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', `-4 -4 ${wide} ${wide}`);
   svg.innerHTML = `<path fill="#e8e8e5" d="M-4-4h${wide}v${wide}h-${wide}z"/><path fill="#161615" d="${squares.join('')}"/>`;

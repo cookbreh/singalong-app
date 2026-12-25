@@ -636,3 +636,13 @@ body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
 @media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */
 @media(hover:hover){#paste{display:none}} /* with a keyboard, pasting is easy anyway */
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* The song on a TV: the button beside Duet, and its window */
+#tvBtn{display:flex;align-items:center;gap:10px}
+#tvBtn svg{width:18px;fill:currentColor;fill-rule:evenodd}
+.tv #tvBtn{color:var(--ink)}.tv #tvBtn svg{fill:var(--shu)}
+.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.tv #tvDlg .on{display:grid}
+#tvMsg:empty{display:none}
+#tvPick:not([hidden]),#tvDlg ol{display:grid;gap:12px}
+#tvDlg ol{margin:0;padding-left:1.3em;gap:20px}
+#tvForm{display:flex;flex-wrap:wrap;gap:8px 12px}#tvForm label{flex:1 0 100%}
+#tvCode{width:7em;font-weight:700;letter-spacing:.2em;text-transform:uppercase}

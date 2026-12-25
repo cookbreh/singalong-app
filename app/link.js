@@ -1,11 +1,12 @@
 // A direct connection between two pages, for small messages, for files, and for what the phone's camera sees. The phone calls and the PC answers.
 // The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
+// A TV loads this file too (tv-page.js), so nothing here may be newer than Chromium 68: no "?.", for example. tests/tv.test.js finds it.
 import { introduce } from './introduce.js?v=37';
 
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds
 const GIVE_UP = 12000;
-const LIVE = 500_000; // bits of the live picture in a second
+const LIVE = 500000; // bits of the live picture in a second
 const OLD_VERSION = 3000; // a page with an older version doesn't say where a file should go on
 // It tells a device its own address on the internet. Only needed when the two aren't in the same network.
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }];
@@ -18,19 +19,20 @@ const hash = async (text) => new Uint8Array(await crypto.subtle.digest('SHA-256'
 // It is in the QR code, after the # of the address, so no server ever sees it
 export const newSecret = () =>
   packed(crypto.getRandomValues(new Uint8Array(16)))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=/g, '');
 
 // me: 'pc' or 'phone'. onState(linked, reached): `reached` is false if the other page never answered.
 // Once linked, both change to a new secret, so a photo of the code is worth nothing: onSecret(secret) tells it.
 // onProgress(bytes, size, about), if wanted: how much of a file is sent or has arrived. On both pages.
 // onShow(stream), if wanted: what the phone's camera sees, live. Only on the PC.
+// relays: true if messages may go through the relays where no direct connection opens, as on some TVs. Only for few and small ones.
 // waits(), if wanted: while it is true, no piece of a file is sent. A full line would delay the messages, and with them the song's clock.
 export async function openLink(
   secret,
   me,
-  { onState, onSecret, onMessage, onFile, onProgress = () => {}, onShow = () => {}, waits = () => false },
+  { onState, onSecret, onMessage, onFile, onProgress = () => {}, onShow = () => {}, relays = false, waits = () => false },
 ) {
   let key, notes;
   let peer, talk, files;
@@ -38,6 +40,7 @@ export async function openLink(
   let offer; // the PC's side of the call
   let ringing, giveUp;
   let linked = false;
+  let closed = false;
   let coming = null; // the file that is arriving. It is kept when the connection breaks, and goes on from there
   const unsent = []; // files the other page doesn't have yet
   let shown = null; // the picture of the phone's camera
@@ -46,13 +49,13 @@ export async function openLink(
   async function say(note) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytesOf(JSON.stringify({ me, call, ...note })));
-    notes.say(packed([...iv, ...new Uint8Array(sealed)]));
+    return notes.say(packed([...iv, ...new Uint8Array(sealed)]));
   }
   async function meet() {
-    notes?.close();
+    if (notes) notes.close();
     key = await crypto.subtle.importKey('raw', await hash('key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const topic = [...(await hash('topic ' + secret))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    notes = introduce(topic, hear);
+    if (!closed) notes = introduce(topic, hear);
   }
   async function hear(sealed) {
     let note;
@@ -63,7 +66,10 @@ export async function openLink(
     } catch {
       return; // not from the other page
     }
-    if (note.me === me) return;
+    if (note.me === me || closed || (linked && !through)) return;
+    if (note.pub) return useRelays(note.pub);
+    if (note.messages) return take(note.messages);
+    if (note.anew) return through && lost();
     if (me === 'pc') answer(note);
     else if (note.call === call && note.sdp && !peer.called) {
       const mine = peer;
@@ -77,9 +83,14 @@ export async function openLink(
     if (note.sdp) {
       if (note.call === call && peer.signalingState === 'have-local-offer') peer.setRemoteDescription({ type: 'answer', sdp: note.sdp });
     } else if (note.call !== call) {
+      if (through) unlink(); // the other page began anew
       call = note.call;
       offer = null;
-      start();
+      try {
+        start();
+      } catch (e) {
+        return relays && offerRelays(); // this browser has no direct connections
+      }
       describe('createOffer');
     } else if (offer) say({ sdp: offer }); // it still rings, so it didn't get this
   }
@@ -97,16 +108,72 @@ export async function openLink(
   // The phone rings until the PC answers. If no connection opens in time, it starts again.
   function ring() {
     clearInterval(ringing);
-    if (document.hidden) return; // `back` does it. Two open pages would take the connection from each other
+    if (document.hidden || closed) return; // `back` does it. Two open pages would take the connection from each other
     call = newSecret();
     start();
     say();
     ringing = setInterval(say, RING_AGAIN);
-    giveUp = setTimeout(async () => {
+    const again = async () => {
       onState(false, false);
       await meet(); // the lines to the relays may be dead without a sign
       ring();
+    };
+    giveUp = setTimeout(() => {
+      if (!relays) return again();
+      offerRelays();
+      giveUp = setTimeout(again, GIVE_UP / 2);
     }, GIVE_UP);
+  }
+
+  /* No direct connection: messages stay notes. Both pages make a key pair, and the new secret comes from the two. So nobody can read
+     them who only knows the secret of now: the four letters on a TV are easy to guess */
+  let through = false;
+  let pair, before, silence;
+  const pending = []; // what is said in one moment goes as one note: the relays want few
+  const curve = { name: 'ECDH', namedCurve: 'P-256' };
+  async function offerRelays() {
+    pair = pair || crypto.subtle.generateKey(curve, false, ['deriveBits']);
+    const { publicKey } = await pair;
+    await say({ pub: packed(new Uint8Array(await crypto.subtle.exportKey('raw', publicKey))) });
+  }
+  async function useRelays(pub) {
+    if (!relays || linked) return;
+    linked = true;
+    clearInterval(ringing);
+    clearTimeout(giveUp);
+    const old = peer;
+    peer = null;
+    if (old) old.close();
+    await offerRelays(); // the other page needs the key of this one
+    const { privateKey } = await pair;
+    const theirs = await crypto.subtle.importKey('raw', unpacked(pub), curve, false, []);
+    pair = null;
+    before = secret; // it stays the right one until the other page is heard with the new one
+    secret = packed(new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: theirs }, privateKey, 256)));
+    await meet();
+    through = true;
+    listen(15000);
+    onState(true);
+  }
+  function take(messages) {
+    if (!through) return;
+    if (before) onSecret(secret);
+    before = null;
+    listen();
+    messages.forEach(onMessage);
+  }
+  // The other page says something every few seconds, or once a minute if it is in the background. Or else it is gone
+  function listen(patience = 70000) {
+    clearTimeout(silence);
+    silence = setTimeout(lost, patience);
+  }
+  // Answers false if the other page can't hear it now
+  function tell(message) {
+    if (closed) return false;
+    if (!through) return !!talk && talk.readyState === 'open' && (talk.send(JSON.stringify(message)), true);
+    if (!pending.length) setTimeout(() => say({ messages: pending.splice(0) }), 200);
+    pending.push(message);
+    return true;
   }
 
   /* The direct connection */
@@ -114,7 +181,7 @@ export async function openLink(
     clearTimeout(giveUp);
     const old = peer;
     const mine = (peer = new RTCPeerConnection({ iceServers: ICE }));
-    old?.close(); // after `peer` has changed, or its end would count as a lost connection
+    if (old) old.close(); // after `peer` has changed, or its end would count as a lost connection
     talk = mine.createDataChannel('talk', { negotiated: true, id: 0 });
     files = mine.createDataChannel('files', { negotiated: true, id: 1 });
     files.binaryType = 'arraybuffer';
@@ -135,9 +202,9 @@ export async function openLink(
         return onSecret((secret = message.secret));
       }
       if (message.sdp) return agree(message.sdp);
-      if (message.from) return unsent[0]?.id === message.from && sendPieces(message.at);
+      if (message.from) return unsent[0] && unsent[0].id === message.from && sendPieces(message.at);
       if (!message.got) return onMessage(message);
-      if (unsent[0]?.id !== message.got) return;
+      if (!unsent[0] || unsent[0].id !== message.got) return;
       unsent.shift().done();
       sendFiles();
     };
@@ -152,10 +219,16 @@ export async function openLink(
       if (mine.connectionState === 'disconnected') mine.wait = setTimeout(() => mine === peer && lost(), 3000); // often it comes back
     };
   }
-  async function lost() {
-    if (!linked) return; // `giveUp` takes care of it
-    linked = false;
+  function unlink() {
+    linked = through = false;
+    clearTimeout(silence);
     onState(false, true);
+  }
+  async function lost() {
+    if (!linked || closed) return; // `giveUp` takes care of it
+    unlink();
+    secret = before || secret;
+    before = null;
     await meet();
     if (me === 'phone') ring();
   }
@@ -184,7 +257,7 @@ export async function openLink(
     if (typeof data === 'string') {
       const news = JSON.parse(data);
       if ('at' in news) return void (coming && (coming.goesOn = news.at === coming.have));
-      if (coming?.id !== news.id) coming = { ...news, parts: [], have: 0 };
+      if (!coming || coming.id !== news.id) coming = { ...news, parts: [], have: 0 };
       coming.goesOn = false;
       if (news.resumes && talk.readyState === 'open') talk.send(JSON.stringify({ from: news.id, at: coming.have }));
       return;
@@ -213,7 +286,7 @@ export async function openLink(
   async function sendPieces(from) {
     const [file] = unsent;
     const line = files;
-    if (!file?.asking || line.readyState !== 'open') return; // not asked, or already answered
+    if (!file || !file.asking || line.readyState !== 'open') return; // not asked, or already answered
     clearTimeout(file.asking);
     file.asking = null;
     const { blob, about } = file;
@@ -234,11 +307,19 @@ export async function openLink(
   const back = () => me === 'phone' && !document.hidden && !linked && ring();
   document.addEventListener('visibilitychange', back);
   addEventListener('online', back);
-  addEventListener('pagehide', () => peer?.close()); // tells the other page at once
+  addEventListener('pagehide', () => peer && peer.close()); // tells the other page at once
   if (me === 'phone') ring();
+  else if (relays) say({ anew: true }); // a phone that still speaks through the relays rings again
   return {
     show, // a track, or null. Only on the phone
-    say: (message) => talk?.readyState === 'open' && talk.send(JSON.stringify(message)),
+    say: tell,
+    slow: () => through, // the messages go through the relays: then say little
+    close() {
+      closed = true;
+      for (const timer of [ringing, giveUp, silence]) clearTimeout(timer);
+      notes.close();
+      if (peer) peer.close();
+    },
     // Ends when the other page has the whole file. After a break it is sent again.
     sendFile: (blob, about) =>
       new Promise((done) => {

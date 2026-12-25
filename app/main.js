@@ -51,6 +51,7 @@ import { linkedSongs } from './playlist.js?v=37';
 import { isBy, linkedVideo } from './titles.js?v=37';
 import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=37';
 import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=37';
+import { joinTv, onMove, onTv, playerOf } from './tv.js?v=37';
 import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=37';
 
 /* ---------- The three steps ---------- */
@@ -72,13 +73,13 @@ function show(view, singWith) {
   if (view === 'sing') drawStrip(); // what it offers depends on the recording
   if (view === 'edit') openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
 }
-for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && show(step);
+for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && (step === 'edit' ? openTake(state.take) : show(step));
 
 function updateButtons() {
   const { song, recording, take } = state;
   setText($('rec').lastElementChild, recording ? 'Stop' : 'Record');
   $('lyrBtn').disabled = !song;
-  $('rec').disabled = !song || big;
+  $('rec').disabled = !song || big || onTv();
   for (const id of ['play', 'toStart', 'seek']) $(id).disabled = !song || recording;
   $('tab-sing').disabled = !song;
   $('tab-edit').disabled = !song || !take;
@@ -88,8 +89,8 @@ function updateButtons() {
 let lastOpened = 0;
 let lastRecorded = 0; // a link that still loads when you press Record must not replace the song: it goes on the list
 let openFile; // the song, if it is an audio file. It is saved with the first recording
-// failed: gets the error instead of the Song page's usual help, see upnext.js
-async function openSong(song, file, failed) {
+// failed: gets the error instead of the Song page's usual help, see upnext.js. here: not on the TV
+async function openSong(song, file, failed, here) {
   const turn = ++lastOpened;
   const outdated = () => turn !== lastOpened; // another song was chosen meanwhile
   if (location.pathname + location.hash !== addressOf(song)) history.pushState(null, '', addressOf(song));
@@ -108,14 +109,15 @@ async function openSong(song, file, failed) {
       if (!file) throw Error(`Choose the file "${song.title}" again with "Use an audio file".`);
     }
     if (outdated()) return;
-    $('ytBox').hidden = song.kind !== 'yt';
-    $('fileBox').hidden = song.kind !== 'file';
+    state.source = playerOf(song, here);
+    $('ytBox').hidden = state.source !== sources.yt;
+    $('fileBox').hidden = !$('ytBox').hidden;
     document.body.classList.toggle('file', song.kind === 'file');
-    setText($('fileName'), song.title);
+    setText($('fileName'), onTv() ? 'On the TV' : song.title);
     clock.reset();
-    state.source = sources[song.kind];
     await state.source.load(song, file);
     if (outdated()) return;
+    if (state.source !== playerOf(song, here)) return openSong(song, file, failed, here); // a TV came or went meanwhile
   } catch (e) {
     if (!outdated()) songFailed(song, e, failed);
     return;
@@ -193,6 +195,10 @@ function openAddress() {
   if (address.has('camera')) {
     show('camera');
     return filmFor(address.get('camera'));
+  }
+  if (address.has('tv')) {
+    history.replaceState(null, '', location.pathname); // these letters work once
+    return joinTv(address.get('tv'));
   }
   if (address.has('copy')) return copyHere(address.get('copy'));
   const text = address.get('song');
@@ -365,6 +371,18 @@ onSongEnd(async () => {
   $('link').focus();
 });
 
+/* ---------- A TV comes or goes (tv.js): the song moves there or back, and stands still where it was ---------- */
+onMove(async () => {
+  const { song, view, recording } = state;
+  if (song?.kind !== 'yt' || recording || view === 'edit') return updateButtons();
+  const time = clock.last;
+  if ((await openSong(song)) && time) {
+    state.source.seek(time);
+    state.source.pause();
+  }
+  if (view === 'song') show('song');
+});
+
 /* ---------- Big screen: large lyrics for a group, on a TV ---------- */
 let big = false; // stays on while you choose the next song
 function bigScreen(on) {
@@ -475,7 +493,7 @@ function listChanged() {
   updateButtons();
 }
 async function openTake(take) {
-  if (state.song?.key !== take.song.key) await openSong(take.song);
+  if (state.song?.key !== take.song.key || onTv()) await openSong(take.song, null, null, true);
   if (state.song?.key !== take.song.key) return; // it couldn't be opened
   if (state.take !== take) selectTake(take);
   updateButtons();
