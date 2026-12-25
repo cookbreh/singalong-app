@@ -7,7 +7,7 @@ import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?
 import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=37';
 import { nextLine } from './next.js?v=37';
 import { hasKey } from './search.js?v=37';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=37';
+import { askFor, drawNext, nextList, newest, showAnswer, typed } from './upnext.js?v=37';
 import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=37';
 import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=37';
 import { at16k, toBuffer } from './sound.js?v=37';
@@ -112,14 +112,12 @@ setInterval(() => {
 
 /* What the phone asks for. Both people have the same rights, but nothing from the phone changes a recording that runs: it can only
    end it. These messages come from outside, so only a short text and the words of the buttons count. */
-let wishes = 0;
+const wished = newest();
 async function wish(text, by) {
-  const turn = ++wishes;
-  const outdated = () => turn !== wishes;
-  const answer = await askFor(text.trim().slice(0, 300), by, outdated, $('controls'));
-  if (outdated()) return;
-  link.say({ answer });
+  const outdated = wished(text);
+  const answer = await askFor(text, by, outdated, $('controls'));
   if (answer.added) toast(answer.said + ' From the phone.');
+  if (!outdated()) link.say({ answer });
 }
 // key: the song that was the next one on the phone. Here it may be another one by now
 function press(button, key) {
@@ -172,7 +170,7 @@ async function openDuet(secret) {
     },
     onMessage(news) {
       if (news.asked) tell(news.asked);
-      if (typeof news.wish === 'string' && news.wish.trim()) wish(news.wish, news.by);
+      if (typeof news.wish === 'string' && news.wish.trim()) wish(news.wish.trim().slice(0, 300), news.by);
       if (news.press) press(news.press, news.key);
       if ('camera' in news) phoneCamera(news.camera === true);
       if (news.nothing) {
@@ -377,7 +375,7 @@ function openSongs() {
   $('next').prepend($('nextForm'), $('nextMsg'), $('nextFound'), $('nextSongs'));
   $('nextForm').onsubmit = (e) => {
     e.preventDefault();
-    const text = $('nextLink').value.trim();
+    const text = typed();
     if (text) askPc(text);
     else $('nextLink').focus();
   };

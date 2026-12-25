@@ -67,7 +67,18 @@ function add(song, by) {
 }
 
 // What somebody typed into the field, here or on the phone of a duet: the song of a link is added, other words are searched.
-// Answers { said, added, found }, see showAnswer. outdated: tells if something else was asked meanwhile.
+let asking; // what was in the field when it was last sent
+export const typed = () => (asking = $('nextLink').value.trim());
+// For each new text it gives the test `outdated`: was something else asked meanwhile? The song of a link still counts then: whoever
+// sends two links quickly wants both. Only the same link sent again replaces it.
+export function newest() {
+  let last;
+  return (text) => {
+    const mine = (last = { text });
+    return (link) => last !== mine && (!link || link === last.text);
+  };
+}
+// Answers { said, added, found }, see showAnswer. outdated: see newest.
 // place: where YouTube's player may be seen for a second, see playlist.js
 export async function askFor(text, by, outdated, place) {
   if (!isLink(text)) {
@@ -80,7 +91,7 @@ export async function askFor(text, by, outdated, place) {
     return { said: 'That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.' };
   try {
     const { songs, refused } = await linkedSongs(text, place, outdated);
-    if (outdated()) return {};
+    if (outdated(linkedVideo(text) && text)) return {};
     return linkedVideo(text) ? add(songs[0], by) : { said: addAll(songs, refused), added: true };
   } catch (e) {
     return { said: e.message === OWNER_BLOCKS ? OWNER_BLOCKS + ' Try another upload.' : e.message };
@@ -88,7 +99,7 @@ export async function askFor(text, by, outdated, place) {
 }
 // said: a message, added: a song is on the list now, found: songs to choose from, pick: what a click on one does
 export function showAnswer({ said, added, found = [] }, pick) {
-  if (added) $('nextLink').value = '';
+  if (added && $('nextLink').value.trim() === asking) $('nextLink').value = ''; // not a link that was typed meanwhile
   const row = (song) => el('li', {}, el('button', { type: 'button', onclick: () => pick(song) }, ...card(song)));
   $('nextFound').replaceChildren(...found.map(row));
   $('nextFound').hidden = !found.length;
@@ -96,16 +107,15 @@ export function showAnswer({ said, added, found = [] }, pick) {
   if (found.length) seen($('nextFound'));
 }
 
-let asked = 0;
+const asked = newest();
 $('nextForm').onsubmit = async (e) => {
   e.preventDefault();
-  const turn = ++asked;
-  const outdated = () => turn !== asked;
-  const text = $('nextLink').value.trim();
+  const text = typed();
+  const outdated = asked(text);
   const by = () => $('nextBy').value.trim();
   const show = (answer) => {
-    if (answer.added) $('nextBy').value = ''; // the song after this one is someone else's
     showAnswer(answer, (song) => show(add(song, by())));
+    if (answer.added && !$('nextLink').value) $('nextBy').value = ''; // the song after this one is someone else's
   };
   $('nextFound').hidden = true;
   if (!text) return $('nextLink').focus();

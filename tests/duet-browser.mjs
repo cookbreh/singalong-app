@@ -111,13 +111,13 @@ try {
 
   /* ---------- Songs from the phone ---------- */
   await phone.tap('#tab-song');
+  await phone.fill('#nextBy', 'Ana');
   for (const id of ['longSongOne', 'longSongTwo']) {
     await phone.fill('#nextLink', 'https://youtu.be/' + id);
-    await phone.fill('#nextBy', 'Ana');
     await phone.tap('#nextForm button');
-    await comes(pc, (i) => localStorage.getItem('sing.next')?.includes(i), id);
   }
-  check('the phone adds songs to the computer', (await list(pc)) === 'longSongOne,longSongTwo', await list(pc));
+  await comes(pc, () => /longSongOne.*longSongTwo/.test(localStorage.getItem('sing.next')));
+  check('the phone adds songs to the computer, also two at once', (await list(pc)) === 'longSongOne,longSongTwo', await list(pc));
   await comes(phone, () => document.querySelectorAll('#nextSongs li').length === 2);
   await phone.tap('#nextSongs li button');
   check('Sing now on the phone plays the song on the computer', await plays(pc, 'longSongOne'));

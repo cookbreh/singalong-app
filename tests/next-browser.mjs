@@ -335,6 +335,35 @@ try {
     );
     await page.click('#nextStart');
     check('and starts from the Song page', (await titleIs(page, 'Song songFouAAAA')) && (await moves(page)) && (await listed(page)) === '');
+
+    // YouTube answers late about the first of two songs, and meanwhile the second one is sent, or only typed
+    let answer;
+    const late = /oembed.*songTwoAAAA/;
+    await page.route(late, (route) => new Promise((ok) => (answer = ok)).then(() => route.fallback()));
+    const send = async (id) => {
+      await page.fill('#nextLink', 'https://youtu.be/' + id);
+      await page.click('#nextForm button');
+    };
+    if (!(await page.isVisible('#nextLink'))) await page.click('#next summary');
+    await send('songTwoAAAA');
+    await send('songThrAAAA');
+    await comes(page, () => document.getElementById('nextMsg').textContent === 'Added: Third Song.');
+    answer();
+    check(
+      'two links sent quickly are both added',
+      await comes(page, () => /songThrAAAA.*songTwoAAAA/.test(localStorage.getItem('sing.next'))),
+      await listed(page),
+    );
+    for (let i = 0; i < 2; i++) await page.click('#nextSongs li:first-child button');
+    await send('songTwoAAAA');
+    await page.fill('#nextLink', 'https://youtu.be/songFouAAAA');
+    await page.fill('#nextBy', 'Ana');
+    answer();
+    await comes(page, () => document.getElementById('nextMsg').textContent === 'Added: Second Song.');
+    check(
+      'what is typed meanwhile stays in the fields',
+      (await page.inputValue('#nextLink')).endsWith('songFouAAAA') && (await page.inputValue('#nextBy')) === 'Ana',
+    );
     await page.context().close();
   }
   {
