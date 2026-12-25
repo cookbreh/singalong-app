@@ -145,19 +145,18 @@ body:not([data-view=song],.big,.recording) #deck:has(#more[open],.lister) #scree
 #camView{justify-self:end;height:52px;max-width:40%;background:var(--sumi);aspect-ratio:auto 16/9}
 .mirror{transform:scaleX(-1)}
 .big :is(#camView,#cam){display:none}
-.recording:not(.phone) #camView{grid-area:auto;order:1;justify-self:start;max-width:100%;height:clamp(52px,100dvh - 590px,260px)} /* the lists below are gone now */
-#camView{cursor:zoom-in}
+body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-in}
 #time{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums;line-height:1}
 #now{font-size:52px;font-weight:500;letter-spacing:-.02em}
 #len{color:var(--dim)}
-#extras{display:flex;gap:clamp(10px,100vw - 1270px,24px)}
-#cam{width:auto;max-width:140px;background:none;field-sizing:content}
+#extras{display:flex;flex-wrap:wrap;gap:0 clamp(10px,100vw - 1270px,24px)}
+#cam{margin-left:-4px;padding-bottom:2px;width:auto;max-width:140px;background:none;field-sizing:content} /* the browser puts its words 4px to the right and 1px lower */
 #deck:has(#ytBox:not([hidden])) .acts.sing{column-gap:32px}
 #rec{display:inline-flex;align-items:center;gap:12px}
 #rec i{width:14px;height:14px;border-radius:50%;background:var(--shu)}
 .recording #rec{background:var(--shu);border-color:var(--shu);color:var(--sumi)}
 .recording #rec i{border-radius:0;background:var(--sumi)}
-.recording :is(#play,#toStart,#lyrBar,nav){visibility:hidden}.recording #extras{display:none}
+.recording :is(#lyrBar,nav){visibility:hidden}.recording :is(#play,#toStart,#extras){display:none}
 .meter{height:2px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
 #deck .meter{visibility:hidden}.recording #deck .meter{visibility:visible}
@@ -244,7 +243,8 @@ dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:20px;justify-items:start}
 #setDlg small+h3{margin-top:20px} /* as far as the next part is from its message */
 #duetDlg .on,.duet #duetDlg .off,#camDlg:not(.sees) .on,.sees .off{display:none}.duet #duetDlg .on{display:grid}
-#camLive{max-width:100%;max-height:min(480px,56dvh);background:var(--sumi)}
+#camLive{width:100%;max-height:max(160px,100dvh - 340px)} /* the rest of the window needs 340px, also beside the code */
+#cameraCode{max-width:max(200px,100dvh - 340px)}
 #duetCode,#cameraCode,#shareCode{width:100%;aspect-ratio:1}
 #duetCode svg,#cameraCode svg,#shareCode svg{display:block;shape-rendering:crispEdges}
 /* What the button on YouTube looks like */
@@ -311,6 +311,8 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  #v-edit:has(#film.tall:not([hidden]))>:not(#film,#wave){grid-column:1/-1}
  #v-edit:has(#film.tall:not([hidden])) #wave{height:auto}
  #film.tall{width:100%}
+ .recording #deck{display:flex;flex-direction:column}.recording #controls{flex:1}
+ .recording.mostly:not(.phone) #camView{grid-area:-2/1/-1/-1} /* too narrow for something beside "Stop" */
 }
 @media(min-width:1000px) and (min-height:640px) and (max-height:760px){
  #deck{gap:18px}#controls{gap:12px}
@@ -330,7 +332,7 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  #deck{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
  #screen{aspect-ratio:auto;height:100%;max-height:260px}
  #controls{gap:10px}#now{font-size:40px}#camView{height:40px}
- :root{--beside:grid}
+ :root{--beside:grid;--view:80px}
  #more .songs{--w:64px}
  #more[open]{min-height:300px} /* higher than the player, which can't stay in sight beside less */
  :is(html,#deck):has(#more[open],.lister){scroll-padding:6px 0 60px}
@@ -363,14 +365,16 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 /* A phone while you sing: one screen, and the lyrics get all the room that is left. */
 @media(max-width:640px),(max-height:500px){
  .recording{height:100dvh}
- .recording :is(nav,#seek,#play,#toStart,#lyrBar){display:none}
+ .recording :is(nav,#seek,#lyrBar){display:none}
  .recording #page{padding-block:16px}
  .recording main{gap:16px;grid-template:auto minmax(0,1fr)/minmax(0,1fr);align-content:stretch}
  .recording #v-sing{height:auto;min-height:0}
  .recording #deck{grid-template-columns:minmax(0,1fr);gap:12px}
  .recording #controls{grid-template-columns:1fr auto;align-items:center}
- .recording #controls .acts{grid-area:1/2;width:auto}
+ .recording #controls .acts{grid-area:1/2;justify-self:end;width:auto}
  .recording #controls>:is(.meter,p:last-of-type){grid-column:1/-1}
+ .recording:not(.phone) #controls:where(:has(#camView:not([hidden]))) [data-status]{grid-area:3/1}
+ .recording:not(.phone) #camView{grid-area:3/2/5/3;height:clamp(56px,9dvh,80px);max-width:none}
 }
 @media(max-height:500px){.recording main{grid-template:minmax(0,1fr)/minmax(0,5fr) minmax(0,6fr);gap:28px}}
 /* The phone in a duet: the lyrics or the songs, and one strip below them */
@@ -415,20 +419,30 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
 /* "Mostly lyrics" stands beside the time, below the video */
 #mostlyBox{grid-area:1/1;justify-self:end;align-self:center;gap:8px;align-items:center;min-height:44px;line-height:1.3}
 #mostlyBox input{width:16px;height:16px;margin:0}
-#controls:has(#camView:not([hidden])) #mostlyBox{margin-right:104px;max-width:84px}
+:where(#controls:has(#camView:not([hidden]))) #mostlyBox{margin-right:var(--view,104px);max-width:84px}
+.recording{--view:0px}
 #controls:has(#camView:not([hidden])) #len{display:none}
 :is(.big,.phone) #mostlyBox{display:none}
-@media(max-width:999px){#controls:has(#camView:not([hidden])) #mostlyBox{margin-right:80px}}
-@media(min-width:641px) and (max-width:800px){#controls #mostlyBox,#controls:has(#camView:not([hidden])) #mostlyBox{grid-area:auto;justify-self:start;margin:0;max-width:none}} /* no room beside the time */
+@media(min-width:641px) and (max-width:800px){#controls #mostlyBox{grid-area:auto;justify-self:start;margin:0;max-width:none}} /* no room beside the time */
+@media(min-width:1000px) and (min-height:850px){body:not(.mostly,.recording){--view:180px}body:not(.mostly,.recording) #camView{height:92px}}
+/* While recording, the picture gets all the room beside and below "Stop" */
+@media(min-width:641px) and (min-height:501px){
+ .recording:not(.phone) #controls:has(#camView:not([hidden])){grid-template:repeat(var(--rows,4),auto) minmax(0,1fr)/150px minmax(0,1fr)}
+ .file{--rows:5} /* it has a time bar too */
+ .recording:not(.phone) #camView{grid-area:2/2/-1/-1;width:100%;height:0;min-height:100%;max-width:none;object-position:100% 0;background:none}
+ .recording:not(.phone) #camView.mirror{object-position:0 0}
+ :where(.recording #controls) #mostlyBox{grid-column:1/-1}
+ .recording #controls>:is(.acts,.meter,[data-status]){grid-column:1}
+}
 @media(max-width:380px){.recording #len{display:none}}
-@media(max-height:500px){.recording #controls #mostlyBox{grid-area:4/1/auto/-1;justify-self:start;margin:0;max-width:none;min-height:32px}}
+@media(max-height:500px){.recording #controls #mostlyBox{grid-area:4/1;justify-self:start;margin:0;max-width:none;min-height:32px}}
 /* The video is as small as YouTube allows (200 x 200) but never hidden, and the lyrics get the rest. An audio file has nothing to see */
 .file.mostly:not(.big,.phone)[data-view=sing] #screen{display:none}
 .mostly:not(.big,.phone)[data-view=sing] #lines button{font-size:clamp(26px,3.5vw,54px)}
 @media(min-width:1000px){
  .mostly:not(.big,.phone)[data-view=sing] main{grid-template-columns:300px minmax(0,1fr);column-gap:clamp(40px,5vw,80px)}
  .mostly:not(.big,.phone)[data-view=sing] #now{font-size:44px}
- .mostly:not(.big,.phone)[data-view=sing] #extras{flex-wrap:wrap;gap:0 24px}
+ .mostly:not(.big,.phone)[data-view=sing] #extras{gap:0 24px}
  .mostly:not(.big,.phone,.file)[data-view=sing] #screen{aspect-ratio:auto;height:200px}
 }
 @media(min-width:641px) and (max-width:999px){
@@ -443,7 +457,9 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  .mostly:not(.big,.phone)[data-view=sing] nav{padding:4px 0 8px}
  .mostly:not(.big,.phone)[data-view=sing] #deck{grid-template-columns:minmax(0,1fr);gap:12px}
  .mostly:not(.big,.phone)[data-view=sing] #len{display:none}
- .mostly:not(.big,.phone)[data-view=sing] #controls #camView{grid-area:auto;justify-self:start}
+ .mostly:not(.big,.phone,.recording)[data-view=sing] #controls #camView{grid-area:auto;justify-self:start}
+ .mostly:not(.big,.phone,.recording,.file)[data-view=sing] #controls :is(#camView,.acts.sing){grid-area:2/1} /* the picture beside "Record" */
+ .mostly:not(.big,.phone,.recording,.file)[data-view=sing] #controls #camView{justify-self:end;align-self:start;margin-top:6px}
  .mostly:not(.big,.phone)[data-view=sing] #controls #mostlyBox{margin:0;max-width:none}
  .mostly:not(.big,.phone)[data-view=sing] #v-sing{height:calc(100dvh - 60px);min-height:0}
  .recording.mostly:not(.big,.phone)[data-view=sing] #v-sing{height:auto}
@@ -463,9 +479,9 @@ kbd{display:inline-block;min-width:44px;padding:4px 12px;border:1px solid var(--
  .mostly:not(.big,.phone,.file)[data-view=sing] #now{font-size:34px}
  .mostly:not(.big,.phone,.file)[data-view=sing] #rec{grid-area:2/2;padding:0 8px}
  .mostly:not(.big,.phone,.file)[data-view=sing] #mostlyBox{grid-area:3/2;justify-self:start;margin:0;max-width:none}
- .mostly:not(.big,.phone,.file)[data-view=sing] #camView{grid-area:4/2;justify-self:start;max-width:100%}
+ .mostly:not(.big,.phone,.file)[data-view=sing] #camView{grid-area:4/2;justify-self:start;max-width:100%;height:40px}
  .mostly:not(.big,.phone,.file)[data-view=sing] #controls .meter{grid-area:4/2;align-self:end}
- .mostly:not(.big,.phone,.file)[data-view=sing] main [data-status]{grid-row:5}
+ .mostly:not(.big,.phone,.file)[data-view=sing] #controls [data-status]{grid-area:5/1/auto/-1}
  .mostly:not(.big,.phone,.file)[data-view=sing] #v-sing{grid-row:6;height:auto;min-height:0;grid-template-rows:max(260px,100dvh - 318px)}
  .recording.mostly:not(.big,.phone,.file)[data-view=sing] #v-sing{grid-template-rows:minmax(0,1fr)}
  .mostly:not(.big,.phone,.file,.recording)[data-view=sing] main:has(#more[open],.lister){grid-template:none} /* one below the other while the list of songs is open */
@@ -506,7 +522,7 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,main>:not(#v-c
 .big #deck{grid-template:minmax(0,1fr) auto minmax(auto,1fr)/minmax(0,1fr);gap:16px;padding-bottom:0;overflow:visible} /* the video stands in the middle. It moves up only if what is below it needs the room */
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none;grid-row:2;justify-self:center}
 .big #controls{grid-row:3;align-content:end}
-.big #extras{flex-wrap:wrap;gap:0 32px}
+.big #extras{gap:0 32px}
 .big :is(#extras,#nextNow,#lyrBar,#toast){font-size:max(1vw,16px)}
 body:not(.big) #layoutBtn{display:none}
 /* What comes next is read from the sofa */
