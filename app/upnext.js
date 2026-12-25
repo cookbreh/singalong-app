@@ -208,7 +208,7 @@ export function nextComes(reason = '') {
     endWait = () => {};
     if (here()) say(reason || readyText(), !!reason); // else the status already says something newer
   };
-  const stop = { textContent: 'Stop', onclick: () => $('nextNow').focus() }; // its own button is gone after the click
+  const stop = { textContent: 'Stop', onclick: () => $($('nextNow').checkVisibility() ? 'nextNow' : 'lines').focus() }; // its own button is gone after the click
   say(`${reason} The next song starts in a few seconds.`.trim(), false, stop);
   return true;
 }

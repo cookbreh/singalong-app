@@ -524,9 +524,9 @@ body:not([data-view=camera]) #v-camera,[data-view=camera] :is(nav,main>:not(#v-c
 .big #deck{grid-template:minmax(0,1fr) auto minmax(auto,1fr)/minmax(0,1fr);gap:16px;padding-bottom:0;overflow:visible} /* the video stands in the middle. It moves up only if what is below it needs the room */
 .big #screen{aspect-ratio:16/9;height:auto;max-height:none;grid-row:2;justify-self:center}
 .big #controls{grid-row:3;align-content:end;padding-bottom:60px} /* the buttons stand there */
-.big #extras{position:absolute;left:0;bottom:0;width:max-content;gap:0 16px} /* one place for all layouts: the corner below the video */
+.big #extras{position:absolute;left:0;bottom:0;width:max-content;gap:0 16px} /* one place for all layouts: the lower left corner */
 .big :is(#extras,#nextNow,#lyrBar,#toast){font-size:max(1vw,16px)}
-body:not(.big) #layoutBtn{display:none}
+body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
 /* What comes next is named only while it is about to start. It is read from the sofa */
 .big #next:not([data-status]:not(.warn):has(button:not(.film))~:has(#nextNow:not([hidden]))),.big #next details>:not(summary),.big #next summary::after{display:none}
 .big :is(#nextLine,[data-status]){font-size:max(2vw,20px);line-height:1.3}
@@ -539,7 +539,7 @@ body:not(.big) #layoutBtn{display:none}
 .big #toast{bottom:calc(4vh + 60px)}
 /* YouTube's small player, while it tells which songs there are. The lyrics make room for it */
 .big :is(#more,#controls>.lister){position:absolute;top:0;right:0;margin:0;width:356px;max-width:30vw;min-width:200px}
-.big #more{min-height:0;padding:0}.big #more>.lister{margin:0;width:100%}
+.big #more{min-height:0}.big #more>.lister{margin:0;width:100%}
 .big:has(.lister) #v-sing{padding-top:216px}
 .big #cue{gap:1vw}.big #cue i{width:2vw;height:2vw}
 /* A screen that stands upright has only one layout: the lyrics below the video. A phone on its side has the first one */
@@ -547,7 +547,7 @@ body:not(.big) #layoutBtn{display:none}
  .big main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
  .big #deck{grid-template:auto/minmax(0,1fr)}
  .big #screen{grid-row:auto}
- .big #controls{grid-row:auto;order:1;padding:0}
+ .big #controls{grid-row:auto;padding:0}
  .big:not(.no-lyrics) #extras{position:static}
  .big :is(#more,#controls>.lister){top:auto;bottom:0}
  .big:has(.lister) #v-sing{padding:0 0 216px}
@@ -565,21 +565,21 @@ body:not(.big) #layoutBtn{display:none}
  .big #toast{left:max(22vw,350px);right:max(21vw,330px);bottom:calc(4vh - 8px);margin-inline:auto;width:fit-content;max-width:none}
 }
 @media(min-aspect-ratio:1) and (min-height:680px){ /* room for the small player above the video */
- .big[data-layout=lyrics] :is(#more,#controls>.lister){right:auto;left:0;max-width:27vw}
+ .big[data-layout=lyrics] :is(#more,#controls>.lister){left:0;max-width:27vw}
  .big[data-layout=lyrics] #v-sing{padding:0}
 }
 @media(min-aspect-ratio:1) and (min-height:501px){
  .big[data-layout=video]:not(.no-lyrics){
   --text:max(2.4vw,3vh);
   & main{grid-template-columns:minmax(0,1fr) 30vw}
-  & #screen{width:min(100%,max(163vh - 270px,356px))} /* the same room above it and below it, where the buttons are */
+  & #screen{width:min(100%,163vh - 270px)} /* the same room above it and below it, where the buttons are */
  }
  .big:is([data-layout=below],.no-lyrics){
   --text:max(min(3vw,5.4vh),4vh);--fade:32px;--video:max(min(50vw,88vh,90vw - 520px),356px); /* 200px stay free on each side */
   --side:calc((94vw - 112px - var(--video))/2 - 2vw);
   & main{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
-  & #deck{grid-template:auto/minmax(0,1fr) var(--video) minmax(0,1fr);gap:2vw}
-  & #screen{grid-area:1/2;width:100%}
+  & #deck{grid-template:auto/minmax(0,1fr) var(--video) minmax(0,1fr)}
+  & #screen{grid-area:1/2}
   & #controls{position:absolute;z-index:1;left:0;bottom:0;width:var(--side)} /* a message grows upwards from the buttons, beside the video */
   & :is(#more,#controls>.lister){position:static;width:100%;max-width:none}
   & #v-sing{padding:0}
@@ -595,7 +595,6 @@ body:not(.big) #layoutBtn{display:none}
   & main{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
   & #deck{grid-row:2}
   & #v-sing{grid-row:3}
-  & #layoutBtn{display:none}
  }
 }
 @media(hover:none){#ytbBtn{display:none}} /* nothing to pull with a finger */

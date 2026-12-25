@@ -104,9 +104,7 @@ const look = (page) =>
         ...all
           .filter(([, r]) => r.width && (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight))
           .map(([s]) => s + ' outside'),
-        ...all.flatMap(([s, a], i) =>
-          [...all.slice(i + 1), ...(s === '#toast' ? [] : words)].filter(([, b]) => cross(a, b)).map(([t]) => `${s} and ${t}`),
-        ),
+        ...all.flatMap(([s, a], i) => [...all.slice(i + 1), ...words].filter(([, b]) => cross(a, b)).map(([t]) => `${s} and ${t}`)),
       ];
     };
     const covers = new Set();
@@ -192,7 +190,7 @@ try {
         toast('These lyrics are for a version 12 s longer. Use − and + below them if they don’t match.', { label: 'Undo', act() {} });
       });
       const now = await look(page);
-      check(`${at}: a message doesn't cover the video`, seen(now) && now.buttons === buttons, now);
+      check(`${at}: a message covers nothing`, seen(now) && !now.over.length && now.buttons === buttons, now);
       await page.evaluate(() => (document.getElementById('toast').hidden = true));
       await smallPlayer(page, '#more');
       check(`${at}: the small player after a song has its own place`, (await still('and all the rest stays', true)).small);
