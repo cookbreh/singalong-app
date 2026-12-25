@@ -79,7 +79,7 @@ export async function askFor(text, by, outdated, place) {
   if (!linkedVideo(text) && !linkedList(text))
     return { said: 'That is not a link to a YouTube video or playlist. Open it on YouTube and copy its link.' };
   try {
-    const { songs, refused } = await linkedSongs(text, place);
+    const { songs, refused } = await linkedSongs(text, place, outdated);
     if (outdated()) return {};
     return linkedVideo(text) ? add(songs[0], by) : { said: addAll(songs, refused), added: true };
   } catch (e) {
@@ -251,8 +251,9 @@ function close() {
   // The player doesn't stay at the edge any more: it is brought back at once, before anybody sees it gone
   $('screen').scrollIntoView({ block: 'nearest' });
 }
-// The small player would be hidden there, or have no room. These clicks come before those in main.js
-for (const id of ['tab-song', 'bigBtn', 'rec']) $(id).addEventListener('click', () => looking && close());
+// The small player would be hidden there, or have no room. These clicks come before those in main.js, which does it for the Song page
+export const stopLooking = () => looking && close();
+for (const id of ['bigBtn', 'rec']) $(id).addEventListener('click', stopLooking);
 
 const look = (count, pressed) => (looking ||= lookFor(count, pressed));
 async function lookFor(count, pressed) {
@@ -273,7 +274,7 @@ async function lookFor(count, pressed) {
   const first = !mine.length;
   if (first) showMore(offers.all(), name);
   const missing = first ? count - mine.length : count;
-  const songs = await moreSongs(state.song, [...opened, ...list.all(), ...mine], missing, more, pressed).catch(() => []);
+  const songs = await moreSongs(state.song, [...opened, ...list.all(), ...mine], missing, more, pressed, outdated).catch(() => []);
   sung.keep(name, songs);
   if (outdated()) return;
   looking = null;

@@ -492,6 +492,91 @@ Object.assign(cases, {
     );
     return page;
   },
+  async 'Back to the Song page while it looks'() {
+    const page = await begin();
+    await play(page);
+    await moves(page);
+    await press(page);
+    await page.waitForSelector('.listStandIn');
+    await watch(page);
+    await page.evaluate(() => history.back());
+    await comes(page, () => document.body.dataset.view === 'song');
+    const left = () => document.querySelectorAll('.lister, #more[open]').length;
+    check('Back closes the list and its small player at once', (await page.evaluate(left)) === 0);
+    await page.waitForTimeout(1000);
+    check(
+      'nothing opens later, and no player was out of sight',
+      (await page.evaluate(left)) === 0 && !(await wrong(page)),
+      await wrong(page),
+    );
+    await page.click('#tab-sing');
+    check('on the Sing page it can be asked again', await openMore(page), await text(page, 'moreMsg'));
+    return page;
+  },
+  async 'only one small player'() {
+    const page = await begin({ lists: { ...LISTS, PLsilent: undefined } });
+    await page.evaluate(() => {
+      window.most = 0;
+      new MutationObserver(() => (window.most = Math.max(window.most, document.querySelectorAll('.lister').length))).observe(
+        document.body,
+        {
+          childList: true,
+          subtree: true,
+        },
+      );
+    });
+    const most = () => page.evaluate(() => window.most);
+    const send = (list) =>
+      page.evaluate((id) => {
+        document.getElementById('nextLink').value = 'https://www.youtube.com/playlist?list=' + id;
+        document.getElementById('nextForm').requestSubmit();
+      }, list);
+    const has = (count, timeout) => comes(page, (n) => JSON.parse(localStorage.getItem('sing.next')).length === n, count, timeout);
+    // As duet.js asks for the phone
+    const phoneSends = () =>
+      app(
+        page,
+        './upnext.js',
+        (all) => void all.askFor('https://www.youtube.com/playlist?list=PLmine', '', () => false, document.getElementById('controls')),
+      );
+
+    await page.click('#next summary');
+    await press(page);
+    await page.waitForSelector('.listStandIn');
+    await send('PLmine');
+    check(
+      'a playlist in the field waits for "More songs", and both come',
+      (await comesRows(page, 8)) && (await has(5)),
+      await listed(page),
+    );
+    check('one after the other', (await most()) === 1, await most());
+
+    await setList(page, []);
+    await send('PLsilent');
+    await page.waitForSelector('.listStandIn');
+    await phoneSends();
+    await page.waitForTimeout(300);
+    check('one from the phone waits too', (await most()) === 1 && !(await listed(page)), await most());
+    await send('PLmine');
+    check('a playlist that was given up holds up nothing', await has(5, 4000), await listed(page));
+    check('and there was only one small player', (await most()) === 1, await most());
+    return page;
+  },
+  async 'a playlist from the phone, and the page changes'() {
+    const page = await begin({ lists: { ...LISTS, RDlongDugmeAA: undefined } });
+    await press(page);
+    await page.waitForSelector('.listStandIn');
+    await app(
+      page,
+      './upnext.js',
+      (all) => void all.askFor('https://www.youtube.com/playlist?list=PLmine', '', () => false, document.getElementById('controls')),
+    );
+    await watch(page);
+    await page.click('#tab-song');
+    const comesNow = await comes(page, () => JSON.parse(localStorage.getItem('sing.next')).length === 5, null, 2500);
+    check('its small player comes at once, where it can be seen', comesNow && !(await wrong(page)), await wrong(page));
+    return page;
+  },
   async 'the channel is a label'() {
     const page = await begin({ id: 'longLabelAA' });
     await press(page); // the lyrics are not here yet

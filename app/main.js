@@ -43,7 +43,7 @@ import {
   wakeSound,
 } from './edit.js?v=32';
 import { findOtherUpload, onPick } from './search.js?v=32';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=32';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=32';
 import { sungSongs } from './sung.js?v=32';
 import { copyHere, onShare } from './share.js?v=32';
 import { linkedSongs } from './playlist.js?v=32';
@@ -56,6 +56,7 @@ import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startV
 const STEPS = ['song', 'sing', 'edit'];
 function show(view, singWith) {
   if (state.recording) return;
+  if (view === 'song') stopLooking();
   if (view !== state.view && state.song) state.source.pause();
   if (view !== state.view && view === 'song') drawSung();
   stopVoice();
@@ -161,7 +162,7 @@ async function openLink(text) {
   const turn = ++lastOpened;
   say('Loading…');
   try {
-    const { songs, refused } = await linkedSongs(text, $('loadForm'));
+    const { songs, refused } = await linkedSongs(text, $('loadForm'), () => turn !== lastOpened);
     if (turn !== lastOpened) return;
     if (turn > lastRecorded && !state.recording) openSong(songs.shift());
     if (songs.length) toast(addAll(songs, refused));

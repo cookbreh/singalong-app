@@ -116,7 +116,7 @@ let wishes = 0;
 async function wish(text, by) {
   const turn = ++wishes;
   const outdated = () => turn !== wishes;
-  const answer = await askFor(text.trim().slice(0, 300), by, outdated, $(state.view === 'song' ? 'loadForm' : 'controls'));
+  const answer = await askFor(text.trim().slice(0, 300), by, outdated, $('controls'));
   if (outdated()) return;
   link.say({ answer });
   if (answer.added) toast(answer.said + ' From the phone.');
