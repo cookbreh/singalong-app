@@ -49,7 +49,7 @@ const SIZE = Math.round(MODEL.size / 1e7) * 10;
 export function drawStrip() {
   const { parts, waiting, done } = wanted ? tapsNeeded(wanted) : { done: true };
   const count = done || progress ? '' : `${parts - waiting.length} of ${parts}`;
-  const text = 'Tap each line with a red square when it begins.';
+  const text = 'Tap each line with a dot when it begins.';
   setText($('finderCount'), count);
   setText($('finderTab'), `Lyrics timing ${count || progress.match(/\d+%/) || ''}`.trim());
   const song = songListening() !== 'no'; // it can listen to the song itself

@@ -30,8 +30,29 @@ const places = (page) =>
       const { left, top, right, bottom } = e.getBoundingClientRect();
       return e.checkVisibility() && right > left ? [left, top, right, bottom].map(Math.round) : null;
     };
-    const ids = ['film', 'screen', 'lines', 'wave', 'tools', 'editBar', 'dl', 'send', 'next', 'dlSound', 'lyrBar', 'finder'];
-    return { ...Object.fromEntries(ids.map((id) => [id, box(id)])), wide: document.documentElement.scrollWidth };
+    const ids = [
+      'film',
+      'screen',
+      'lines',
+      'wave',
+      'tools',
+      'editBar',
+      'rest',
+      'dl',
+      'send',
+      'next',
+      'dlSound',
+      'lyrBar',
+      'finder',
+      'withSong',
+    ];
+    const strip = document.querySelector('#v-edit .band').getBoundingClientRect(); // stays at the bottom, the rest may scroll
+    const all = { ...Object.fromEntries(ids.map((id) => [id, box(id)])), wide: document.documentElement.scrollWidth };
+    all.strip = [strip.left, strip.top, strip.right, strip.bottom].map(Math.round);
+    for (const e of [document.documentElement, document.querySelector('main')]) e.scrollTo({ top: 9999, behavior: 'instant' });
+    all.end = Math.max(...['rest', 'tools', 'lines', 'next'].map((id) => box(id)?.[3] || 0)); // where the page ends when it is scrolled
+    for (const e of [document.documentElement, document.querySelector('main')]) e.scrollTo({ top: 0, behavior: 'instant' });
+    return all;
   });
 const width = ([left, , right]) => right - left;
 const height = ([, top, , bottom]) => bottom - top;
@@ -44,14 +65,26 @@ async function look(page, name) {
     const p = await places(page);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name.replaceAll(' ', '-')}-${w}x${h}.png`, fullPage: true });
     const picture = p.film || p.screen || p.lines; // an audio file has nothing to see
-    check(`${at}: the lyrics are above the wave`, p.lines && p.lines[3] <= p.wave[1], JSON.stringify(p));
-    const all = [p.film, p.screen, p.lines, p.wave, p.tools, p.editBar].filter(Boolean);
+    const all = [p.film, p.screen, p.lines, p.tools, p.editBar, p.rest, p.next].filter(Boolean);
     check(
       `${at}: nothing lies over something else`,
       all.every((a, i) => all.slice(i + 1).every((b) => apart(a, b))),
       JSON.stringify(p),
     );
-    check(`${at}: the wave is below the picture, flat, and as wide as the page`, p.wave[1] >= picture[3] && height(p.wave) <= 80 && width(p.wave) === width(p.editBar), JSON.stringify(p)); // prettier-ignore
+    const aside = w > 700 ? p.editBar[0] : 0; // the sidebar
+    check(
+      `${at}: the wave is in a flat strip at the bottom, from the sidebar to the edge`,
+      p.strip[0] <= aside &&
+        p.strip[2] === w &&
+        p.strip[3] <= h &&
+        height(p.strip) <= 115 &&
+        height(p.wave) <= 80 &&
+        !apart(p.wave, p.strip),
+      JSON.stringify(p),
+    );
+    check(`${at}: it takes half of the strip or more`, width(p.wave) >= width(p.strip) * 0.5, JSON.stringify(p));
+    check(`${at}: "With the song" is seen at once`, p.withSong[3] <= p.strip[1] || w > h || name.includes('upright') || (p.film && p.screen), JSON.stringify(p)); // prettier-ignore
+    check(`${at}: nothing stays behind the strip`, p.end <= p.strip[1], JSON.stringify(p));
     check(`${at}: the lyrics have room for some lines`, p.lines && height(p.lines) >= 120 && width(p.lines) >= 200, JSON.stringify(p));
     check(`${at}: nothing sticks out at the side`, p.wide <= w, p.wide);
     if (p.screen)
@@ -60,9 +93,9 @@ async function look(page, name) {
         width(p.screen) >= 200 && height(p.screen) >= 200,
         JSON.stringify(p.screen),
       );
-    if (w >= 1000 && !p.next && !(p.film && p.screen))
-      check(`${at}: all of it is seen at once`, p.editBar[3] <= h, JSON.stringify(p.editBar));
-    if (w >= 1366 && !(p.film && p.screen) && !p.next && !name.includes('upright')) check(`${at}: the picture is more than half as wide as the page`, width(picture) > width(p.wave) * 0.5, `${width(picture)} of ${width(p.wave)}`); // prettier-ignore
+    if (w >= 1000 && !(p.film && p.screen))
+      check(`${at}: all of it is seen at once`, Math.max(...all.map((box) => box[3])) <= p.strip[1], JSON.stringify(p));
+    if (w >= 1366 && !(p.film && p.screen) && !p.next && !name.includes('upright')) check(`${at}: the picture is more than half as wide as the page`, width(picture) > width(p.editBar) * 0.5, `${width(picture)} of ${width(p.editBar)}`); // prettier-ignore
   }
   await page.setViewportSize({ width: 1366, height: 768 });
 }
@@ -70,6 +103,11 @@ async function record(page, seconds) {
   await page.click('#rec');
   await comes(page, () => document.querySelector('#controls [data-status]').textContent.startsWith('Recording, 0:0'));
   await sleep(seconds * 1000);
+  const drawn = await page.evaluate(() => {
+    const { width, height } = live;
+    return width && live.getContext('2d').getImageData(0, 0, width, height).data.some(Boolean);
+  });
+  check('the voice is seen while you sing', drawn && (await page.isVisible('#live')));
   await page.click('#rec');
   check('after Stop, Edit opens', await comes(page, () => document.body.dataset.view === 'edit'), await status(page));
   await sleep(500);

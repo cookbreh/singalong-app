@@ -165,6 +165,6 @@ export function qrCode(text) {
   const squares = best.rows.flatMap((row, y) => [...row.matchAll(/1+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', `-4 -4 ${wide} ${wide}`);
-  svg.innerHTML = `<path fill="#e8e8e5" d="M-4-4h${wide}v${wide}h-${wide}z"/><path fill="#161615" d="${squares.join('')}"/>`;
+  svg.innerHTML = `<path fill="#fff" d="M-4-4h${wide}v${wide}h-${wide}z"/><path fill="#12191b" d="${squares.join('')}"/>`;
   return svg;
 }

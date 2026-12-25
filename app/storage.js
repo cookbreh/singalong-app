@@ -1,6 +1,7 @@
 // Recordings on this computer (IndexedDB). The sound is kept apart from the details,
 // so the list opens fast and changing a slider saves a few bytes, not the whole recording.
 import { toast } from './base.js?v=39';
+import { smallWave } from './wave.js?v=39';
 
 let opening;
 const open = () =>
@@ -58,6 +59,7 @@ export const saveDetails = (take) => {
   return run(['takes'], 'readwrite', (s) => s('takes').put(details));
 };
 export function saveTake(take, pcm) {
+  take.wave = smallWave(pcm); // for the list
   // Chrome takes at most 133 MB in one piece, that is 11 minutes. As a file it may be longer
   const sound = pcm.length > 3e7 ? new Blob([pcm]) : pcm;
   const save = async () => {

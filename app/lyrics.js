@@ -113,7 +113,7 @@ function markLine(at) {
     });
   else if (!done && tapsNeeded(lyrics).done) toast('Thank you. The lyrics follow the song now.');
 }
-// A small square stands before each line that waits for a tap
+// A dot stands before each line that waits for a tap
 function markVerses() {
   const { waiting } = lyrics?.guessed ? tapsNeeded(lyrics) : { waiting: [] };
   [...$('lines').children].forEach((row, i) => row.classList.toggle('waiting', waiting.includes(i)));
@@ -216,11 +216,14 @@ export function drawLyrics(songTime) {
   }
   if (!big) lit = null;
   else if (lines[i]?.text && !lyrics.guessed) lightWords($('lines').children[i], lines[i], lines[i + 1]?.t ?? Infinity, t);
-  // Countdown squares before singing starts again after a long break
+  // Countdown dots before singing starts again after a long break
   const wait = next ? next.t - t : 0;
   const longBreak = next && !lyrics.guessed && (!lines[i]?.text || next.t - lines[i].t > 8);
-  const squares = clock.running && longBreak && wait > 0.15 && wait < 3 ? Math.ceil(wait) : 0;
-  if ($('cue').childElementCount !== squares) $('cue').replaceChildren(...Array.from({ length: squares }, () => el('i')));
+  const dots = clock.running && longBreak && wait > 0.15 && wait < 3 ? Math.ceil(wait) : 0;
+  if ($('cue').childElementCount === dots) return;
+  $('cue').replaceChildren(...Array.from({ length: dots }, () => el('i')));
+  const row = $('lines').children[lines.indexOf(next)]; // they stand above it
+  if (row) $('cue').style.setProperty('--next', row.offsetTop - $('lines').scrollTop + 'px');
 }
 
 // Big screen: the words of a line light up one after the other, see big.css. Only the line has a time, so they share it by their letters

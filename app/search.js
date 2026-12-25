@@ -67,8 +67,18 @@ function open(...rows) {
 const note = (text, ...buttons) => el('li', { className: 'note', role: 'presentation' }, el('span', { textContent: text }), ...buttons);
 const button = (textContent, onclick) => el('button', { type: 'button', className: 'text', textContent, onclick });
 
+// YouTube has a small picture of every video. An audio file has none, and offline there is none either: then a sign stands there
+export function picture({ kind, key, image }) {
+  const sign = el('i', { className: 'i pic' });
+  if (kind === 'file') return sign;
+  const img = el('img', { className: 'pic', loading: 'lazy', alt: '' });
+  img.onerror = () => img.replaceWith(sign);
+  img.onload = () => img.naturalWidth === 120 && img.onerror(); // YouTube's own grey picture for a video that is gone
+  img.src = image || `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
+  return img;
+}
 export const card = (song) => [
-  el('img', { src: song.image, alt: '' }),
+  picture(song),
   el('span', {}, el('b', { textContent: niceTitle(song.title) }), el('small', { textContent: song.author })),
 ];
 function suggest(songs) {
@@ -180,7 +190,7 @@ export async function findOtherUpload(song) {
 function drawSearch() {
   const on = hasKey();
   document.body.classList.toggle('can-search', on);
-  $('link').placeholder = on ? 'Search a song on YouTube' : 'Paste a YouTube link';
+  $('link').placeholder = on ? 'Song name or link' : 'Paste a YouTube link';
   $('go').textContent = on ? 'Search' : 'Continue';
   $('ytKey').value = settings.get('ytKey', '');
   setText($('keyMsg'), on ? 'Search is on.' : 'Search is off. You can always paste links.');

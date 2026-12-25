@@ -33,6 +33,9 @@ async function standIns(context) {
     if (url.href.startsWith('https://www.youtube.com/iframe_api')) return route.fulfill({ contentType: 'text/javascript', body: player });
     if (url.href.startsWith('https://www.youtube.com/oembed')) return json(route, 200, { title: 'A Song', author_name: 'A Singer' });
     if (url.hostname === 'lrclib.net') return json(route, 404); // no lyrics
+    if (url.hostname === 'i.ytimg.com')
+      // the small pictures of the songs
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
     if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return route.fulfill({ contentType: 'text/css', body: '' });
     outside.push(url.href);
     route.abort();
@@ -319,7 +322,7 @@ try {
     /* Keyboard */
     const box = page.getByRole('checkbox', { name: 'With the song' });
     check('the box is named "With the song"', (await box.count()) === 1 && (await box.getAttribute('id')) === 'withSong');
-    await page.focus('#listen');
+    await page.focus('#dl');
     const reached = [];
     for (let i = 0; i < 6 && reached.at(-1) !== 'withSong'; i++) {
       await page.keyboard.press('Tab');

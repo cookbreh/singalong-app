@@ -15,7 +15,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Plays the song in YouTube's own player, or from an audio file you have.
 - Finds the lyrics and moves them with the song.
 - Makes the video small and gives its room to the lyrics, if you tick "Mostly lyrics".
-- Asks for a few taps when the lyrics have no line times: one on each line with a red square. Then they follow the song.
+- Asks for a few taps when the lyrics have no line times: one on each line with a dot. Then they follow the song.
 - Or finds the line times itself by listening to the song once while it plays, in Chrome and Edge on a computer, if you turn that on.
 - Or by listening to your singing, in any browser. It was tested with songs in German, English, French and Spanish, and with spoken Serbian, Croatian and Bosnian.
 - Takes the link of a whole YouTube playlist: its songs come one after the other.
@@ -69,7 +69,7 @@ The line finder uses NVIDIA's multilingual FastConformer speech model, in the in
 
 In a duet, phone and computer talk directly (WebRTC). Public [Nostr](https://nostr.com) relays only pass on the first, encrypted notes. They are signed with [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (MIT, licence in [`app/schnorr.js`](app/schnorr.js)).
 
-Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) ([SIL Open Font License](app/zen-kaku-LICENSE.txt)), cut down to Latin and Cyrillic letters. Letters that it lacks, such as č š đ, were built from its own parts.
+Lyrics come from [LRCLIB](https://lrclib.net). The typeface is [Finlandica](https://github.com/HelsinkiTypeStudio/Finlandica) ([SIL Open Font License](app/finlandica-LICENSE.txt)), in its Latin and Cyrillic letters.
 
 ## Licence
 

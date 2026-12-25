@@ -7,7 +7,7 @@ import { singer, singerKnown } from './lyrics.js?v=39';
 import { moreSongs } from './more.js?v=39';
 import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=39';
 import { linkedSongs } from './playlist.js?v=39';
-import { card, findVideos, hasKey, isLink } from './search.js?v=39';
+import { card, findVideos, hasKey, isLink, picture } from './search.js?v=39';
 import { sungSongs } from './sung.js?v=39';
 import { isBy, linkedList, linkedVideo } from './titles.js?v=39';
 import { readyText } from './duet.js?v=39';
@@ -28,6 +28,7 @@ export function drawNext() {
   const next = coming();
   const first = next ? nextLine(next) : '';
   $('nextLine').textContent = first ? 'Next: ' + first : 'Add the next song';
+  $('nextPic').replaceChildren(...(next ? [picture(next)] : []));
   $('nextStart').textContent = 'Sing next: ' + first;
   $('nextNow').hidden = !next;
   $('nextStart').hidden = $('nextSongs').hidden = !songs.length;
@@ -314,11 +315,7 @@ const moreRow = (song) =>
   el(
     'li',
     {},
-    el(
-      'button',
-      { type: 'button', onclick: () => open(plain(song)) },
-      ...card({ ...song, image: `https://i.ytimg.com/vi/${song.key}/mqdefault.jpg` }),
-    ),
+    el('button', { type: 'button', onclick: () => open(plain(song)) }, ...card(song)),
     el('button', { type: 'button', className: 'plus', value: song.key, onclick: () => plus(song) }),
   );
 function plus(song) {

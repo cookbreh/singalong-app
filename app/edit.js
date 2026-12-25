@@ -1,8 +1,9 @@
 // The Edit step: plays your voice, alone or on top of the song, and makes a sound file of it.
-import { $, clamp, el, now, say, settings, state, toast } from './base.js?v=39';
+import { $, clamp, el, mmss, now, say, setText, settings, state, toast } from './base.js?v=39';
 import { clock, sources } from './player.js?v=39';
 import { loadSound, saveDetails } from './storage.js?v=39';
 import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=39';
+import { barsIn, drawBars, loudness } from './wave.js?v=39';
 
 // What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
 // may hold more, from the voices that are gone: that is left out, so they play as sung
@@ -253,40 +254,19 @@ let bars = { of: '', heights: [] };
 export function drawWave(songTime) {
   const { take, pcm } = state;
   const canvas = $('wave').firstElementChild;
-  const { clientWidth: width, clientHeight: height } = canvas;
-  const count = Math.floor(width / 4);
+  const count = barsIn(canvas);
   if (!pcm || !count) return;
   const played = clamp((songTime - startOf(take)) / take.length, 0, 1);
-  const ink = getComputedStyle(canvas).color;
-  const picture = [take.id, width, ink, Math.round(played * width)].join();
+  const heard = Math.round(played * count);
+  const picture = [take.id, canvas.clientWidth, canvas.clientHeight, heard].join();
+  if (document.activeElement !== $('wavePos')) $('wavePos').value = played;
+  const [time, length] = $('heard').children;
+  setText(time, mmss(played * take.length));
+  setText(length, mmss(take.length));
   if (picture === drawn) return;
   drawn = picture;
-
-  if (bars.of !== take.id + count) {
-    const size = pcm.length / count;
-    const peaks = Array.from({ length: count }, (_, i) => {
-      let peak = 0;
-      for (let k = Math.floor(i * size); k < (i + 1) * size; k += 3) peak = Math.max(peak, Math.abs(pcm[k]));
-      return peak;
-    });
-    const top = Math.max(0.02, ...peaks);
-    bars = { of: take.id + count, heights: peaks.map((p) => Math.sqrt(p / top)) };
-  }
-  const scale = devicePixelRatio;
-  canvas.width = width * scale;
-  canvas.height = height * scale;
-  const g = canvas.getContext('2d');
-  g.scale(scale, scale);
-  g.fillStyle = ink;
-  bars.heights.forEach((bar, i) => {
-    const h = Math.max(2, bar * (height - 4));
-    g.globalAlpha = i / count < played ? 1 : 0.3;
-    g.fillRect(i * 4, (height - h) / 2, 2, h);
-  });
-  g.globalAlpha = 1;
-  g.fillStyle = '#e5533a';
-  g.fillRect(clamp(played * width, 0, width - 2), 0, 2, height);
-  if (document.activeElement !== $('wavePos')) $('wavePos').value = played;
+  if (bars.of !== take.id + count) bars = { of: take.id + count, heights: loudness(pcm, count) };
+  drawBars(canvas, bars.heights, heard);
 }
 
 /* ---------- Files ---------- */
