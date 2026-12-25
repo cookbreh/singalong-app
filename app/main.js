@@ -1,5 +1,5 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=37';
+import { $, clamp, el, lessMotion, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=37';
 import {
   deleteTake,
   dropParts,
@@ -43,9 +43,10 @@ import {
   wakeSound,
 } from './edit.js?v=37';
 import { nameFiles } from './files.js?v=37';
-import { findOtherUpload, onPick, pictureOf } from './search.js?v=37';
+import { card, findOtherUpload, onPick, picture } from './search.js?v=37';
 import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=37';
 import { sungSongs } from './sung.js?v=37';
+import { drawSmall, smallWave } from './wave.js?v=37';
 import { copyHere, onShare } from './share.js?v=37';
 import { linkedSongs } from './playlist.js?v=37';
 import { isBy, linkedVideo } from './titles.js?v=37';
@@ -70,7 +71,17 @@ function show(view, singWith) {
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
   focusLyrics();
   if (view === 'sing') drawStrip(); // what it offers depends on the recording
-  if (view === 'edit') openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
+  if (view === 'edit') return openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
+}
+// The picture that was pressed grows into the player
+function grow({ currentTarget }, go) {
+  const image = currentTarget.querySelector('img');
+  if (!image || !document.startViewTransition || lessMotion()) return go();
+  image.style.viewTransitionName = 'player';
+  document.startViewTransition(() => {
+    image.style.viewTransitionName = '';
+    go();
+  });
 }
 // Sing opens the last song again, and Edit the newest recording. A step that needs something first says so: it is never grey
 const goTo = {
@@ -113,8 +124,7 @@ async function openSong(song, file, failed) {
   updateButtons();
   say('Loading…');
   $('songTitle').replaceChildren(el('span', { textContent: niceTitle(song.title) })); // new, so that it comes in again
-  $('songPic').hidden = song.kind !== 'yt';
-  $('songPic').src = pictureOf(song);
+  $('songPic').replaceChildren(picture(song));
   try {
     if (song.kind === 'file') {
       file ||= await loadFile(song.key);
@@ -138,7 +148,7 @@ async function openSong(song, file, failed) {
   chooseSource(); // the song's volume
   selectTake(takes.find((t) => t.song.key === song.key) || null);
   if (song.kind === 'yt') settings.set('last', song);
-  $('resume').hidden = true;
+  drawLast();
   updateButtons();
   say(readyText());
   showLine();
@@ -293,7 +303,6 @@ function endOfRecording() {
 function keep({ start, sr, pcm }, details, file) {
   const take = { start, sr, length: pcm.length / sr, made: Date.now(), ...details };
   takes.unshift(take);
-  drawLibrary();
   const saved = saveTake(take, pcm)
     .then(() => {
       navigator.storage?.persist?.();
@@ -301,6 +310,7 @@ function keep({ start, sr, pcm }, details, file) {
       if (state.take === take && !$('deck').querySelector('[data-status]').textContent) say('Saved in this browser', 'done');
     })
     .catch(() => say("This recording couldn't be saved here. Download it before you close the page.", true));
+  drawLibrary();
   return { take, saved };
 }
 // The page closed during this recording. What was on the disk by then is a recording like the others
@@ -315,7 +325,7 @@ async function bringBack(id) {
   drawLibrary();
   await saved;
   if (!before)
-    toast('The page closed while you recorded. What you sang until then is saved.', { label: 'Listen', act: () => openTake(take) });
+    toast('The page closed while you recorded. What you sang until then is saved.', { label: 'Listen', act: () => openTake(take, true) });
   // The phone may have the rest
   if (film[0]?.at) return bringFilmBack(take, result.pieces, film, before ? await loadSound(id) : result.pcm); // the next start tidies up
   if (film.length) {
@@ -432,28 +442,58 @@ function drawLibrary() {
         { className: 'take' },
         el(
           'button',
-          { type: 'button', className: 'open', onclick: () => openTake(take) },
-          niceTitle(take.song.title),
-          el('small', {
-            textContent: `${date(take.made)}, ${mmss(take.length)}${partnerOf(take) ? ', duet' : ''}${take.sameRoom ? ', phone' : ''}`,
+          { type: 'button', className: 'open', title: 'Listen', onclick: (e) => (wakeSound(), grow(e, () => openTake(take, true))) },
+          ...card({
+            ...take.song,
+            author: `${date(take.made)}, ${mmss(take.length)}${partnerOf(take) ? ', duet' : ''}${take.sameRoom ? ', phone' : ''}`,
           }),
+          el('span', { className: 'wave' }, take.wave ? drawSmall(take.wave) : ''),
         ),
-        el('button', {
-          type: 'button',
-          className: 'text',
-          textContent: 'Delete',
-          ariaLabel: `Delete ${niceTitle(take.song.title)}, ${date(take.made)}`,
-          onclick: () => remove(take),
-        }),
+        menu(
+          `More for ${niceTitle(take.song.title)}, ${date(take.made)}`,
+          el('button', { type: 'button', className: 'text i bin', textContent: 'Delete', onclick: () => remove(take) }),
+        ),
       ),
     ),
   );
+  $('allTakes').hidden = takes.length <= FEW || $('takes').classList.contains('all');
+  $('allTakes').textContent = `Show all ${takes.length}`;
+}
+const FEW = 5; // recordings that are shown at first
+$('allTakes').onclick = () => {
+  $('takes').classList.add('all');
+  drawLibrary();
+  $('takes').children[FEW].firstChild.focus();
+};
+// "...": it opens what isn't wanted by accident, and closes when you go on with something else
+const menu = (name, ...buttons) => {
+  const box = el('details', { className: 'menu' }, el('summary', { ariaLabel: name, title: 'More' }), ...buttons);
+  box.onfocusout = ({ relatedTarget }) => box.contains(relatedTarget) || (box.open = false);
+  return box;
+};
+// Recordings from before have no small wave yet. Their sound is read for it once, one after the other
+async function drawOldWaves() {
+  for (const take of takes.filter((t) => !t.wave)) {
+    const pcm = await loadSound(take.id);
+    if (!pcm?.length || !takes.includes(take)) continue;
+    take.wave = smallWave(pcm);
+    await saveDetails(take);
+    drawLibrary();
+  }
+}
+// The last song, large
+function drawLast() {
+  const last = settings.get('last');
+  $('goOn').hidden = !last;
+  if (!last) return;
+  $('resume').replaceChildren(...card(last), el('span', { className: 'chip i', textContent: 'Sing' }));
+  $('resume').onclick = (e) => grow(e, () => (state.song?.key === last.key ? show('sing') : openSong(last)));
 }
 // A few songs by the singers of the last days. They were found while you sang, so nobody is asked now
 const sung = sungSongs(settings);
 function drawSung() {
   const besides = [settings.get('last'), ...takes.map((take) => take.song)].filter(Boolean);
-  const songs = sung.few(besides).slice(0, takes.length ? 2 : 4); // room for the recordings
+  const songs = sung.few(besides);
   $('sung').hidden = !songs.length;
   $('sung').lastElementChild.replaceChildren(
     ...songs.map(({ by, added, ...song }) =>
@@ -462,9 +502,8 @@ function drawSung() {
         {},
         el(
           'button',
-          { type: 'button', className: 'open', onclick: () => openSong(song) },
-          niceTitle(song.title),
-          isBy({ title: song.title, author: '' }, by) ? '' : el('small', { textContent: by }),
+          { type: 'button', className: 'open', onclick: (e) => grow(e, () => openSong(song)) },
+          ...card({ ...song, author: isBy({ title: song.title, author: '' }, by) ? '' : by }),
         ),
       ),
     ),
@@ -478,8 +517,9 @@ onShare({
     delete take.video; // only the voice is copied
     takes.push(take);
     takes.sort((a, b) => b.made - a.made);
+    const saved = saveTake(take, pcm).catch(() => toast("A recording couldn't be saved on this device."));
     drawLibrary();
-    return saveTake(take, pcm).catch(() => toast("A recording couldn't be saved on this device."));
+    return saved;
   },
 });
 function listChanged() {
@@ -487,12 +527,14 @@ function listChanged() {
   drawLibrary();
   updateButtons();
 }
-async function openTake(take) {
+// play: it is heard at once
+async function openTake(take, play) {
   if (state.song?.key !== take.song.key) await openSong(take.song);
   if (state.song?.key !== take.song.key) return; // it couldn't be opened
   if (state.take !== take) selectTake(take);
   updateButtons();
-  show('edit');
+  await show('edit');
+  if (play && state.take === take && state.view === 'edit' && !state.source.playing()) $('listen').click();
 }
 // A deleted recording is marked at once, so it stays away even if the page closes.
 // Its sound is thrown away when "Undo" is gone, or at the next start.
@@ -636,12 +678,8 @@ const started = loadTakes()
   .then(() => {
     connectAgain();
     drawSung(); // only now: it leaves out what was recorded
+    drawOldWaves().catch(() => {});
     if (location.hash && !lastOpened) openAddress(); // a link that came meanwhile is open already
   });
-const last = settings.get('last', null);
-if (last) {
-  $('resume').hidden = false;
-  $('resume').textContent = 'Continue with ' + niceTitle(last.title);
-  $('resume').onclick = () => openSong(last);
-}
+drawLast();
 $('link').focus();

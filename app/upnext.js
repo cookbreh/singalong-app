@@ -301,11 +301,7 @@ const moreRow = (song) =>
   el(
     'li',
     {},
-    el(
-      'button',
-      { type: 'button', onclick: () => open(plain(song)) },
-      ...card(song),
-    ),
+    el('button', { type: 'button', onclick: () => open(plain(song)) }, ...card(song)),
     el('button', { type: 'button', className: 'plus', value: song.key, onclick: () => plus(song) }),
   );
 function plus(song) {

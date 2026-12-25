@@ -67,10 +67,13 @@ function open(...rows) {
 const note = (text, ...buttons) => el('li', { className: 'note', role: 'presentation' }, el('span', { textContent: text }), ...buttons);
 const button = (textContent, onclick) => el('button', { type: 'button', className: 'text', textContent, onclick });
 
-// The picture that YouTube has for every video
-export const pictureOf = ({ key }) => `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
+// YouTube has a small picture of every video. An audio file has none
+export const picture = ({ kind, key, image }) =>
+  kind === 'file'
+    ? el('i', { className: 'i noPic' })
+    : el('img', { loading: 'lazy', src: image || `https://i.ytimg.com/vi/${key}/mqdefault.jpg`, alt: '' });
 export const card = (song) => [
-  el('img', { src: song.image || pictureOf(song), alt: '' }),
+  picture(song),
   el('span', {}, el('b', { textContent: niceTitle(song.title) }), el('small', { textContent: song.author })),
 ];
 function suggest(songs) {
@@ -182,7 +185,7 @@ export async function findOtherUpload(song) {
 function drawSearch() {
   const on = hasKey();
   document.body.classList.toggle('can-search', on);
-  $('link').placeholder = on ? 'Search a song on YouTube' : 'Paste a YouTube link';
+  $('link').placeholder = on ? 'Song name or link' : 'Paste a YouTube link';
   $('go').textContent = on ? 'Search' : 'Continue';
   $('ytKey').value = settings.get('ytKey', '');
   setText($('keyMsg'), on ? 'Search is on.' : 'Search is off. You can always paste links.');

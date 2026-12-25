@@ -3,6 +3,7 @@ import { $, clamp, el, now, say, settings, state, toast } from './base.js?v=37';
 import { clock, sources } from './player.js?v=37';
 import { loadSound, saveDetails } from './storage.js?v=37';
 import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=37';
+import { loudness } from './wave.js?v=37';
 
 // What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
 // may hold more, from the voices that are gone: that is left out, so they play as sung
@@ -262,16 +263,7 @@ export function drawWave(songTime) {
   if (picture === drawn) return;
   drawn = picture;
 
-  if (bars.of !== take.id + count) {
-    const size = pcm.length / count;
-    const peaks = Array.from({ length: count }, (_, i) => {
-      let peak = 0;
-      for (let k = Math.floor(i * size); k < (i + 1) * size; k += 3) peak = Math.max(peak, Math.abs(pcm[k]));
-      return peak;
-    });
-    const top = Math.max(0.02, ...peaks);
-    bars = { of: take.id + count, heights: peaks.map((p) => Math.sqrt(p / top)) };
-  }
+  if (bars.of !== take.id + count) bars = { of: take.id + count, heights: loudness(pcm, count) };
   const scale = devicePixelRatio;
   canvas.width = width * scale;
   canvas.height = height * scale;
