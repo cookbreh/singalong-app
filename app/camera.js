@@ -1,13 +1,13 @@
 // A phone as the camera of a computer. The computer plays the song and records the voice, and the phone only films.
 // The phone opens this app with a QR code. It gets the song's round and the computer's clock, and sends its video while it films.
-import { $, clamp, now, say, settings, setText, state, toast } from './base.js?v=33';
-import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=33';
-import { beginRecording, endRecording, offerPhone, onPhone, openMic, stayAwake } from './recorder.js?v=33';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=33';
-import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=33';
-import { canFilmAlone, checkedVideo, filmAlone, keepPart, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=33';
-import { newSecret, openLink } from './link.js?v=33';
-import { tidy } from './storage.js?v=33';
+import { $, clamp, now, say, settings, setText, state, toast } from './base.js?v=35';
+import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=35';
+import { beginRecording, endRecording, heardHere, offerPhone, onPhone, openMic, stayAwake } from './recorder.js?v=35';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=35';
+import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=35';
+import { canFilmAlone, checkedVideo, filmAlone, keepPart, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=35';
+import { newSecret, openLink } from './link.js?v=35';
+import { tidy } from './storage.js?v=35';
 
 let link = null;
 let linked = false;
@@ -23,7 +23,9 @@ const COMING = 'The video is still coming from the phone…';
 const CAMERA_OFF = "The phone's camera is off. Look at the phone.";
 const CAMERA_STOPPED = "The phone's camera stopped. Your voice is still recorded.";
 const VOICE_COMING = 'Your voice is still coming from the phone…';
+const COMES_LATER = 'The phone is gone. Your voice comes when it is back.';
 const voices = new Map(); // the recordings whose voice the phone still sends, by round
+const silent = new Map(); // the recordings in which this computer heard nothing, by round: only the phone may have their voice
 let arriving = 0; // voices that are here, but not in their recording yet
 let useVoice; // main.js puts it into the recording
 export const onVoice = (fn) => (useVoice = fn);
@@ -54,7 +56,7 @@ function draw() {
   const off = linked && camera && !camera.on;
   setText($('camMsg'), gone ? 'The phone is gone. Wake it up, or scan the code again.' : off ? CAMERA_OFF : SCAN);
   if (on || was) showLive(on ? sees : null, camera?.front); // or it would close the picture of a duet's phone
-  offerPhone(inUse() && camera?.mic !== undefined); // a phone with an older version can't record
+  offerPhone(inUse() && camera?.mic !== undefined, !!camera?.mic && !gone); // a phone with an older version can't record
   showLine();
 }
 $('camDlg').onclose = () => {
@@ -151,7 +153,8 @@ async function connect(first) {
         draw();
       }
       if (Array.isArray(news.sending)) {
-        for (const round of voices.keys()) if (!news.sending.includes(round)) noVoice(round, 'The phone recorded no voice');
+        for (const round of new Set([...voices.keys(), ...silent.keys()]))
+          if (!news.sending.includes(round)) noVoice(round, 'The phone recorded no voice');
         // What it neither films nor sends any more won't come
         for (const [round, film] of films) {
           if (film.last || news.sending.includes(round) || !(film.take || film.parts.length)) continue;
@@ -167,9 +170,9 @@ async function connect(first) {
     },
     // The pieces come in their order. After a break, one may come twice
     async onFile(file, about) {
-      const { round, type, began, last, n, voice, loudest } = about || {};
+      const { round, type, began, last, n, voice, loudest, deaf } = about || {};
       if (voice) {
-        const take = voices.get(round);
+        const take = voices.get(round) || silent.get(round);
         if (!take || ![voice.start, voice.sr].every(Number.isFinite)) return;
         if (!(loudest >= 0.01)) return noVoice(round, 'The phone heard nothing');
         voices.delete(round);
@@ -177,8 +180,11 @@ async function connect(first) {
         try {
           const pcm = new Float32Array(new Int16Array(await file.arrayBuffer())).map((v) => v / 32767);
           // It stops when another app comes to the front, for example
-          if (pcm.length / voice.sr < take.length - 1) return noVoice(round, 'The phone recorded only a part');
+          const some = deaf || pcm.length / voice.sr < take.length - 1;
+          if (some && !silent.has(round)) return noVoice(round, 'The phone recorded only a part');
           await useVoice(take, { ...voice, pcm });
+          silent.delete(round);
+          if (some) toast('The phone recorded only a part of your voice.');
           voiceOver(round);
         } catch {
           noVoice(round, "The phone's voice couldn't be saved");
@@ -206,14 +212,22 @@ function voiceOver(round) {
 }
 function noVoice(round, why) {
   voiceOver(round);
-  toast(why + ", so you hear this computer's microphone.");
+  toast(
+    why +
+      (silent.has(round)
+        ? ', and this computer heard nothing either. This recording is silent.'
+        : ", so you hear this computer's microphone."),
+  );
+  silent.delete(round);
 }
 function phoneGone() {
-  for (const round of voices.keys()) noVoice(round, 'The phone is gone');
+  for (const round of voices.keys())
+    if (silent.has(round)) toast(COMES_LATER);
+    else noVoice(round, 'The phone is gone');
   for (const film of films.values()) if (film.take && !film.kept) keep(film, 'The phone is gone');
   if (!inUse()) return;
   gone = true;
-  if (state.recording) toast('The phone is gone. Your voice is still recorded.');
+  if (state.recording) toast(heardHere() ? 'The phone is gone. Your voice is still recorded.' : COMES_LATER);
   draw();
 }
 // Saves what is here. why: nothing more comes, or not soon. If the phone does come back with the rest, that is saved too
@@ -242,22 +256,28 @@ function keep(film, why = film.why) {
 }
 export const filmComes = (id) => films.has(id);
 // The browser closed while this was filmed. What was here is saved, and a phone that still has the rest can send it
-export function bringFilmBack(take, pieces, parts) {
+export function bringFilmBack(take, pieces, parts, pcm) {
+  if (!pcm?.some((v) => Math.abs(v) >= 0.01)) silent.set(take.id, take);
   const { type, began, at } = parts[0];
   const film = { type, began, at, take, pieces, parts: parts.map(({ file }) => file) };
   films.set(take.id, film);
   keep(film, 'The page closed');
 }
 // The recording is over, and the video of its round belongs to it
-export function keepFilm(take, pieces) {
+// heard: this computer heard something. Answers true if the voice of the phone will come
+export function keepFilm(take, pieces, heard) {
   const film = films.get(take.id);
   if (!film) return;
   Object.assign(film, { take, pieces });
-  if (onPhone() && camera?.mic && !gone) voices.set(take.id, take);
+  const mute = onPhone() && !heard;
+  if (mute) silent.set(take.id, take);
+  if (onPhone() && !gone && (camera?.mic || mute)) voices.set(take.id, take);
+  else if (mute) toast(COMES_LATER);
   else if (onPhone()) noVoice(take.id, "The phone's microphone was off");
   if (film.last) keep(film);
   else if (gone) keep(film, 'The phone is gone');
   else say(COMING);
+  return mute || voices.has(take.id);
 }
 // The page was opened again. main.js calls this when it knows which film the phone may go on with
 export function connectAgain() {
@@ -499,7 +519,7 @@ async function sendVoice(film) {
   film.voice = false;
   const { pcm, start, sr, loudest } = endRecording(true) || {};
   const sound = pcm && new Blob([new Int16Array(pcm.map((v) => clamp(v, -1, 1) * 32767))]);
-  if (sound && !film.deaf) await link.sendFile(sound, { round: film.round, voice: { start, sr }, loudest });
+  if (sound) await link.sendFile(sound, { round: film.round, voice: { start, sr }, loudest, deaf: film.deaf });
   film.over();
 }
 const PLACE =
@@ -514,6 +534,6 @@ function showHere() {
   else if (rounds.size) say('Sending the video… Keep this page open.');
   else if (micWanted && !heard) say('The computer wants this phone to record your voice too. Allow the microphone.', true);
   else if (!wanted) say('The camera is closed. To open it, choose "Phone" on the computer.');
-  else say(sent ? 'Ready for the next song.' : PLACE);
+  else say(sent ? '' : PLACE);
 }
 const LEAVE = { textContent: 'Leave', onclick: () => location.replace(location.pathname) };

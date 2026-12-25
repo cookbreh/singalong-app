@@ -1,5 +1,5 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=33';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=35';
 import {
   deleteTake,
   dropParts,
@@ -14,8 +14,8 @@ import {
   tidy,
   unfinished,
   unsaved,
-} from './storage.js?v=33';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=33';
+} from './storage.js?v=35';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=35';
 import {
   beginRecording,
   endRecording,
@@ -27,9 +27,9 @@ import {
   savedPieces,
   saveSound,
   stayAwake,
-} from './recorder.js?v=33';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=33';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=33';
+} from './recorder.js?v=35';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=35';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=35';
 import {
   chooseSource,
   drawWave,
@@ -41,16 +41,17 @@ import {
   stopVoice,
   syncVoice,
   wakeSound,
-} from './edit.js?v=33';
-import { findOtherUpload, onPick } from './search.js?v=33';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=33';
-import { sungSongs } from './sung.js?v=33';
-import { copyHere, onShare } from './share.js?v=33';
-import { linkedSongs } from './playlist.js?v=33';
-import { isBy, linkedVideo } from './titles.js?v=33';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=33';
-import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=33';
-import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=33';
+} from './edit.js?v=35';
+import { nameFiles } from './files.js?v=35';
+import { findOtherUpload, onPick } from './search.js?v=35';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=35';
+import { sungSongs } from './sung.js?v=35';
+import { copyHere, onShare } from './share.js?v=35';
+import { linkedSongs } from './playlist.js?v=35';
+import { isBy, linkedVideo } from './titles.js?v=35';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=35';
+import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=35';
+import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=35';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -67,10 +68,8 @@ function show(view, singWith) {
   showLine(); // of a phone that is the camera
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
-  if (view === 'sing') {
-    focusLyrics();
-    drawStrip(); // what it offers depends on the recording
-  }
+  focusLyrics();
+  if (view === 'sing') drawStrip(); // what it offers depends on the recording
   if (view === 'edit') openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
 }
 for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && show(step);
@@ -204,7 +203,8 @@ function openAddress() {
   if (state.song?.key === id) return show('sing');
   openLink(linkedVideo(text) ? text : '?v=' + id);
 }
-addEventListener('hashchange', openAddress);
+// An address that opened already, while the page started, is another one by now
+addEventListener('hashchange', ({ newURL }) => newURL === location.href && openAddress());
 
 $('songFile').onchange = async () => {
   const [file] = $('songFile').files;
@@ -272,8 +272,9 @@ function endOfRecording() {
   show('edit');
   newRecording();
   if (clock.last > state.source.duration() * 0.85) songOver(); // sung to the end, or almost
-  keepFilm(take, result.pieces);
-  if (loudest < 0.01) say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
+  const heard = loudest >= 0.01;
+  if (!keepFilm(take, result.pieces, heard) && !heard)
+    say('Your microphone was almost silent.', true, { textContent: 'Check it', onclick: () => $('micDlg').showModal() });
   else aboutPhone();
 }
 function keep({ start, sr, pcm }, details, file) {
@@ -302,7 +303,8 @@ async function bringBack(id) {
   await saved;
   if (!before)
     toast('The page closed while you recorded. What you sang until then is saved.', { label: 'Listen', act: () => openTake(take) });
-  if (film[0]?.at) return bringFilmBack(take, result.pieces, film); // the phone may have the rest. The next start tidies up
+  // The phone may have the rest
+  if (film[0]?.at) return bringFilmBack(take, result.pieces, film, before ? await loadSound(id) : result.pcm); // the next start tidies up
   if (film.length) {
     const [{ type, began }] = film;
     const files = film.map(({ file }) => file);
@@ -592,8 +594,11 @@ setInterval(() => {
   setText($('len'), length ? mmss(length) : '');
   setText($('play'), playing ? 'Pause' : 'Play');
   setText($('listen'), playing ? 'Pause' : 'Listen');
-  if (state.view === 'edit') drawWave(time);
-  else drawLyrics(time); // also on a phone that is the camera
+  drawLyrics(time); // also on a phone that is the camera
+  if (state.view === 'edit') {
+    drawWave(time);
+    nameFiles();
+  }
   if (!state.recording || state.view === 'camera') return;
   if (micStopped()) say('The microphone stopped. What you sang until now is kept: press Stop.', true);
   else say(recordingStatus());

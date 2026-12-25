@@ -26,7 +26,11 @@ Sing
      the first one starts after 15 seconds.
   3. Edit: opens by itself. "Listen" plays only your voice. Turn on "With the
      song" to hear both. "Voice" and "Music" set how loud they are, "Timing"
-     moves your voice if it is early or late.
+     moves your voice if it is early or late. The lyrics run along: click a
+     line to go there. "Download" saves one file: your voice, or the video
+     with your voice in it. "Share" sends it to WhatsApp, Instagram or TikTok.
+     On a phone your apps open. On a computer their website opens, and you put
+     the saved file into a chat there.
 
 Sing with someone in the same room, with a phone
   1. Press "Duet" at the top. Scan the code with the phone's camera, press
@@ -70,7 +74,7 @@ Film yourself
   "Microphone" on the computer.
 
 From YouTube to Singalong with one click
-  Press "From YouTube with one click" at the top. Pull the red button "Sing
+  Press "One-click YouTube" at the top. Pull the red button "Sing
   this" up into the bookmarks bar of your browser. No bar there? Press
   Ctrl+Shift+B (Mac: Cmd+Shift+B). Then one click on "Sing this" opens the
   song from YouTube in Singalong.
@@ -105,7 +109,8 @@ follow from the start.
 
 Good to know
   With YouTube you can download only your voice, not the music.
-  With your own song file you can also download the finished mix.
+  With your own song file, turn on "With the song": then the music is in the
+  file too, but not in a video.
   When Singalong listens to a song, it hears the sound of its own tab, only
   to find the line times. That sound is not kept and not sent anywhere.
   Recordings still hold only your voice.
@@ -124,9 +129,9 @@ Good to know
 The app itself is in the folder "app". Each file has one job:
   main.js      connects everything        search.js   YouTube search
   player.js    plays the song             lyrics.js   finds and shows lyrics
-  recorder.js  records your voice         edit.js     sliders, playback, downloads
+  recorder.js  records your voice         edit.js     sliders and playback
   sound.js     the sound of the voice     storage.js  saves your recordings
-  base.js      small shared helpers
+  base.js      small shared helpers     files.js    "Download" and "Share"
   recorder-worklet.js  passes on the sound of the microphone
   titles.js    picks the right lyrics     listener.js  finds missing line times
   playlist.js  finds the songs behind a pasted link

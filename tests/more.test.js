@@ -16,6 +16,7 @@ Object.assign(globalThis, {
   window: globalThis,
   document: nothing,
   addEventListener() {},
+  ResizeObserver: nothing,
   matchMedia: () => nothing,
   location: new URL('https://example.org/app/'),
   localStorage: { getItem: (name) => stored[name] ?? null, setItem: (name, value) => (stored[name] = value) },

@@ -1,8 +1,9 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=33';
-import { clock } from './player.js?v=33';
-import { drawStrip, wantTimes } from './listener.js?v=33';
-import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=33';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=35';
+import { goTo } from './edit.js?v=35';
+import { clock } from './player.js?v=35';
+import { drawStrip, wantTimes } from './listener.js?v=35';
+import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=35';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
@@ -49,7 +50,6 @@ function draw(found, message = '') {
     lyrics.lines = [];
     message = 'This song is instrumental.';
   }
-  const title = lyrics?.guessed ? 'Tap when this line begins' : 'Go to this line';
   const note = el('p');
   setText(note, message);
   $('lines').classList.toggle('moving', !!firstLine());
@@ -61,7 +61,6 @@ function draw(found, message = '') {
             type: 'button',
             className: l.verse ? 'verse' : '',
             textContent: l.text || '♪',
-            title,
             onclick: () => tapLine(l),
           }),
         )
@@ -80,6 +79,7 @@ export function showLyricsOfPc(theirs) {
   showOffset();
 }
 function tapLine(line) {
+  if (state.view === 'edit') return goTo(line.t + lyrics.offset);
   if (lyrics.guessed) return markLine(lyrics.lines.indexOf(line));
   if (state.recording) return;
   state.source.seek(Math.max(0, line.t + lyrics.offset));
@@ -151,6 +151,8 @@ function addMarks(marks) {
 export function focusLyrics() {
   currentLine = -2; // draws and scrolls again, even if the line is the same
   freeScrollUntil = 0;
+  const title = lyrics?.guessed && state.view !== 'edit' ? 'Tap when this line begins' : 'Go to this line';
+  if (firstLine()) for (const row of $('lines').children) row.title = title;
 }
 function remember() {
   const all = settings.get('lyrics', {});
@@ -308,6 +310,7 @@ $('lyrStart').onchange = ({ target }) => {
   else shiftLyrics(start - firstLine().t - lyrics.offset);
   focusLyrics();
 };
+new ResizeObserver(() => (currentLine = -2)).observe($('lines')); // in another room, the line stands at another place
 for (const event of ['wheel', 'touchmove']) $('lines').addEventListener(event, () => (freeScrollUntil = now() + 4), { passive: true });
 $('lyrBtn').onclick = () => {
   $('lyrText').value = lyrics?.text || '';
