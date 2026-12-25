@@ -262,6 +262,26 @@ try {
     check('ticked while it plays: the video takes over at the same time', on.video === 1 && near(on.videoAt, on.before), on);
     check('and the voice goes on', seen.listen === 'Pause' && seen.sounding === '3' && seen.video === 1, seen);
 
+    // A video that has to load first, as YouTube's do: state 3 until it plays
+    await page.click('#listen');
+    await listens(page, 'Listen');
+    await page.evaluate(() => {
+      const { standIn } = window;
+      standIn.playVideo = () => standIn.set(3);
+      standIn.pauseVideo = () => standIn.set(2);
+    });
+    await page.click('#listen');
+    await comes(page, () => window.standIn.state === 3);
+    await page.uncheck('#withSong');
+    check('unticked while the video loads: the voice plays alone', (await listens(page)) && (await sounds(page, '3')), await look(page));
+    check('and the video does not start', (await look(page)).video === 2, await look(page));
+    await page.evaluate(() => {
+      delete window.standIn.playVideo;
+      delete window.standIn.pauseVideo;
+    });
+    await page.check('#withSong');
+    check('ticked again: the video takes over', (await videoPlays(page)) && (await sounds(page, '3')), await look(page));
+
     /* The Music slider is the song's volume on Edit only */
     await slide(page, 'music', 0);
     check('Music at 0 on Edit: the video is silent', (await look(page)).volume === 0);
