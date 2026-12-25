@@ -378,7 +378,8 @@ async function inStep(name, pc) {
   }
   return seen;
 }
-// Once in more than 70 runs, half of the pictures of the second song lay 4.6 s beside the others, and nobody knows why yet.
+// Seen twice, and not again under the same load: from one moment on, many pictures of a film stand at the same place. The second
+// time it was in every film on the machine at once: the browser's recorder had given the pictures no length. Why is not known.
 // So a file that fails is kept, with the phone's own film, and read a second time: is it the file, or the reading?
 async function keepEvidence(pc, bytes) {
   const film = await pc.evaluate(async () => {
@@ -432,12 +433,19 @@ async function twoSongs() {
     const { pictureAt } = await import('./video.js?v=' + content);
     const film = document.getElementById('film');
     const all = [];
-    while (all.length < 60) {
-      const [time, { expectedDisplayTime, mediaTime }] = await new Promise((ok) => film.requestVideoFrameCallback((...two) => ok(two)));
+    let on = true;
+    setTimeout(() => (on = false), 4000); // a slow machine shows fewer pictures, and after the film's end there are no more
+    while (on && all.length < 60) {
+      const [time, picture] = await new Promise((ok) => {
+        film.requestVideoFrameCallback((...two) => ok(two));
+        setTimeout(ok, 1000, []);
+      });
+      if (!picture) continue;
+      const { expectedDisplayTime, mediaTime } = picture;
       const due = clock.at(expectedDisplayTime / 1000) - state.take.start;
       if (clock.running && time) all.push((mediaTime - pictureAt(state.take.video.parts, due).at) * 1000);
     }
-    return all.slice(30);
+    return all.slice(all.length >> 1);
   });
   check(`on Edit it plays in step with the song (${ms(middle(early))} early)`, Math.abs(middle(early)) <= 80, early);
 
@@ -511,7 +519,10 @@ async function ownCamera() {
 
 // One after the other: the more runs at once, the less steady is the sound that is measured
 for (const part of [twoSongs, trouble, ownCamera])
-  await part().catch((e) => check(`${part.name} runs to its end`, false, e.message.slice(0, 500)));
+  // A page that never answers must not hold up everything: it is a failure, and this file says where
+  await Promise.race([part(), sleep(180000).then(() => Promise.reject(Error('it hangs')))]).catch((e) =>
+    check(`${part.name} runs to its end`, false, e.message.slice(0, 500)),
+  );
 check('no errors in the pages', !errors.length, errors);
 await browser.close();
 server.close();
