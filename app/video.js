@@ -1,8 +1,8 @@
 // A video of the singers: the camera films the room while the voice is recorded, and Edit shows it in step with the song.
 // Nothing of YouTube is in it. The file knows the page only inside `setup`, so the rest can be tested alone (tests/video.test.js).
-import { $, clamp, el, niceTitle, now, state, toast } from './base.js?v=22';
-import { join } from './join.js?v=22';
-import { loadFile, loadSound, loadTakes, saveDetails, saveFile, unsaved } from './storage.js?v=22';
+import { $, clamp, el, niceTitle, now, state, toast } from './base.js?v=23';
+import { join } from './join.js?v=23';
+import { loadFile, loadSound, loadTakes, saveDetails, saveFile, unsaved } from './storage.js?v=23';
 
 /* ---------- Words ---------- */
 export const WORDS = {
@@ -173,7 +173,8 @@ export function filmAlone(stream, onPiece) {
   const look = (time, { presentationTime, captureTime }) => {
     if (presentationTime < started * 1000)
       shows.requestVideoFrameCallback(look); // it came before the start
-    else began = (captureTime ?? time) / 1000;
+    // Now and then a browser gives an impossible time
+    else began = [captureTime, time, presentationTime].find((t) => Math.abs(t / 1000 - now()) < 1) / 1000 || started;
   };
   shows.requestVideoFrameCallback?.(look);
   shows.play().catch(() => {});
