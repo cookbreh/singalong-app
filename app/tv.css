@@ -32,28 +32,38 @@ h1{margin-bottom:2vh;font-size:8vh;font-weight:700;line-height:1.1;letter-spacin
 button{margin-top:5vh;padding:2vh 7vh;border:0;border-radius:9vh;background:#fff;color:#111;font:inherit;font-size:5vh;font-weight:700}
 button:focus{outline:0;box-shadow:0 0 0 1vh #ffffff66}
 
-/* Singing: the video at the top, the lyrics below it over the whole width. tv-page.js moves #lines, so that the middle of the line of now
-   stands at the upper edge of #lines */
-#video{position:absolute;top:0;left:50%;width:46vw;height:25.875vw;margin-left:-23vw;background:#000}
+/* Singing: the song on the left, the lyrics on the right */
+#stage{display:flex;align-items:center}
+#song{flex:none;width:42vw}
+#video{width:42vw;height:23.625vw;background:#000}
 #video iframe{display:block;border:0}
-#title,#next{position:absolute;top:0;width:20vw;color:#d6d5d2;font-weight:600;line-height:1.3;overflow-wrap:break-word}
-#title{left:0}
-#next{right:0;text-align:right}
-#words{position:absolute;top:27vw;right:-2vw;bottom:-5vh;left:-2vw;overflow:hidden}
-#lines{position:absolute;top:12vh;right:0;left:0;text-align:center;font-size:5.6vh;font-weight:700;line-height:1.1;letter-spacing:-.012em;word-spacing:-.09em;will-change:transform;transition:transform .5s ease-out}
-#lines p{padding:.7vh 0;color:#bcb9b5}
-#lines .past{opacity:0}
-#lines .cur{padding-bottom:1.6vh;font-size:10vh;color:#fff;animation:grow .5s ease-out}
-@keyframes grow{from{transform:scale(.56)}}
+#title,#next{margin-top:2vh;color:#d6d5d2;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+#title{color:#fff}
+#words{position:relative;flex:1;align-self:stretch;min-width:0;margin:-5vh -2vw -5vh 5vw;overflow:hidden}
 
-/* Only the lyrics: the video plays on the other device */
+/* The lyrics glide as one is used to from music apps. All lines have one size, so nothing jumps: the line of now is only brighter, and
+   scale() brings it a little nearer. tv-page.js sets --y, so that this line stands at the upper edge of #lines, and lets the lines below
+   follow one after the other. Only transform and opacity change: that is easy for a weak TV */
+#lines{position:absolute;top:32vh;right:0;left:0;font-size:6.6vh;font-weight:700;line-height:1.16;letter-spacing:-.012em}
+#lines p{padding:1.3vh 0;overflow-wrap:break-word;opacity:0;visibility:hidden;transform:translateY(var(--y)) scale(.92);transform-origin:0 50%;transition:transform .8s cubic-bezier(.25,.9,.25,1),opacity .5s}
+#lines .seen{visibility:visible;will-change:transform,opacity}
+#lines .cur{transform:translateY(var(--y))}
+#lines i{display:inline-block;width:.34em;height:.34em;margin:.2em .26em .2em 0;border-radius:50%;background:#fff} /* nobody sings: three dots */
+#lines .cur i{animation:breathe 1.1s ease-in-out infinite alternate}
+#lines i:nth-child(2){animation-delay:.25s!important}
+#lines i:nth-child(3){animation-delay:.5s!important}
+@keyframes breathe{from{opacity:.35;transform:scale(.8)}}
+
+/* Mostly lyrics: a small video in the corner. YouTube wants 200 points at least. .words: no video, because the song plays on the other device */
+.mostly #song,.words #song{order:1;align-self:flex-end;width:24vw;min-width:200px;font-size:3vh}
+.mostly #video{width:100%;height:13.5vw;min-height:200px}
 .words #video{display:none}
-.words #title,.words #next{width:42vw}
-.words #words{top:10vh}
-.words #lines{top:26vh;font-size:7vh}
-.words #lines .cur{font-size:13vh}
+.mostly #words,.words #words{margin-right:3vw;margin-left:0}
+.mostly #lines,.words #lines{font-size:9.4vh}
 
 /* Between two songs: the next one stands where the lyrics were */
-.pause #words{display:none}
-.pause #next{top:29vw;right:10vw;left:10vw;width:auto;color:#fff;font-size:8.5vh;font-weight:700;line-height:1.15;text-align:center;letter-spacing:-.012em}
-.words.pause #next{top:34vh}
+.pause #stage{justify-content:center}
+.pause #words,.pause #title{display:none}
+.pause #song{align-self:center;width:80vw;text-align:center}
+.pause #video{width:42vw;height:23.625vw;margin:0 auto}
+.pause #next{margin-top:5vh;color:#fff;font-size:8.5vh;font-weight:700;line-height:1.15;letter-spacing:-.012em}

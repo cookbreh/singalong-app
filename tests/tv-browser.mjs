@@ -99,6 +99,7 @@ async function letters(page) {
 }
 const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); // a folder, if pictures are wanted
 const quiet = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const canRecordNow = (page) => page.isEnabled('#rec');
 const canRecord = (page) => comes(page, () => !document.getElementById('rec').disabled); // never while the song plays on the TV
 async function type(page, code) {
   if (!(await page.isVisible('#tvDlg'))) await page.click('#tvBtn');
@@ -114,6 +115,7 @@ try {
   const code = await letters(tv);
   check('the TV shows four letters and a code to scan', code && (await tv.isVisible('#qr svg')), code);
   await shot(tv, 'tv-letters');
+  await pc.addInitScript(() => location.protocol === 'http:' && localStorage.setItem('sing.tvWords', 'true')); // what an older version kept after YouTube had failed once
   await pc.goto(APP + '#song=longSongOne');
   await canRecord(pc);
   check('TV stands beside Duet', await pc.evaluate(() => duetBtn.nextElementSibling === tvBtn));
@@ -147,6 +149,63 @@ try {
   await shot(pc, 'pc-song');
   await pc.click('#play');
   check('Pause stops it', await stands(tv, 'longSongOne'));
+
+  /* ---------- The lyrics glide, and nothing jumps ---------- */
+  const rows = () =>
+    tv.evaluate(() =>
+      [...document.querySelectorAll('#lines p')].map((p) => [p.offsetTop, p.offsetHeight, getComputedStyle(p).fontSize].join()),
+    );
+  const before = await rows();
+  check('all lines have one size', new Set(before.map((row) => row.split(',')[2])).size === 1, before.slice(0, 3));
+  await pc.click('#play');
+  await comes(tv, () => document.querySelector('#lines .cur').textContent === 'Line 22');
+  const moves = await tv.evaluate(async () => {
+    const [now, next, later] = ['Line 22', 'Line 23', 'Line 26'].map((t) =>
+      [...document.querySelectorAll('#lines p')].find((p) => p.textContent === t),
+    );
+    const list = [];
+    for (const end = performance.now() + 1400; performance.now() < end; await new Promise(requestAnimationFrame))
+      list.push([now, next, later].map((p) => p.getBoundingClientRect().top));
+    return list;
+  });
+  const steps = (i) => moves.slice(1).map((row, k) => moves[k][i] - row[i]);
+  const way = (i) => moves[0][i] - moves[moves.length - 1][i];
+  check('the next line comes up', way(1) > 20, way(1));
+  check('in many small steps', Math.max(...steps(1)) < way(1) * 0.6 && steps(1).filter((step) => step > 0.2).length > 5, steps(1));
+  const half = (i) => moves.findIndex((row) => moves[0][i] - row[i] > way(i) / 2);
+  check('the lines below follow later', half(2) > half(0), [half(0), half(2)]);
+  check('no line has another place or size than before', JSON.stringify(before) === JSON.stringify(await rows()));
+
+  /* ---------- Mostly lyrics ---------- */
+  const box = () =>
+    tv.evaluate(() => [
+      standIn.box.offsetWidth,
+      standIn.box.offsetHeight,
+      parseFloat(getComputedStyle(document.getElementById('lines')).fontSize),
+    ]);
+  const [wide, , letter] = await box();
+  await pc.click('#tvBtn');
+  check('the music comes from the TV, whatever an older version kept', await pc.isChecked('#tvVideo'));
+  await shot(pc, 'pc-choice');
+  await pc.click('#tvGo');
+  await pc.check('#mostly');
+  check('"Mostly lyrics" goes for the TV', await comes(tv, () => document.body.classList.contains('mostly')));
+  const [small, high, larger] = await box();
+  check('the video is small there, and the lyrics are larger', small < wide * 0.7 && small >= 200 && high >= 200 && larger > letter * 1.3, [
+    small,
+    high,
+    larger,
+  ]);
+  check('and the song plays on', await tv.evaluate(() => standIn.state === 1));
+  await quiet(1200);
+  await shot(tv, 'tv-mostly');
+  await pc.click('#tvBtn');
+  check('the window says the same', await pc.isChecked('#tvMostly'));
+  await pc.check('#tvVideo');
+  await pc.click('#tvGo');
+  check('and back', (await comes(tv, () => !document.body.classList.contains('mostly'))) && !(await pc.isChecked('#mostly')));
+  await pc.click('#play');
+  await stands(tv, 'longSongOne');
 
   /* ---------- Pages that are loaded again ---------- */
   await tv.reload();
@@ -194,7 +253,7 @@ try {
   await pc.click('#rec');
   check('the recording opens on Edit', await comes(pc, () => document.body.dataset.view === 'edit'));
   await pc.click('#tvBtn');
-  await pc.uncheck('#tvWords');
+  await pc.check('#tvVideo');
   await pc.click('#tvGo');
   check('Edit stays here', await pc.evaluate(() => document.body.dataset.view === 'edit' && !ytBox.hidden));
 
@@ -218,13 +277,14 @@ try {
 
   /* ---------- A TV that can't play YouTube's videos for long ---------- */
   await tv.evaluate(() => standIn.fail(5));
-  check('YouTube stops on the TV: the song comes here', (await canRecord(pc)) && (await pc.isChecked('#tvWords')), await status(pc));
+  await quiet(600);
+  check('YouTube stops on the TV: it tries once more', (await plays(tv, 'longSongOne')) && (await tv.evaluate(() => standIn.opened.length > 2)) && !(await canRecordNow(pc))); // prettier-ignore
+  await tv.evaluate(() => standIn.fail(5));
+  check('it stops again: the song comes here', (await canRecord(pc)) && (await pc.isChecked('#tvWords')), await status(pc));
   check('and the TV keeps the lyrics', await comes(tv, () => document.body.classList.contains('words')));
 
   /* ---------- The end ---------- */
   await pc.click('#tvBtn');
-  await pc.uncheck('#tvWords');
-  await quiet(400);
   await pc.click('#tvEnd');
   check(
     'Disconnect: the TV shows new letters',
@@ -244,6 +304,7 @@ try {
   check('the next time nothing happens by itself', !(await pc.evaluate(() => document.body.classList.contains('tv'))));
   await pc.click('#tvBtn');
   check('but one press on TV is enough', await connected(pc), await pc.textContent('#tvMsg'));
+  check('and the music is for the TV again', await pc.isChecked('#tvVideo'));
   const seen = notes.map((note) => JSON.parse(note)[1]);
   check('the relays saw no letters, song or lyrics', seen.length && !/Line|Song|tv /.test(seen.map(({ content }) => atob(content)).join()));
 

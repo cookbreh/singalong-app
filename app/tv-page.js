@@ -18,7 +18,9 @@ function show() {
   $('hello').hidden = pressed && !!song;
   $('stage').hidden = !$('hello').hidden;
   const over = ready && yt.getPlayerState() === 0 && $('next').textContent; // the next song stands large until it begins
-  document.body.className = [line ? 'joined' : '', theirs ? 'words' : '', over ? 'pause' : ''].join(' ');
+  const looks = [line ? 'joined' : '', theirs ? 'words' : mostly ? 'mostly' : '', over ? 'pause' : ''].join(' ');
+  if (document.body.className !== looks) current = null; // the lines have another size
+  document.body.className = looks;
   $('ok').hidden = !line || pressed;
   if (line)
     $('hint').textContent = pressed
@@ -56,9 +58,14 @@ let changed = 0;
 let running = false; // false during ads, loading and pauses, as in player.js
 let from = 0; // before OK a jump only says where the song will begin
 const plays = () => ready && [1, 3].indexOf(yt.getPlayerState()) >= 0; // 3: it loads, and goes on by itself
+let tries = 0; // some TVs need a second one
 const noPlayer = () => {
-  api = null;
-  say({ failed: 'noPlayer' });
+  if (!window.YT || !window.YT.Player) window.YT = api = undefined;
+  if (tries++) return say({ failed: 'noPlayer' });
+  if (yt && yt.destroy) yt.destroy();
+  yt = null;
+  $('video').innerHTML = '<div id="player"></div>';
+  open();
 };
 const loadApi = () =>
   api ||
@@ -92,7 +99,12 @@ async function open() {
         ready = true;
         tell();
       },
-      onError: ({ data }) => song && song.turn && say({ failed: data }),
+      onError({ data }) {
+        if (!song || !song.turn) return;
+        if (data !== 5 || tries++) return say({ failed: data });
+        if (told.plays) yt.loadVideoById(song.key, last);
+        else yt.cueVideoById(song.key, last);
+      },
       onAutoplayBlocked() {
         pressed = false;
         show();
@@ -123,8 +135,10 @@ function tell(asked) {
 
 /* ---------- The lyrics ---------- */
 let page; // the number of what is shown, so the other device knows it
+let mostly = false; // the lyrics are large, and the video is small
 let lines = [];
 let current;
+addEventListener('resize', () => (current = null));
 function follow() {
   if (!lines.length) return;
   const { running: moves, ahead, stands } = theirs || seen();
@@ -132,11 +146,18 @@ function follow() {
   let i = -1;
   while (i + 1 < lines.length && lines[i + 1][0] <= time) i++;
   if (i === current) return;
+  const glides = Math.abs(i - current) < 3 && current !== null; // after a jump all lines come at once
   current = i;
   const rows = $('lines').children;
-  for (let k = 0; k < rows.length; k++) rows[k].className = k < i ? 'past' : k === i ? 'cur' : '';
-  const row = rows[Math.max(0, i)];
-  $('lines').style.transform = `translateY(${-row.offsetTop - row.offsetHeight / 2}px)`; // tv.css puts its top where the line of now belongs
+  const first = Math.max(0, i);
+  for (let k = 0; k < rows.length; k++) {
+    const down = k - first;
+    const seen = down > -3 && down < 9;
+    rows[k].className = seen ? (k === i ? 'seen cur' : 'seen') : '';
+    rows[k].style.opacity = !seen ? 0 : k === i ? 1 : down < 0 ? 0.36 + down * 0.12 : 0.7 - down * 0.08;
+    rows[k].style.transitionDelay = glides && down > 0 ? Math.min(down, 8) * 0.05 + 's' : '0s';
+  }
+  $('lines').style.setProperty('--y', -rows[first].offsetTop + 'px');
 }
 setInterval(() => {
   poll();
@@ -153,7 +174,11 @@ function use(news) {
   if (!song || !song.turn) {
     ready = running = false;
     if (yt && yt.pauseVideo) yt.pauseVideo();
-  } else if (song.key !== key || song.turn !== turn) open();
+  } else if (song.key !== key || song.turn !== turn) {
+    tries = 0;
+    open();
+  }
+  mostly = news.mostly;
   $('title').textContent = song ? song.title : '';
   $('next').textContent = news.next;
   $('light').style.backgroundImage = song ? `url("https://i.ytimg.com/vi/${encodeURIComponent(song.key)}/mqdefault.jpg")` : '';
@@ -163,7 +188,8 @@ function use(news) {
     $('lines').textContent = '';
     for (const [, text] of lines) {
       const row = document.createElement('p');
-      row.textContent = text || '♪';
+      if (text) row.textContent = text;
+      else row.innerHTML = '<i></i><i></i><i></i>';
       $('lines').appendChild(row);
     }
   }

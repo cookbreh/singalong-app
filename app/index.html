@@ -91,7 +91,7 @@
       <div id="controls">
         <div id="player"><button id="play" type="button" class="i">Play</button><button id="toStart" type="button" class="text i">Back to start</button><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song"><p id="time"><span id="now">0:00</span><span id="len"></span></p></div>
         <video id="camView" class="sing" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
-        <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
+        <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox"><span>Mostly lyrics<span id="onTv"> on the TV</span></span></label>
         <div class="acts sing band"><button id="rec" type="button" class="solid" title="Put on headphones first, or YouTube's sound gets recorded too"><i></i><span>Record</span></button><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
@@ -200,8 +200,12 @@
   <div class="part on">
     <h3>The TV is connected</h3>
     <p>Press OK on its remote once. Then choose a song here, and keep this page open.</p>
-    <label class="check"><input id="tvWords" type="checkbox"> <span>Only the lyrics on the TV<small>The song plays here. To record with headphones, or if the video stops on the TV.</small></span></label>
-    <p>With the song on the TV nothing is recorded: YouTube's sound must not be in a recording.</p>
+    <fieldset id="tvShow">
+      <legend>What the TV shows</legend>
+      <label class="check"><input id="tvVideo" type="radio" name="tvShow"> <span>Video and lyrics<small>The music comes from the TV.</small></span></label>
+      <label class="check"><input id="tvMostly" type="radio" name="tvShow"> <span>Mostly lyrics<small>The music comes from the TV. A small video stays, because YouTube wants it to be seen.</small></span></label>
+      <label class="check"><input id="tvWords" type="radio" name="tvShow"> <span>Only lyrics<small>The music comes from this device. Choose this to record with headphones.</small></span></label>
+    </fieldset>
     <button id="tvGo" class="solid" type="button">Continue</button>
     <button id="tvEnd" class="text" type="button">Disconnect the TV</button>
   </div>
