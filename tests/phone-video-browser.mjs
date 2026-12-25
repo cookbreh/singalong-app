@@ -88,7 +88,7 @@ const stored = (page) =>
 // The phone's recording on the computer, once it has a saved video
 const phoneTake = async (page) => {
   await comes(page, async () => {
-    const { loadTakes } = await import('./storage.js?v=32');
+    const { loadTakes } = await import('./storage.js?v=35');
     return (await loadTakes()).some((t) => t.sameRoom && !t.deleted && t.video);
   });
   const { takes, files } = await stored(page);
@@ -99,8 +99,8 @@ const phoneTake = async (page) => {
 // The fake microphone beeps once a second, so only less than half a second can be told
 const soundBeside = (page, id) =>
   page.evaluate(async (id) => {
-    const { loadVideo } = await import('./video.js?v=32');
-    const { loadSound, loadTakes } = await import('./storage.js?v=32');
+    const { loadVideo } = await import('./video.js?v=35');
+    const { loadSound, loadTakes } = await import('./storage.js?v=35');
     const take = (await loadTakes()).find((t) => t.id === id);
     const voice = await loadSound(id);
     const sr = take.sr;
@@ -118,9 +118,9 @@ const soundBeside = (page, id) =>
 // Watches every picture #film shows for some seconds: how far it is from the place the song's clock wants (seconds, + is early)
 const watch = (page, seconds) =>
   page.evaluate(async (seconds) => {
-    const { clock } = await import('./player.js?v=32');
-    const { state } = await import('./base.js?v=32');
-    const { pictureAt } = await import('./video.js?v=32');
+    const { clock } = await import('./player.js?v=35');
+    const { state } = await import('./base.js?v=35');
+    const { pictureAt } = await import('./video.js?v=35');
     const take = state.voices.find((t) => t.sameRoom);
     const f = document.getElementById('film');
     const off = [];
@@ -216,7 +216,7 @@ try {
     const left = await stored(phone);
     check('and keeps nothing', !left.takes.length && !left.files.length, left);
 
-    check('Edit shows the video by itself', (await pc.isVisible('#film')) && (await pc.isVisible('#dlVideo')));
+    check('Edit shows the video by itself', (await pc.isVisible('#film')) && (await pc.locator('#dl').textContent()) === 'Download video');
     check('and no line about waiting is left', !(await status(pc)).includes('video'), await status(pc));
     await comes(pc, () => document.getElementById('film').duration < 1e6);
     await pc.click('#listen');
@@ -225,7 +225,7 @@ try {
     const usual = middle(off);
     check(`it plays in step with the song (${Math.round(usual * 1000)} ms early, ${off.length} pictures)`, Math.abs(usual) <= 0.08, off);
     await pc.click('#listen');
-    const [download] = await Promise.all([pc.waitForEvent('download'), pc.click('#dlVideo')]);
+    const [download] = await Promise.all([pc.waitForEvent('download'), pc.click('#dl')]);
     const bytes = await readFile(await download.path());
     const name = download.suggestedFilename();
     check(
@@ -298,7 +298,7 @@ try {
     await record(pc, phone, 3);
     check('the voice arrives as always', await says(pc, 'Both voices play'), await status(pc));
     check('the phone says that its voice is there', await says(phone, 'Your voice is on the computer. Listen to it there.'));
-    await comes(pc, async () => (await (await import('./storage.js?v=32')).loadTakes()).some((t) => t.video));
+    await comes(pc, async () => (await (await import('./storage.js?v=35')).loadTakes()).some((t) => t.video));
     const { takes, files } = await stored(pc);
     check(
       "only the computer's recording has a video",

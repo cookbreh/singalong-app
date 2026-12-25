@@ -262,6 +262,26 @@ try {
     check('ticked while it plays: the video takes over at the same time', on.video === 1 && near(on.videoAt, on.before), on);
     check('and the voice goes on', seen.listen === 'Pause' && seen.sounding === '3' && seen.video === 1, seen);
 
+    // A video that has to load first, as YouTube's do: state 3 until it plays
+    await page.click('#listen');
+    await listens(page, 'Listen');
+    await page.evaluate(() => {
+      const { standIn } = window;
+      standIn.playVideo = () => standIn.set(3);
+      standIn.pauseVideo = () => standIn.set(2);
+    });
+    await page.click('#listen');
+    await comes(page, () => window.standIn.state === 3);
+    await page.uncheck('#withSong');
+    check('unticked while the video loads: the voice plays alone', (await listens(page)) && (await sounds(page, '3')), await look(page));
+    check('and the video does not start', (await look(page)).video === 2, await look(page));
+    await page.evaluate(() => {
+      delete window.standIn.playVideo;
+      delete window.standIn.pauseVideo;
+    });
+    await page.check('#withSong');
+    check('ticked again: the video takes over', (await videoPlays(page)) && (await sounds(page, '3')), await look(page));
+
     /* The Music slider is the song's volume on Edit only */
     await slide(page, 'music', 0);
     check('Music at 0 on Edit: the video is silent', (await look(page)).volume === 0);
@@ -343,7 +363,8 @@ try {
     await page.click('#tab-edit');
     check(
       'a duet shows both voices',
-      (await page.locator('#voices').isVisible()) && (await page.locator('#dl').textContent()) === 'Download voices',
+      (await page.locator('#voices').isVisible()) &&
+        (await comes(page, () => document.getElementById('dl').textContent === 'Download voices')),
     );
     await page.click('#listen');
     check('Listen plays both voices', (await listens(page)) && (await sounds(page, '3,2')), (await look(page)).sounding);
@@ -400,14 +421,15 @@ try {
     await page.click('#tab-edit');
     check('back on Edit it is at 0.4 again', (await look(page)).fileVolume === 0.4);
 
-    const withSong = [await download(page, '#dl'), await download(page, '#dlMix')];
-    await page.uncheck('#withSong');
-    const without = [await download(page, '#dl'), await download(page, '#dlMix')];
-    check('"Download voice" gives the same file, ticked or not', withSong[0].length > 44 && withSong[0].equals(without[0]));
-    check('"Download song" gives the same mix, ticked or not', withSong[1].length > 44 && withSong[1].equals(without[1]));
-    check('the mix is not the voice alone', !without[1].equals(without[0]));
+    const says = (label) => comes(page, (l) => document.getElementById('dl').textContent === l, label, 2000);
+    check('with the song the file is the song', await says('Download song'));
+    const mix = await download(page, '#dl');
     await slide(page, 'music', 80);
-    check('Music changes the mix', !(await download(page, '#dlMix')).equals(without[1]));
+    check('Music changes the mix', mix.length > 44 && !(await download(page, '#dl')).equals(mix));
+    await page.uncheck('#withSong');
+    check('without the song it is the voice', await says('Download voice'));
+    const voice = await download(page, '#dl');
+    check('and that is another file', voice.length > 44 && !voice.equals(mix));
     await page.context().close();
   }
 

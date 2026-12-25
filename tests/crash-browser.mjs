@@ -232,7 +232,7 @@ async function own() {
 
   const { takes: both } = await kept(page);
   await page.evaluate(async (id) => {
-    const { deleteTake, savePart } = await import('./storage.js?v=32');
+    const { deleteTake, savePart } = await import('./storage.js?v=35');
     await savePart(id, 'about', 0, {});
     await deleteTake(id);
   }, both[0].id);
@@ -263,8 +263,8 @@ async function phoneFilms() {
   const pictures = await comes(
     page,
     async () => {
-      const { loadParts } = await import('./storage.js?v=32');
-      const { state } = await import('./base.js?v=32');
+      const { loadParts } = await import('./storage.js?v=35');
+      const { state } = await import('./base.js?v=35');
       return (await loadParts(state.id, 'film')).some(({ file }) => file.size > 4000);
     },
     null,
@@ -286,7 +286,7 @@ async function phoneFilms() {
   check('phone films: the video until the crash is there', first.takes[0]?.plays > 3, first);
   check(
     'phone films: the phone is connected again',
-    await comes(phone, () => /Ready for the next song/.test(document.body.innerText), null, 25000),
+    await comes(phone, () => !document.querySelector('#v-camera [data-status]').textContent, null, 25000),
   );
   const { takes, parts } = await settled(page, ({ takes: [take], parts: left }) => take?.plays > sung + 2 && !left);
   // What is longer than the recording was filmed while the browser was gone
@@ -308,8 +308,8 @@ async function longOne() {
     const saved = await page
       .evaluate(
         async (minutes) => {
-          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=32');
-          const { saveVideo } = await import('./video.js?v=32');
+          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=35');
+          const { saveVideo } = await import('./video.js?v=35');
           // A piece of video for every second of five minutes, and the voice
           const parts = [];
           for (let second = 0; second < 300; second++) {

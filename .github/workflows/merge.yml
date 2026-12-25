@@ -47,12 +47,9 @@ jobs:
               git diff --quiet || git commit -am "Version $next"
             fi
             node --test
-            pids=()
-            for test in tests/*-browser.mjs; do
-              node "$test" > "$RUNNER_TEMP/$(basename "$test").txt" 2>&1 & pids+=($!)
-            done
+            # Five at a time, the longest first: with all at once, sound and picture come late on this small machine
             failed=0
-            for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+            ls -S tests/*-browser.mjs | xargs -P 5 -I{} sh -c 'node {} > "$RUNNER_TEMP/$(basename {}).txt" 2>&1' || failed=1
             tail -n 400 "$RUNNER_TEMP"/*-browser.mjs.txt
             [ "$failed" = 0 ] || { echo '::error::A browser test failed. Look for FAIL above.'; exit 1; }
             if git push origin HEAD:main; then

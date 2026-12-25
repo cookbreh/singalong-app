@@ -1,8 +1,8 @@
-// The Edit step: plays your voice, alone or on top of the song, and saves it as a file.
-import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=32';
-import { clock, sources } from './player.js?v=32';
-import { loadSound, saveDetails } from './storage.js?v=32';
-import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=32';
+// The Edit step: plays your voice, alone or on top of the song, and makes a sound file of it.
+import { $, clamp, el, now, say, settings, state, toast } from './base.js?v=35';
+import { clock, sources } from './player.js?v=35';
+import { loadSound, saveDetails } from './storage.js?v=35';
+import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=35';
 
 // What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
 // may hold more, from the voices that are gone: that is left out, so they play as sung
@@ -31,8 +31,6 @@ export function selectTake(take, pcm = null) {
   }
   if (!take) return void (sounds = []); // frees the memory
   fx = own(take.fx);
-  $('dlMix').hidden = take.song.kind !== 'file';
-  $('dl').classList.toggle('solid', take.song.kind !== 'file');
   drawFx();
 }
 // The phone's microphone was chosen for this recording, and its voice came later
@@ -55,7 +53,6 @@ export async function openEdit() {
     button.textContent = !sameRoom() ? 'Voice ' + (i + 1) : t.sameRoom ? 'Phone' : 'Computer';
     button.setAttribute('aria-pressed', t === take);
   });
-  $('dl').textContent = isDuet ? 'Download voices' : 'Download voice';
   $('del').textContent = isDuet ? 'Delete voice' : 'Delete';
 
   const opened = voices.map((t) => sounds.find((s) => s.take === t) || { take: t, pcm: t === take && state.pcm });
@@ -245,7 +242,7 @@ function drawFx() {
     input.style.setProperty('--b', Math.max(zero, place(v)) + '%');
     $('out-' + name).textContent = text(v);
   }
-  // The song is heard with the box ticked, and an own file is also in "Download song"
+  // The song is heard with the box ticked, and an own file can always be, so its volume is set before
   $('fx-music').parentElement.classList.toggle('off', !withSong && state.take?.song.kind !== 'file');
   sounds.forEach(({ take }, i) => chains[i]?.set(heard(take)));
 }
@@ -317,60 +314,46 @@ function wavFile(buffer) {
   }
   return new Blob([view], { type: 'audio/wav' });
 }
-async function download(withMusic) {
-  const { take, pcm, voices } = state;
-  if (!pcm) return;
-  $('dl').disabled = $('dlMix').disabled = true;
-  toast('Making your file…');
-  try {
-    const rate = 44100;
-    const parts = sounds.map((s) => ({ ...s, heard: heard(s.take), start: startOf(s.take) }));
-    let songBuffer = null;
-    let zero = Math.min(...parts.map((p) => p.start)); // the moment in the song when the file begins
-    if (withMusic) {
-      const file = await (await fetch($('audio').src)).arrayBuffer(); // the open song, also if it couldn't be saved
-      songBuffer = await new OfflineAudioContext(2, 1, rate).decodeAudioData(file);
-      zero = FX_DELAY;
-    }
-    const length = Math.max(songBuffer?.duration || 0, ...parts.map((p) => p.start - zero + p.buffer.duration + 3));
-    const mix = new OfflineAudioContext(2, Math.ceil(length * rate), rate);
-    let output;
-    for (const { heard, buffer, start } of parts) {
-      const source = new AudioBufferSourceNode(mix, { buffer });
-      const chain = voiceChain(mix, heard, output);
-      output = chain.output;
-      source.connect(chain.input);
-      source.start(Math.max(0, start - zero), Math.max(0, zero - start));
-    }
-    if (songBuffer) {
-      const limiter = new DynamicsCompressorNode(mix, { threshold: -2, ratio: 20, attack: 0.002 });
-      const song = new AudioBufferSourceNode(mix, { buffer: songBuffer });
-      song.connect(new GainNode(mix, { gain: music / 100 })).connect(limiter);
-      output.connect(limiter).connect(mix.destination);
-      song.start();
-    } else output.connect(mix.destination);
-    const href = URL.createObjectURL(wavFile(await mix.startRendering()));
-    const name = niceTitle(take.song.title)
-      .replace(/[\\/:*?"<>|]+/g, ' ')
-      .trim()
-      .slice(0, 80);
-    const what = withMusic ? 'mix' : voices.length > 1 ? 'voices' : 'voice';
-    el('a', { href, download: `${name} (${voices.length > 1 ? 'our' : 'my'} ${what}).wav` }).click();
-    setTimeout(() => URL.revokeObjectURL(href), 60000);
-    toast('Downloaded.');
-  } catch (e) {
-    toast("The file couldn't be made: " + e.message);
-  } finally {
-    $('dl').disabled = $('dlMix').disabled = false;
+// What you hear as a file: the voices, and with `withMusic` an own song file too
+export async function soundFile(withMusic) {
+  const rate = 44100;
+  const parts = sounds.map((s) => ({ ...s, heard: heard(s.take), start: startOf(s.take) }));
+  if (!parts.length) throw Error('the sound of this recording is missing.');
+  let songBuffer = null;
+  let zero = Math.min(...parts.map((p) => p.start)); // the moment in the song when the file begins
+  if (withMusic) {
+    const file = await (await fetch($('audio').src)).arrayBuffer(); // the open song, also if it couldn't be saved
+    songBuffer = await new OfflineAudioContext(2, 1, rate).decodeAudioData(file);
+    zero = FX_DELAY;
   }
+  const length = Math.max(songBuffer?.duration || 0, ...parts.map((p) => p.start - zero + p.buffer.duration + 3));
+  const mix = new OfflineAudioContext(2, Math.ceil(length * rate), rate);
+  let output;
+  for (const { heard, buffer, start } of parts) {
+    const source = new AudioBufferSourceNode(mix, { buffer });
+    const chain = voiceChain(mix, heard, output);
+    output = chain.output;
+    source.connect(chain.input);
+    source.start(Math.max(0, start - zero), Math.max(0, zero - start));
+  }
+  if (songBuffer) {
+    const limiter = new DynamicsCompressorNode(mix, { threshold: -2, ratio: 20, attack: 0.002 });
+    const song = new AudioBufferSourceNode(mix, { buffer: songBuffer });
+    song.connect(new GainNode(mix, { gain: music / 100 })).connect(limiter);
+    output.connect(limiter).connect(mix.destination);
+    song.start();
+  } else output.connect(mix.destination);
+  return wavFile(await mix.startRendering());
 }
 
 $('main-fx').append(...SLIDERS.map(slider));
 $('bypass').onchange = drawFx;
-$('wavePos').oninput = () => {
+// Goes to this moment of the song, from the wave or from a line of the lyrics. Outside the recording there is nothing to hear
+export function goTo(time) {
   fromStart = false;
-  state.source.seek(Math.max(0, startOf(state.take) + $('wavePos').value * state.take.length));
-};
+  state.source.seek(clamp(time, Math.max(0, Math.min(...state.voices.map(startOf)) - 1), voicesEnd()));
+}
+$('wavePos').oninput = () => goTo(startOf(state.take) + $('wavePos').value * state.take.length);
 $('withSong').checked = withSong;
 $('withSong').onchange = () => {
   settings.set('withSong', (withSong = $('withSong').checked));
@@ -379,13 +362,12 @@ $('withSong').onchange = () => {
   const time = source.time();
   const playing = source.playing();
   source.pause(); // also a video that is still loading
-  if (!playing) return; // the next Listen takes the other player
+  // Nothing plays: the next Listen takes the other player. If the video was on its way, the voice goes on alone
+  if (!playing) return void (asked && start());
   chooseSource();
   asked = withSong && player().rests();
   state.source.seek(time);
   state.source.play();
 };
 $('listen').onclick = $('film').onclick = listen;
-$('dl').onclick = () => download(false);
-$('dlMix').onclick = () => download(true);
 drawFx();
