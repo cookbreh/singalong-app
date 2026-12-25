@@ -1,8 +1,8 @@
 // The Edit step: plays your voice, alone or on top of the song, and saves it as a file.
-import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=25';
-import { clock, sources } from './player.js?v=25';
-import { loadSound, saveDetails } from './storage.js?v=25';
-import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=25';
+import { $, clamp, el, niceTitle, now, say, settings, state, toast } from './base.js?v=27';
+import { clock, sources } from './player.js?v=27';
+import { loadSound, saveDetails } from './storage.js?v=27';
+import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=27';
 
 // What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
 // may hold more, from the voices that are gone: that is left out, so they play as sung
@@ -77,6 +77,7 @@ export const stopVoice = () => sounds.forEach(stop);
 let zero = 0; // when the song's first moment is or was due. Both voices follow it, so they stay together exactly
 let drift = 0;
 export function syncVoice() {
+  watchSong();
   if (!chains.length || !clock.running) return stopVoice();
   // Where the song should be, for sound that leaves the computer now
   const due = clock.time() + (ctx.outputLatency || ctx.baseLatency) + FX_DELAY;
@@ -147,9 +148,11 @@ export function chooseSource() {
   state.source = source;
   player().volume(state.view === 'edit' ? music : MUSIC);
 }
-async function listen() {
-  if (state.source.playing()) return state.source.pause();
+const listen = () => (state.source.playing() ? state.source.pause() : start());
+async function start() {
+  asked = withSong && player().rests();
   await wakeSound();
+  if (state.view !== 'edit') return; // left meanwhile
   const time = state.source.time();
   const before = state.source;
   chooseSource(); // "With the song" may have changed while nothing played
@@ -159,6 +162,20 @@ async function listen() {
   if (far || source !== before) source.seek(far ? Math.max(0, start - 1) : time);
   fromStart = false;
   source.play();
+}
+// The song's video has its own play button, and it does what "Listen" does with the song: or you would hear the song without your voice
+let rested = false; // the song stood still
+let asked = false; // this page lets it play
+function watchSong() {
+  if (state.view !== 'edit' || !state.song || state.source === sources.pc) rested = asked = false;
+  else if (player().rests()) rested = true;
+  else if (rested && player().playing()) {
+    rested = false;
+    if (asked) return void (asked = false);
+    $('withSong').checked = withSong = true;
+    drawFx();
+    start();
+  }
 }
 
 /* ---------- Sliders ---------- */
@@ -354,10 +371,11 @@ $('withSong').onchange = () => {
   source.pause(); // also a video that is still loading
   if (!playing) return; // the next Listen takes the other player
   chooseSource();
+  asked = withSong && player().rests();
   state.source.seek(time);
   state.source.play();
 };
-$('listen').onclick = listen;
+$('listen').onclick = $('film').onclick = listen;
 $('dl').onclick = () => download(false);
 $('dlMix').onclick = () => download(true);
 drawFx();

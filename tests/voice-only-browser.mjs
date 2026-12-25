@@ -318,10 +318,14 @@ try {
 
     /* Someone presses play on the video itself */
     await page.evaluate(() => window.standIn.playVideo());
-    await page.click('#listen');
-    await listens(page);
+    const both = (await listens(page)) && (await comes(page, () => window.sounding().length === 1));
     seen = await look(page);
-    check('the video played by hand: Listen pauses it', seen.video === 2 && seen.listen === 'Pause', seen);
+    check('the video played by hand: the voice plays with it', both && seen.video === 1 && seen.ticked, seen);
+    check('and that is not kept for the next visit', seen.kept === 'false', seen);
+    await page.click('#listen');
+    await listens(page, 'Listen');
+    seen = await look(page);
+    check('Pause stops both', seen.video === 2 && seen.sounding === '', seen);
     await page.evaluate(() => window.standIn.playVideo());
     await page.click('#tab-sing');
     seen = await look(page);

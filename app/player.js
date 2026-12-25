@@ -1,7 +1,7 @@
 // Plays the song: YouTube's own player or an audio file, both used the same way.
 // On the phone in a duet the song plays on the PC instead: `pc` is used like the others, but it can't start or stop anything.
 // Also keeps the song clock that lyrics, recording and playback follow.
-import { $, el, median, now, state, toast, until } from './base.js?v=25';
+import { $, el, median, now, state, toast, until } from './base.js?v=27';
 
 export const OWNER_BLOCKS = "This video's owner only allows it on YouTube itself.";
 export const YT_ERRORS = {
@@ -88,6 +88,7 @@ export const sources = {
     time: () => yt?.getCurrentTime?.() || 0,
     duration: () => yt?.getDuration?.() || 0,
     playing: () => yt?.getPlayerState?.() === 1,
+    rests: () => ![1, 3].includes(yt?.getPlayerState?.()), // 3: it loads, and goes on by itself
     volume: (v) => yt?.setVolume?.(v),
   },
   file: {
@@ -105,6 +106,7 @@ export const sources = {
     time: () => audio.currentTime,
     duration: () => audio.duration || 0,
     playing: () => !audio.paused && !audio.ended,
+    rests: () => audio.paused,
     volume: (v) => (audio.volume = v / 100),
   },
   pc: {
