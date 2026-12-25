@@ -1,13 +1,13 @@
 // The song on a TV. This device chooses the songs, finds the lyrics and records, as always. Only the player is another one: the page
 // tv.html on the TV (tv-page.js) is used like YouTube's player here (player.js). So the rest of the app doesn't need to know about it.
 // "Only lyrics" is the other way round: the song plays here, and the TV follows.
-import { $, median, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=45';
-import { clock, hearPc, mayWorkSoon, noPlayer, pcAhead, songEnds, songFails, sources, YT_ERRORS } from './player.js?v=45';
-import { lyricsNow } from './lyrics.js?v=45';
-import { nextLine } from './next.js?v=45';
-import { nextList } from './upnext.js?v=45';
-import { readyText } from './duet.js?v=45';
-import { openLink } from './link.js?v=45';
+import { $, median, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=46';
+import { clock, hearPc, mayWorkSoon, noPlayer, pcAhead, songEnds, songFails, sources, YT_ERRORS } from './player.js?v=46';
+import { lyricsNow } from './lyrics.js?v=46';
+import { nextLine } from './next.js?v=46';
+import { nextList } from './upnext.js?v=46';
+import { readyText } from './duet.js?v=46';
+import { openLink } from './link.js?v=46';
 
 const LOST = 'No connection to the TV. Trying again…';
 let link = null; // { say, slow, close }
@@ -35,7 +35,8 @@ sources.tv = {
   seek: (t) => tell({ seek: t }),
   playing: () => !!news.plays, // also during an ad
   rests: () => !news.plays,
-  ready: () => (news.waits ? "Press OK on the TV's remote." : 'The TV plays this song. To record, press TV and choose "Only lyrics".'),
+  ready: () =>
+    news.waits ? "Press OK on the TV's remote." : !state.singer && 'The TV plays this song. To record, press TV and choose "Only lyrics".',
 };
 export const onTv = () => state.source === sources.tv;
 // What plays a song. here: this device, although there is a TV

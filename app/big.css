@@ -159,3 +159,11 @@ body:is(:not(.big),.no-lyrics) #layoutBtn{display:none}
   & #v-sing{grid-row:3;padding:0}
  }
 }
+
+/* In Party mode somebody sings here, and everybody sees how it goes */
+.big.party #controls [data-status]:not(:has(.film)){display:block}
+.big.party #rec{display:flex;position:absolute;left:0;bottom:0;z-index:1;min-width:120px;min-height:48px;border-radius:48px}
+.big.party #extras{left:132px}
+.big.party #play{display:none}
+.big.party.quiet #rec{opacity:0;transition:opacity 1s}
+.big.party #streak:not([hidden]){font-size:max(1.6vw,18px)}

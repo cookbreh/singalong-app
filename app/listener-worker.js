@@ -1,13 +1,14 @@
 // Background worker: downloads the speech model, or lets it hear a song and finds when each line is sung.
 // In: nothing (only download), or { sound (16 kHz, one channel), start, lines, guess }. Out: { part } from 0 to 1,
-// then { done, times }, or { error }.
+// then { done, times }, or { error }. With { words: true } and lines with their times, it counts the sung words of each line instead.
 // While you sing, it listens along. In: { lines }, then again and again { sound, start, guess }. Out: { times } each time.
 // It listens to the song itself in the same way. Then { more } says that more sound waits already, so the lines are looked for
 // later, and { last, guess } without sound asks for the times that are good enough to keep. Out: { done, times }.
-import * as ort from './ort.js?v=45';
-import { BANDS, logMel } from './mel.js?v=45';
-import { loadModel } from './model.js?v=45';
-import { matchLines, readPieces } from './match.js?v=45';
+import * as ort from './ort.js?v=46';
+import { BANDS, logMel } from './mel.js?v=46';
+import { loadModel } from './model.js?v=46';
+import { matchLines, readPieces } from './match.js?v=46';
+import { sungWords } from './points.js?v=46';
 
 const FRAMES = 8; // steps of 10 ms that the model turns into one row
 const PIECE = 300; // rows that it hears at once: 24 seconds
@@ -41,7 +42,7 @@ async function hear(session, mel, from = 0, to = Infinity) {
   return (await session.run(input(mel, from * FRAMES, Math.min(steps, to * FRAMES)))).logprobs;
 }
 
-async function listen({ sound, start, lines, guess }) {
+async function listen({ sound, start, lines, guess, words }) {
   const { session, pieces } = await openModel();
   const mel = logMel(sound);
   const rows = Math.ceil(mel.length / BANDS / FRAMES);
@@ -55,6 +56,7 @@ async function listen({ sound, start, lines, guess }) {
     heard.set(data.subarray((from - first) * tokens, (to - first) * tokens), from * tokens);
     postMessage({ part: to / rows });
   }
+  if (words) return sungWords(heard, rows, pieces, lines, start + EARLY, ROW);
   return matchLines(heard, rows, pieces, lines, guess, start + EARLY, ROW);
 }
 

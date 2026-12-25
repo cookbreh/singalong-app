@@ -237,7 +237,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #cam{appearance:none;width:auto;max-width:170px;min-height:44px;padding:0 12px 0 calc(20px + max(22px,1.35em));box-shadow:none;field-sizing:content;text-overflow:ellipsis}
 #rec i{width:.72em;height:.72em;border-radius:50%;background:currentColor;transition:border-radius .2s}
 .recording #rec i{border-radius:3px}
-.recording :is(#play,#toStart,#extras,#more),.recording:not(.phone) #next{display:none!important}
+.recording :is(#play,#toStart,#extras,#more),.recording:not(.phone,.party) #next{display:none!important}
 
 /* The songs to sing next: one line with the picture, and the list behind it */
 #next{position:relative}
@@ -330,6 +330,7 @@ body:not(.party,.phone) #next:has(#nextNow[hidden]){display:none} /* only Party 
  --left:max(200px,min(var(--inner)*.68,(100dvh - var(--band) - var(--below))*1.7778,var(--inner) - var(--gap) - 210px));
  height:100dvh;overflow:hidden;
  &:has(#camView:not([hidden])){--below:230px} /* room for the camera's picture */
+ &.party{--below:172px} /* and for the points and the next song */
  & #screen{view-transition-name:player} /* the picture that was pressed grows into it, see main.js */
  & #page{height:100dvh;padding-bottom:var(--band)}
  & main{grid-template:minmax(0,1fr)/var(--left) minmax(0,1fr);gap:0 var(--gap);padding:var(--top) var(--pad) 0}
@@ -796,3 +797,46 @@ body:not(.tv.file) #onTv,.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.
 #tvDlg ol{margin:0;padding-left:1.3em;gap:20px}
 #tvForm{display:flex;flex-wrap:wrap;gap:8px 12px}#tvForm label{flex:1 0 100%}
 #tvCode{width:7em;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
+
+/* Party mode: who sings now, how many lines in a row were in time, and the points after the song */
+#partyBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 15.5L3.5 7l5 4L12 5l3.5 6 5-4-1 8.5zM5 19.5h14'/%3E%3C/svg%3E")}
+.phone #partyBtn{display:none}
+:is(.party #partyBtn,.party #moreBtn){color:var(--ink);background:var(--soft)}
+.party :is(#nextBy,#camBox){display:none!important} /* whose turn it is stands on the Song page, and nobody is filmed */
+.party.recording #controls [data-status]{font-size:clamp(20px,1.7vw,30px);line-height:1.25;font-weight:600;color:var(--ink);text-wrap:balance}
+#round{text-align:center;color:var(--voice);font-weight:600;margin-bottom:8px}
+#players{list-style:none;padding:0;display:grid}
+#players:empty{display:none}
+#players:has(li:nth-child(6)){grid-template-columns:repeat(auto-fill,minmax(180px,1fr));column-gap:28px} /* many: side by side, so all of them are seen */
+#players li{display:flex;align-items:center;gap:16px;min-height:48px;border-bottom:1px solid var(--line);& b{flex:1;font-size:1.1em;overflow-wrap:anywhere}& span{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}}
+#playerForm{display:flex;gap:10px}
+#partyMsg:empty,#scoreMsg:empty,#scoreWhy:empty{display:none}
+#streak{flex:none;font-weight:600;white-space:nowrap;& b{display:inline-block;min-width:1.1ch;color:var(--voice);font-size:1.7em;line-height:1;text-align:right;font-variant-numeric:tabular-nums}}
+/* The points fill the whole screen: black, in the light of the song (--picture, see lightRoom in main.js) */
+#scoreDlg{inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:max(24px,4vh) max(24px,6vw);background:#0b0b0c;color:#fff;--sign:#fff;--lips:#0b0b0c;font-size:clamp(16px,1.3vw,24px);overflow:hidden auto}
+#scoreDlg::before{content:"";position:fixed;inset:-10%;z-index:-1;background:var(--picture,none) center/cover;filter:blur(120px) saturate(1.4) brightness(.5);pointer-events:none}
+#scoreDlg[open]{grid-template:minmax(0,1fr) auto minmax(0,auto) auto minmax(0,1fr)/minmax(0,.8fr) minmax(0,1fr);gap:3vh 5vw;animation:curtain .6s cubic-bezier(.5,0,.2,1)}
+@keyframes curtain{from{clip-path:circle(0 at 22% 92%)}to{clip-path:circle(150% at 22% 92%)}}
+#scoreDlg p{color:#fff}
+#sign{grid-row:1/-1;display:grid;place-items:center;& *{grid-area:1/1}& svg{width:min(100%,64vh)}& i{display:none}}
+#scoreName{font-size:clamp(28px,4vw,72px);font-weight:600;line-height:1.05;letter-spacing:-.03em;text-wrap:balance;& span{display:inline-block;white-space:nowrap}& i{display:inline-block;font-style:normal}}
+#score{font-size:clamp(80px,13vw,240px);font-weight:600;line-height:.95;letter-spacing:-.035em;min-height:.95em}
+#scoreWhy{margin-top:1vh}
+#scoreWhy.busy::after{background:#fff}
+#scoreMsg{margin-top:8px;opacity:.85}
+#scoreDlg>div:nth-child(2){grid-row:2}
+#standing{grid-row:3;list-style:none;padding:0;gap:0;max-height:36vh;overflow-y:auto;scrollbar-width:none;& li{display:grid;grid-template-columns:1.6em 1fr auto;gap:0 8px;align-items:baseline;padding:.4em 0;color:#fff;line-height:1.25}& b{color:#fff;overflow-wrap:anywhere}& i{font-style:normal;opacity:.7}& span{font-weight:600;font-variant-numeric:tabular-nums}& u{grid-column:2/-1;height:4px;margin-top:5px;border-radius:4px;background:#fff;transform:scaleX(var(--part));transform-origin:0 0;animation:bar .9s var(--glide)}}
+@keyframes bar{from{transform:scaleX(0)}}
+#scoreDlg .acts{grid-area:4/2}
+#scoreDlg .solid{background:#fff;color:#0b0b0c;min-height:56px;padding:0 26px;font-size:1.05em}
+#scoreDlg .text{color:#fff;&:hover{background:#ffffff1f!important}}
+#scoreDlg :focus-visible{outline-color:#fff}
+/* The winner: the letters dance one after the other, and rings of sound come from the mouth */
+.won #scoreName i{animation:dance 1.2s calc(var(--n)*.07s) cubic-bezier(.4,0,.3,1) infinite}
+@keyframes dance{0%,45%,100%{transform:none}20%{transform:translateY(-.24em) rotate(-5deg)}32%{transform:translateY(.03em) scaleY(.94)}}
+.won #sign svg{animation:cheer 1.2s ease-in-out infinite}
+@keyframes cheer{0%,100%{transform:none}30%{transform:scale(1.05) rotate(-3deg)}65%{transform:scale(1.02) rotate(3deg)}}
+.won #sign i{display:block;width:min(100%,64vh);aspect-ratio:1;background:radial-gradient(closest-side,#fff0 98%,#fff 98.5% 99.5%,#fff0);opacity:0;animation:sound 2.4s ease-out infinite;z-index:1;&:nth-child(2){animation-delay:.8s}&:nth-child(3){animation-delay:1.6s}}
+@keyframes sound{0%{transform:scale(.45);opacity:.5}100%{transform:scale(1.5);opacity:0}}
+@media(orientation:portrait){#scoreDlg[open]{grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}#sign{grid-row:1}#sign svg,.won #sign i{width:min(70vw,34vh)}#standing{max-height:26vh}#scoreDlg .acts{grid-area:4/1}}
+@media(orientation:landscape) and (max-height:500px){#scoreDlg[open]{gap:1vh 4vw}#score{font-size:22vh}#scoreName{font-size:11vh}#standing{max-height:22vh}#scoreDlg .solid{min-height:46px}}
