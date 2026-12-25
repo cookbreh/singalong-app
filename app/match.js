@@ -31,7 +31,7 @@ export function readPieces(text) {
 }
 
 // Every way to cut a line into pieces: [from letter, to letter, column]. Labels such as [Refren], (x2) or 2x are not sung.
-function cutLine(line, { columns, longest }) {
+export function cutLine(line, { columns, longest }) {
   const words = plainLetters(line)
     .replaceAll('’', "'")
     .replace(/\[[^\]]*\]|\(?(?<![\p{L}\p{N}])(x\s?\d+|\d+\s?x)(?![\p{L}\p{N}])\)?/gu, ' ')
@@ -44,7 +44,7 @@ function cutLine(line, { columns, longest }) {
       const column = columns.get(text.slice(from, to));
       if (column) cuts.push([from, to, column]);
     }
-  return { length: text.length, cuts };
+  return { text, length: text.length, cuts };
 }
 
 // Goes through the recording once, from the start or (back) from the end, where lines and letters are turned around too.
@@ -105,17 +105,16 @@ function sweep({ fit, outside, rows, width, lines, distance, pause }, back) {
   return { before, done };
 }
 
-// heard: log-probabilities, `rows` times one number for each token. guess: rough time of each line.
-// The first row is at second `start`, and each row lasts `step` seconds. least: so many lines must fit really well. Returns { line: time } for the lines it is sure about.
-export function matchLines(heard, rows, pieces, texts, guess, start, step, least = 4) {
-  const { columns, columnOf } = pieces;
+// How well each piece of the text fits each row: 0 is what the model hears best there, below it the cost. `outside` is the cost of
+// a row between the lines. heard: log-probabilities, `rows` times one number for each token.
+export function fitOf(heard, rows, { columns, columnOf }, rare = RARE) {
   const width = columns.size + 1;
   const tokens = columnOf.length;
   const fit = new Float32Array(rows * width);
   const usual = new Float64Array(width);
   for (let t = 0; t < rows; t++) for (let i = 0; i < tokens; i++) fit[t * width + columnOf[i]] += Math.exp(heard[t * tokens + i]);
   fit.forEach((chance, i) => (usual[i % width] += chance / rows));
-  const bonus = usual.map((chance) => RARE * Math.max(Math.log(chance + 1e-20), -9));
+  const bonus = usual.map((chance) => rare * Math.max(Math.log(chance + 1e-20), -9));
   const outside = new Float32Array(rows);
   for (let t = 0; t < rows; t++) {
     const row = fit.subarray(t * width, (t + 1) * width);
@@ -124,7 +123,13 @@ export function matchLines(heard, rows, pieces, texts, guess, start, step, least
     outside[t] = Math.max(row[0] - best, -OUTSIDE);
     row.forEach((v, c) => (row[c] = Math.max(v - best, -WORST)));
   }
+  return { fit, outside, width };
+}
 
+// heard and rows: as in fitOf. guess: rough time of each line.
+// The first row is at second `start`, and each row lasts `step` seconds. least: so many lines must fit really well. Returns { line: time } for the lines it is sure about.
+export function matchLines(heard, rows, pieces, texts, guess, start, step, least = 4) {
+  const { fit, outside, width } = fitOf(heard, rows, pieces);
   const lines = texts.map((text, i) => ({ i, ...cutLine(text, pieces) })).filter((line) => line.length);
   const distance = (line, t) => FAR * Math.abs(start + step * t - guess[lines[line].i]);
   const all = { fit, outside, rows, width, lines, distance, pause: SLOW * step };
