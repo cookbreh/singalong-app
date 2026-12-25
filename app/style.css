@@ -368,7 +368,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
   &:not(.file,.mostly),&:not(.file):has(#more[open]){--player:max(200px,(100vw - var(--rail))*.5625)}
   height:auto;overflow:clip visible;
   & #page{height:auto}
-  & main{--row:60px;grid-template:var(--player,200px) auto auto auto max(260px,100dvh - var(--player,200px) - var(--band) - var(--tabs) - var(--row))/minmax(0,1fr) auto;gap:0 12px;padding:0 var(--pad) 16px}
+  & main{--row:60px;grid-template:var(--player,200px) auto auto auto max(210px,100dvh - var(--player,200px) - var(--band) - var(--tabs) - var(--row))/minmax(0,1fr) auto;gap:0 12px;padding:0 var(--pad) 16px}
   & main:has(#camView:not([hidden])){--row:116px}
   &.file main{--row:140px}
   & #deck{display:contents}
