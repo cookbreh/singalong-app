@@ -1,6 +1,6 @@
 // The songs to sing next: a short list that is kept on this computer.
 // Knows nothing about the page, so it can be tested alone (tests/next.test.js).
-import { niceTitle } from './base.js?v=36';
+import { niceTitle } from './base.js?v=37';
 
 export const MOST = 200; // as many as a playlist gives
 const KEEP = 30 * 24 * 60 * 60 * 1000; // Google wants titles from YouTube to be deleted after 30 days

@@ -1,13 +1,13 @@
 // A phone as the camera of a computer. The computer plays the song and records the voice, and the phone only films.
 // The phone opens this app with a QR code. It gets the song's round and the computer's clock, and sends its video while it films.
-import { $, clamp, now, say, settings, setText, state, toast } from './base.js?v=36';
-import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=36';
-import { beginRecording, endRecording, heardHere, offerPhone, onPhone, openMic, stayAwake } from './recorder.js?v=36';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=36';
-import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=36';
-import { canFilmAlone, checkedVideo, filmAlone, keepPart, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=36';
-import { newSecret, openLink } from './link.js?v=36';
-import { tidy } from './storage.js?v=36';
+import { $, clamp, now, say, settings, setText, state, toast } from './base.js?v=37';
+import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=37';
+import { beginRecording, endRecording, heardHere, offerPhone, onPhone, openMic, stayAwake } from './recorder.js?v=37';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=37';
+import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=37';
+import { canFilmAlone, checkedVideo, filmAlone, keepPart, picture, placeVideo, saveVideo, showLive, whyNot, WORDS } from './video.js?v=37';
+import { newSecret, openLink } from './link.js?v=37';
+import { tidy } from './storage.js?v=37';
 
 let link = null;
 let linked = false;
