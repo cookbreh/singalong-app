@@ -1,5 +1,5 @@
 // Pictures of a voice: bars, as high as the voice is loud.
-import { clamp } from './base.js?v=43';
+import { clamp } from './base.js?v=44';
 
 // The loudest moment of each of `count` equal pieces, 0 to 1. Soft parts are drawn higher than they are, or you would not see them
 export function loudness(pcm, count) {

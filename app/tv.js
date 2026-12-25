@@ -1,13 +1,13 @@
 // The song on a TV. This device chooses the songs, finds the lyrics and records, as always. Only the player is another one: the page
 // tv.html on the TV (tv-page.js) is used like YouTube's player here (player.js). So the rest of the app doesn't need to know about it.
 // "Only lyrics" is the other way round: the song plays here, and the TV follows.
-import { $, median, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=43';
-import { clock, hearPc, mayWorkSoon, noPlayer, pcAhead, songEnds, songFails, sources, YT_ERRORS } from './player.js?v=43';
-import { lyricsNow } from './lyrics.js?v=43';
-import { nextLine } from './next.js?v=43';
-import { nextList } from './upnext.js?v=43';
-import { readyText } from './duet.js?v=43';
-import { openLink } from './link.js?v=43';
+import { $, median, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=44';
+import { clock, hearPc, mayWorkSoon, noPlayer, pcAhead, songEnds, songFails, sources, YT_ERRORS } from './player.js?v=44';
+import { lyricsNow } from './lyrics.js?v=44';
+import { nextLine } from './next.js?v=44';
+import { nextList } from './upnext.js?v=44';
+import { readyText } from './duet.js?v=44';
+import { openLink } from './link.js?v=44';
 
 const LOST = 'No connection to the TV. Trying again…';
 let link = null; // { say, slow, close }
