@@ -202,7 +202,8 @@ function openAddress() {
   if (state.song?.key === id) return show('sing');
   openLink(linkedVideo(text) ? text : '?v=' + id);
 }
-addEventListener('hashchange', openAddress);
+// An address that opened already, while the page started, is another one by now
+addEventListener('hashchange', ({ newURL }) => newURL === location.href && openAddress());
 
 $('songFile').onchange = async () => {
   const [file] = $('songFile').files;

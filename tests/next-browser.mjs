@@ -501,6 +501,14 @@ try {
       (await offers(page)).map((s) => s.split(' - ')[1]).join() === 'Lipe cvatu,Ružica,Suada',
       (await offers(page)).join(),
     );
+    // While the page starts, the browser may report the link only after it has opened
+    const before = await opened(page);
+    await page.evaluate(
+      (newURL) => dispatchEvent(new HashChangeEvent('hashchange', { newURL })),
+      APP + '#song=' + encodeURIComponent(link),
+    );
+    await sleep(300);
+    check('a link that has opened already does not open again', (await opened(page)) === before && (await view(page)) === 'sing');
     await page.context().close();
   }
   {
