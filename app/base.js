@@ -63,6 +63,7 @@ export const state = {
   voices: [], // the recordings you hear with the song: in Edit the open one and the other voice of a duet, in Sing the one you sing with
   recording: false,
   id: null, // the id of the recording that runs
+  singer: null, // in Party mode: the name of who sings now
   round: null, // in a duet with a phone: the id of the recording that both make now
 };
 

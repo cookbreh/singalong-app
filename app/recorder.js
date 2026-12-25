@@ -1,9 +1,9 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=45';
-import { clock } from './player.js?v=45';
-import { audioContext } from './sound.js?v=45';
-import { claim, savePart } from './storage.js?v=45';
-import { barsIn, drawBars } from './wave.js?v=45';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=46';
+import { clock } from './player.js?v=46';
+import { audioContext } from './sound.js?v=46';
+import { claim, savePart } from './storage.js?v=46';
+import { barsIn, drawBars } from './wave.js?v=46';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
@@ -28,7 +28,7 @@ async function micStream() {
   const ask = (id) =>
     navigator.mediaDevices.getUserMedia({
       audio: {
-        echoCancellation: $('noPhones').checked,
+        echoCancellation: $('noPhones').checked || !!state.singer, // in Party mode the room hears the song
         noiseSuppression: false,
         autoGainControl: false,
         channelCount: 1,
@@ -54,7 +54,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=45').catch(() => {
+    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=46').catch(() => {
       workletReady = null; // so that the next press asks for it again
       throw Error('a part of the app is missing. Check your internet connection and try again.');
     });
@@ -122,7 +122,7 @@ function setRecording(on) {
   document.body.classList.toggle('recording', on);
 }
 // about: { song, sungWith }, for the case that the browser closes before the recording is saved under this id
-// No id: nothing goes to the disk, because another device records the same (camera.js)
+// No id: nothing goes to the disk, because another device records the same (camera.js), or in Party mode nothing is kept
 export function beginRecording(openedMic, id, about) {
   mic = openedMic;
   mic.id = id;

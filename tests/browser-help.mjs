@@ -122,7 +122,7 @@ export const song = (key, by = '', title) => ({ kind: 'yt', key, title: title ||
 export const READY = ''; // nothing to say: "Record" says what to do
 // The field for the next song is only there in Party mode, or if a song is on the list
 export async function openNext(page) {
-  await page.evaluate(() => document.body.classList.add('party'));
+  await page.evaluate(() => (document.getElementById('next').style.display = 'block'));
   await page.click('#next summary');
 }
 export const WAITING = 'The next song starts in a few seconds.';
