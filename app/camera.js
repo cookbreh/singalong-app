@@ -1,6 +1,6 @@
 // A phone as the camera of a computer that has none. The computer plays the song and records the voice, and the phone only films.
 // The phone opens this app with a QR code. It gets the song's round and the computer's clock, and sends its video while it films.
-import { $, el, now, say, setText, state, toast } from './base.js?v=22';
+import { $, clamp, el, now, say, setText, state, toast } from './base.js?v=22';
 import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=22';
 import { stayAwake } from './recorder.js?v=22';
 import { cameraSays, checkVersion, hasPhone, noConnection, showCode, version } from './duet.js?v=22';
@@ -88,7 +88,7 @@ function tell(asked) {
   const film = inUse() && ticked();
   if (film && state.id && !films.has(state.id)) {
     for (const [round, { take }] of films) if (!take) films.delete(round); // nothing was recorded there
-    films.set(state.id, { parts: [] });
+    films.set(state.id, { parts: [], asked: now() });
   }
   // A phone that was opened again doesn't film the same song a second time
   link?.say({ ...songNow(asked), round: film && !films.get(state.id)?.last ? state.id : null, film });
@@ -157,7 +157,8 @@ async function connect(first) {
       const { round, type, began, last, n } = about || {};
       const film = films.get(round);
       if (!film || film.last || n !== film.parts.length || !checkedVideo({ type, parts: [{ from: 0, to: 0, ahead: began }] })) return;
-      if (!n) Object.assign(film, { type, began });
+      if (!n)
+        Object.assign(film, { type, began, at: clamp(began, film.asked, now()) }); // it can't have begun before
       else if (began !== film.began) return; // the phone was opened again, and films a second time
       film.parts.push(file);
       film.last = last === true;
@@ -175,7 +176,7 @@ function phoneGone() {
 }
 // Saves what is here. why: nothing more comes, or not soon. If the phone does come back with the rest, that is saved too
 function keep(film, why = film.why) {
-  const { take, pieces, parts, type, began } = film;
+  const { take, pieces, parts, type, at } = film;
   film.kept = true;
   if (film.last) films.delete(take.id);
   const whole = new Blob(parts);
@@ -183,7 +184,7 @@ function keep(film, why = film.why) {
   if (some) {
     const places = placeVideo(
       pieces.map((piece) => ({ ...piece, heard: piece.when })),
-      began,
+      at,
       take.start,
     );
     saveVideo(take, { type, parts: places, alone: true }, whole);

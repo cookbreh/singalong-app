@@ -173,7 +173,8 @@ export function filmAlone(stream, onPiece) {
   const look = (time, { presentationTime, captureTime }) => {
     if (presentationTime < started * 1000)
       shows.requestVideoFrameCallback(look); // it came before the start
-    else began = (captureTime ?? time) / 1000;
+    // Now and then a browser gives an impossible time
+    else began = [captureTime, time, presentationTime].find((t) => Math.abs(t / 1000 - now()) < 1) / 1000 || started;
   };
   shows.requestVideoFrameCallback?.(look);
   shows.play().catch(() => {});
