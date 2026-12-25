@@ -115,7 +115,7 @@ export function toast(text, undo) {
   $('toast').hidden = false;
   if (!message.classList.contains('busy')) toastTimer = setTimeout(closeToast, 8000); // or else the next message ends it
 }
-function closeToast() {
+export function closeToast() {
   clearTimeout(toastTimer);
   $('toast').hidden = true;
   lapse?.();

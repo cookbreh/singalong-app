@@ -27,11 +27,12 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Sings duets with a phone in the same room: scan a QR code, and the phone shows the lyrics and records the second voice. It can also add songs and start them.
 - Afterwards you set how loud your voice and the music are, and move your voice if it is early or late.
 - Brings a song from YouTube into Singalong with one click: with the button "Sing this" in your bookmarks bar, or as a small browser extension.
+- Saves your voice, or your video with your voice, as one file, and helps you send it to WhatsApp, Instagram or TikTok.
 - Keeps your recordings on your computer. There is no account.
 - Saves every second while you record. If the browser closes, what you sang until then is in the list at the next start.
 - Copies your recordings to your other device: scan a QR code, and phone and computer send each other what is missing.
 
-![Listening to the recording, with its volume and timing](docs/edit.png)
+![Listening to the recording, with the lyrics, its volume and timing](docs/edit.png)
 
 ## Run it on your own computer
 

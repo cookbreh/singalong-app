@@ -375,7 +375,7 @@ async function filmed(pc, enough = () => true, timeout = 15000) {
   }
 }
 async function download(pc) {
-  const [file] = await Promise.all([pc.waitForEvent('download'), pc.click('#dlVideo')]);
+  const [file] = await Promise.all([pc.waitForEvent('download'), pc.click('#dl')]);
   return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
 }
 const close = (...pages) => Promise.all(pages.map((page) => page.context().close()));

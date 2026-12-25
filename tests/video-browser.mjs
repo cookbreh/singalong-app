@@ -205,7 +205,7 @@ try {
   let now = await film(page);
   check('it is seen, silent and has no buttons of its own', now.shown && !now.hidden && now.muted && !now.controls, now);
   check('it is about as long as the recording', Math.abs(now.length - take.length) < 1.5, [now.length, take.length]);
-  check('"Download video" is offered', await page.locator('#dlVideo').isVisible());
+  check('"Download video" is offered', (await page.locator('#dl').textContent()) === 'Download video');
   check('while the song stands still, the picture stands still', now.paused);
   await page.click('#listen');
   check(
@@ -239,7 +239,7 @@ try {
   await page.locator('#fx-shift').fill('0');
 
   /* ---------- Download ---------- */
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#dlVideo')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#dl')]);
   const name = download.suggestedFilename();
   const bytes = await readFile(await download.path());
   const isWebm = bytes.subarray(0, 4).toString('hex') === '1a45dfa3';
@@ -255,7 +255,7 @@ try {
   await record(page, 2);
   await sleep(500);
   check('a recording made without the camera shows no video', await gone(page), await film(page));
-  check('and offers no "Download video"', await page.locator('#dlVideo').isHidden());
+  check('and offers no "Download video"', (await page.locator('#dl').textContent()) === 'Download voice');
   await page.click('#del'); // this one goes, and the one with the video opens again
   check('the recording with the video shows it again', await comes(page, () => document.getElementById('film').videoWidth > 0));
 

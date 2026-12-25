@@ -42,6 +42,7 @@ import {
   syncVoice,
   wakeSound,
 } from './edit.js?v=33';
+import { nameFiles } from './files.js?v=33';
 import { findOtherUpload, onPick } from './search.js?v=33';
 import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=33';
 import { sungSongs } from './sung.js?v=33';
@@ -66,10 +67,8 @@ function show(view, singWith) {
   showLine(); // of a phone that is the camera
   state.voices = view === 'edit' ? duet(state.take) : singWith ? [singWith] : [];
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
-  if (view === 'sing') {
-    focusLyrics();
-    drawStrip(); // what it offers depends on the recording
-  }
+  focusLyrics();
+  if (view === 'sing') drawStrip(); // what it offers depends on the recording
   if (view === 'edit') openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
 }
 for (const step of STEPS) $('tab-' + step).onclick = () => step !== state.view && show(step);
@@ -591,8 +590,11 @@ setInterval(() => {
   setText($('len'), length ? mmss(length) : '');
   setText($('play'), playing ? 'Pause' : 'Play');
   setText($('listen'), playing ? 'Pause' : 'Listen');
-  if (state.view === 'edit') drawWave(time);
-  else drawLyrics(time); // also on a phone that is the camera
+  drawLyrics(time); // also on a phone that is the camera
+  if (state.view === 'edit') {
+    drawWave(time);
+    nameFiles();
+  }
   if (!state.recording || state.view === 'camera') return;
   if (micStopped()) say('The microphone stopped. What you sang until now is kept: press Stop.', true);
   else say(recordingStatus());

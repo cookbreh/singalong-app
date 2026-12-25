@@ -1,6 +1,6 @@
 // A video of the singers: the camera films the room while the voice is recorded, and Edit shows it in step with the song.
 // Nothing of YouTube is in it. The file knows the page only inside `setup`, so the rest can be tested alone (tests/video.test.js).
-import { $, clamp, el, niceTitle, now, state, toast } from './base.js?v=33';
+import { $, clamp, el, now, state, toast } from './base.js?v=33';
 import { join } from './join.js?v=33';
 import { loadFile, loadSound, loadTakes, moveToDisk, saveDetails, saveFile, unsaved } from './storage.js?v=33';
 
@@ -300,11 +300,11 @@ async function openFilm(take) {
   film.load(); // lets go of the video before
   URL.revokeObjectURL(filmUrl);
   filmUrl = '';
-  film.hidden = $('dlVideo').hidden = !take;
+  film.hidden = !take;
   if (!take) return;
   const blob = await loadVideo(take).catch(() => null);
   if (shown !== take.video) return;
-  film.hidden = $('dlVideo').hidden = !blob;
+  film.hidden = !blob;
   if (!blob) return toast(WORDS.missing);
   film.muted = true;
   film.src = filmUrl = URL.createObjectURL(blob);
@@ -343,31 +343,13 @@ function followSong() {
   if (Math.abs(speed - film.playbackRate) > 0.004) film.playbackRate = speed;
 }
 
-/* ---------- Download ---------- */
-// The file as the camera made it: picture and voice as sung. A film without sound gets the voice first
-async function download() {
+/* ---------- The file to download or share ---------- */
+// As the camera made it: picture and voice as sung. A film without sound gets the voice first
+export async function filmFile() {
   const take = filmed();
-  let blob = take && (await loadVideo(take).catch(() => null));
-  if (!blob) return toast(WORDS.missing);
-  if (take.video.alone) {
-    $('dlVideo').disabled = true;
-    toast('Making your file…');
-    try {
-      blob = await join(blob, take.video.parts, { pcm: await loadSound(take.id), sr: take.sr });
-      toast('Downloaded.');
-    } catch (e) {
-      return toast("The file couldn't be made: " + e.message);
-    } finally {
-      $('dlVideo').disabled = false;
-    }
-  }
-  const href = URL.createObjectURL(blob);
-  const name = niceTitle(take.song.title)
-    .replace(/[\\/:*?"<>|]+/g, ' ')
-    .trim()
-    .slice(0, 80);
-  el('a', { href, download: `${name} (video).${ending(blob.type)}` }).click();
-  setTimeout(() => URL.revokeObjectURL(href), 60000);
+  const blob = take && (await loadVideo(take).catch(() => null));
+  if (!blob) throw Error('the video of this recording is missing.');
+  return take.video.alone ? join(blob, take.video.parts, { pcm: await loadSound(take.id), sr: take.sr }) : blob;
 }
 
 /* ---------- The page ---------- */
@@ -377,9 +359,7 @@ export function setup(...parts) {
   watchSwitch();
   // An upright picture from a phone gets its room on Edit (style.css)
   $('film').onloadedmetadata = ({ target: film }) => {
-    $('v-edit').style.setProperty('--ratio', film.videoWidth / film.videoHeight);
-    film.classList.toggle('tall', film.videoHeight >= film.videoWidth);
+    film.closest('main').style.setProperty('--filmed', film.videoWidth / film.videoHeight);
   };
-  $('dlVideo').onclick = download;
   setInterval(followSong, 40);
 }

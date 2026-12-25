@@ -216,7 +216,7 @@ try {
     const left = await stored(phone);
     check('and keeps nothing', !left.takes.length && !left.files.length, left);
 
-    check('Edit shows the video by itself', (await pc.isVisible('#film')) && (await pc.isVisible('#dlVideo')));
+    check('Edit shows the video by itself', (await pc.isVisible('#film')) && (await pc.locator('#dl').textContent()) === 'Download video');
     check('and no line about waiting is left', !(await status(pc)).includes('video'), await status(pc));
     await comes(pc, () => document.getElementById('film').duration < 1e6);
     await pc.click('#listen');
@@ -225,7 +225,7 @@ try {
     const usual = middle(off);
     check(`it plays in step with the song (${Math.round(usual * 1000)} ms early, ${off.length} pictures)`, Math.abs(usual) <= 0.08, off);
     await pc.click('#listen');
-    const [download] = await Promise.all([pc.waitForEvent('download'), pc.click('#dlVideo')]);
+    const [download] = await Promise.all([pc.waitForEvent('download'), pc.click('#dl')]);
     const bytes = await readFile(await download.path());
     const name = download.suggestedFilename();
     check(

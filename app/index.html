@@ -24,6 +24,7 @@
 <link rel="modulepreload" href="model.js?v=33">
 <link rel="modulepreload" href="titles.js?v=33">
 <link rel="modulepreload" href="edit.js?v=33">
+<link rel="modulepreload" href="files.js?v=33">
 <link rel="modulepreload" href="search.js?v=33">
 <link rel="modulepreload" href="upnext.js?v=33">
 <link rel="modulepreload" href="playlist.js?v=33">
@@ -52,7 +53,7 @@
     <button id="tab-sing" type="button" disabled>Sing</button>
     <button id="tab-edit" type="button" disabled>Edit</button>
     <button id="duetBtn" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z"/></svg>Duet</button>
-    <button id="ytbBtn" type="button">From YouTube<span> with one click</span></button>
+    <button id="ytbBtn" type="button"><span>One-click </span>YouTube</button>
     <button id="setBtn" type="button">Settings</button>
   </nav>
   <p id="fileNotice" hidden>This page was opened directly, so YouTube and the microphone won't work. Close it and double-click <b>start-windows.bat</b> or <b>start-mac.command</b> instead.</p>
@@ -84,12 +85,9 @@
         <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
         <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
         <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><select id="cam" class="text" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select><button id="bigBtn" class="text" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
-        <div class="acts edit"><button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button><div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div></div>
         <div class="meter" aria-hidden="true"><i></i></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
-        <button id="addVoice" class="text edit" type="button">Add a second voice</button>
-        <div id="voices" class="edit" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
         <div id="next">
           <details><summary><span id="nextLine"></span></summary>
             <ol id="nextSongs" hidden></ol>
@@ -122,8 +120,17 @@
     <section id="v-edit" aria-label="Edit your recording">
       <video id="film" playsinline hidden aria-label="Video of this recording"></video>
       <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
-      <div id="main-fx" class="fx"></div>
-      <div id="editBar"><button id="dlVideo" type="button" class="solid" hidden>Download video</button><button id="dlMix" type="button" class="solid">Download song</button><button id="dl" type="button">Download voice</button><button id="del" class="text" type="button">Delete</button></div>
+      <div id="tools">
+        <button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button>
+        <div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div>
+        <div id="main-fx" class="fx"></div>
+      </div>
+      <div id="editBar">
+        <button id="dl" type="button" class="solid">Download voice</button><button id="send" type="button">Share</button><button id="dlSound" class="text" type="button" hidden></button>
+        <button id="addVoice" class="text" type="button">Add a second voice</button>
+        <div id="voices" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
+        <button id="del" class="text" type="button">Delete</button>
+      </div>
     </section>
 
     <section id="v-camera" aria-label="Camera">
@@ -142,6 +149,13 @@
   <p id="micMsg" role="status">Press Test and sing. The line should move.</p>
   <label class="check"><input id="noPhones" type="checkbox"> <span>I'm not using headphones<small>Tries to keep the music out of your recording. Headphones sound better.</small></span></label>
   <button id="micTest" type="button">Test</button>
+</dialog>
+
+<dialog id="sendDlg" class="side" closedby="any" aria-labelledby="sendH">
+  <form method="dialog"><h2 id="sendH">Share</h2><button class="text">Close</button></form>
+  <p>Singalong saves the file on this computer and opens the website. There, open a chat and put the file into it. It is the newest one in your downloads.</p>
+  <div class="acts"><a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="film" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener noreferrer">Instagram</a><a class="film" href="https://www.tiktok.com/messages" target="_blank" rel="noopener noreferrer">TikTok</a></div>
+  <button id="sendApp" class="text" type="button">Send with an app on this device</button>
 </dialog>
 
 <dialog id="duetDlg" class="side" closedby="any" aria-labelledby="duetH">
