@@ -286,7 +286,7 @@ async function phoneFilms() {
   check('phone films: the video until the crash is there', first.takes[0]?.plays > 3, first);
   check(
     'phone films: the phone is connected again',
-    await comes(phone, () => /Ready for the next song/.test(document.body.innerText), null, 25000),
+    await comes(phone, () => !document.querySelector('#v-camera [data-status]').textContent, null, 25000),
   );
   const { takes, parts } = await settled(page, ({ takes: [take], parts: left }) => take?.plays > sung + 2 && !left);
   // What is longer than the recording was filmed while the browser was gone

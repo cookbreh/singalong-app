@@ -31,6 +31,9 @@ async function micStream() {
       return ask(''); // the chosen microphone was unplugged
     });
   } catch (e) {
+    // The phone hears: this device records silence, and the voice of the phone takes its place
+    if (onPhone() && phoneHears) return (await audioContext()).createMediaStreamDestination().stream;
+    if (onPhone()) throw Error('Look at the phone: allow the microphone there. This computer has none.');
     throw Error(MIC_ERRORS[e.name] || 'The microphone did not start: ' + e.message);
   }
 }
@@ -100,6 +103,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- Recording: every piece is tied to its place in the song ---------- */
 let mic, pieces, saver;
+export const heardHere = () => mic.loudest >= 0.01;
 export const micStopped = () => mic.off(); // unplugged, or taken by a phone call
 export const recordedSeconds = () => pieces.reduce((sum, p) => sum + p.n, 0) / mic.ctx.sampleRate;
 
@@ -244,8 +248,10 @@ export function joinPieces(pieces) {
 let test;
 // While a phone is the camera, it can record the voice too (camera.js). This device's own microphone goes on, in case the phone hears nothing
 let phoneMic = null;
+let phoneHears = false; // its microphone is open
 export const onPhone = () => $('mic').value === 'phone';
-export function offerPhone(on) {
+export function offerPhone(on, hears) {
+  phoneHears = hears;
   if (on === !!phoneMic) return;
   phoneMic = on ? el('option', { value: 'phone', textContent: 'Phone' }) : null;
   listMics();
@@ -268,7 +274,7 @@ function endTest() {
   $('micTest').textContent = 'Test';
   $('micTest').hidden = onPhone();
   $('micMsg').textContent = onPhone()
-    ? 'The phone records your voice. This computer listens too, in case the phone hears nothing.'
+    ? 'The phone records your voice. If this computer has a microphone, it listens too, in case the phone hears nothing.'
     : 'Press Test and sing. The line should move.';
 }
 async function startTest() {
