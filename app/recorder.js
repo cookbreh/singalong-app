@@ -1,8 +1,8 @@
 // The microphone, and recording a voice in step with the song.
-import { $, clamp, el, median, now, settings, state } from './base.js?v=28';
-import { clock } from './player.js?v=28';
-import { audioContext } from './sound.js?v=28';
-import { claim, savePart } from './storage.js?v=28';
+import { $, clamp, el, median, now, settings, state } from './base.js?v=31';
+import { clock } from './player.js?v=31';
+import { audioContext } from './sound.js?v=31';
+import { claim, savePart } from './storage.js?v=31';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
@@ -26,7 +26,7 @@ async function micStream() {
       },
     });
   try {
-    return await ask($('mic').value).catch((e) => {
+    return await ask(onPhone() ? settings.get('mic', '') : $('mic').value).catch((e) => {
       if (e.name !== 'OverconstrainedError') throw e;
       return ask(''); // the chosen microphone was unplugged
     });
@@ -41,7 +41,7 @@ export async function openMic() {
   const stream = await micStream();
   const stop = () => stream.getTracks().forEach((t) => t.stop());
   try {
-    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=28').catch(() => {
+    workletReady ||= ctx.audioWorklet.addModule('recorder-worklet.js?v=31').catch(() => {
       workletReady = null; // so that the next press asks for it again
       throw Error('a part of the app is missing. Check your internet connection and try again.');
     });
@@ -108,12 +108,14 @@ function setRecording(on) {
   document.body.classList.toggle('recording', on);
 }
 // about: { song, sungWith }, for the case that the browser closes before the recording is saved under this id
+// No id: nothing goes to the disk, because another device records the same (camera.js)
 export function beginRecording(openedMic, id, about) {
   mic = openedMic;
   mic.id = id;
   ({ pieces, hear: mic.onSound } = songPieces(mic.ctx, mic.delay, 0.4));
   mic.loudest = 0;
   setRecording(true);
+  if (!id) return;
   claim(id);
   savePart(id, 'about', 0, { ...about, made: Date.now() }).catch(() => {}); // a full disk: the recording goes on in memory
   saver = setInterval(saveSound, 1000);
@@ -240,21 +242,34 @@ export function joinPieces(pieces) {
 
 /* ---------- Microphone window ---------- */
 let test;
+// While a phone is the camera, it can record the voice too (camera.js). This device's own microphone goes on, in case the phone hears nothing
+let phoneMic = null;
+export const onPhone = () => $('mic').value === 'phone';
+export function offerPhone(on) {
+  if (on === !!phoneMic) return;
+  phoneMic = on ? el('option', { value: 'phone', textContent: 'Phone' }) : null;
+  listMics();
+}
 async function listMics() {
   const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) || [];
   const mics = devices.filter((d) => d.kind === 'audioinput' && d.label && d.deviceId !== 'default');
-  const chosen = settings.get('mic', '');
+  const chosen = onPhone() && phoneMic ? 'phone' : settings.get('mic', '');
   $('mic').replaceChildren(
     el('option', { value: '', textContent: 'Default microphone' }),
     ...mics.map((d) => el('option', { value: d.deviceId, textContent: d.label })),
+    phoneMic || '',
   );
-  if (mics.some((d) => d.deviceId === chosen)) $('mic').value = chosen;
+  if ([...$('mic').options].some((o) => o.value === chosen)) $('mic').value = chosen;
+  if (!test) endTest();
 }
 function endTest() {
   test?.close();
   test = null;
   $('micTest').textContent = 'Test';
-  $('micMsg').textContent = 'Press Test and sing. The line should move.';
+  $('micTest').hidden = onPhone();
+  $('micMsg').textContent = onPhone()
+    ? 'The phone records your voice. This computer listens too, in case the phone hears nothing.'
+    : 'Press Test and sing. The line should move.';
 }
 async function startTest() {
   try {
@@ -269,10 +284,11 @@ $('micTest').onclick = () => (test ? endTest() : startTest());
 $('micBtn').onclick = () => $('micDlg').showModal();
 $('micDlg').onclose = endTest;
 $('mic').onchange = () => {
-  settings.set('mic', $('mic').value);
-  if (!test) return;
+  const testing = !!test;
   endTest();
-  startTest();
+  if (onPhone()) return;
+  settings.set('mic', $('mic').value);
+  if (testing) startTest();
 };
 $('noPhones').checked = settings.get('noPhones', false);
 $('noPhones').onchange = () => settings.set('noPhones', $('noPhones').checked);

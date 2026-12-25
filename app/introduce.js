@@ -1,6 +1,6 @@
 // Before two pages have a direct connection, they must swap a few short notes. Public Nostr relays pass them on. The notes are
 // encrypted (see link.js), so a relay sees only a random topic, noise and the address of the visitor. It doesn't keep them.
-import { hex, schnorr, unhex } from './schnorr.js?v=28';
+import { hex, schnorr, unhex } from './schnorr.js?v=31';
 
 // Run by volunteers, so all are used at once and the first that delivers a note wins. They answered in a test in December 2026.
 const RELAYS = ['relay.primal.net', 'relay.snort.social', 'relay.ditto.pub', 'relay.nostr.net', 'nostr.sathoarder.com', 'nostr.data.haus'];

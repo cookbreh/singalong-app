@@ -88,7 +88,7 @@ const stored = (page) =>
 // The phone's recording on the computer, once it has a saved video
 const phoneTake = async (page) => {
   await comes(page, async () => {
-    const { loadTakes } = await import('./storage.js?v=28');
+    const { loadTakes } = await import('./storage.js?v=31');
     return (await loadTakes()).some((t) => t.sameRoom && !t.deleted && t.video);
   });
   const { takes, files } = await stored(page);
@@ -99,8 +99,8 @@ const phoneTake = async (page) => {
 // The fake microphone beeps once a second, so only less than half a second can be told
 const soundBeside = (page, id) =>
   page.evaluate(async (id) => {
-    const { loadVideo } = await import('./video.js?v=28');
-    const { loadSound, loadTakes } = await import('./storage.js?v=28');
+    const { loadVideo } = await import('./video.js?v=31');
+    const { loadSound, loadTakes } = await import('./storage.js?v=31');
     const take = (await loadTakes()).find((t) => t.id === id);
     const voice = await loadSound(id);
     const sr = take.sr;
@@ -118,9 +118,9 @@ const soundBeside = (page, id) =>
 // Watches every picture #film shows for some seconds: how far it is from the place the song's clock wants (seconds, + is early)
 const watch = (page, seconds) =>
   page.evaluate(async (seconds) => {
-    const { clock } = await import('./player.js?v=28');
-    const { state } = await import('./base.js?v=28');
-    const { pictureAt } = await import('./video.js?v=28');
+    const { clock } = await import('./player.js?v=31');
+    const { state } = await import('./base.js?v=31');
+    const { pictureAt } = await import('./video.js?v=31');
     const take = state.voices.find((t) => t.sameRoom);
     const f = document.getElementById('film');
     const off = [];
@@ -179,10 +179,21 @@ try {
       'switched off, its usual line is back and the camera is closed',
       (await says(phone, 'Ready.')) && (await phone.isHidden('#camView')),
     );
+    // Only one films, and both devices say which one
+    const chosen = (page, value) => comes(page, (value) => cam.value === value && camView.hidden === !value, value);
+    await pc.selectOption(camera, 'own');
+    await comes(pc, () => camView.videoWidth > 0);
     await phone.selectOption(camera, 'own');
+    check('the phone films: the webcam goes off', await chosen(pc, 'duet'), await pc.inputValue(camera));
+    check('and the computer says it', (await pc.textContent('#toast')).includes('the webcam is off'), await pc.textContent('#toast'));
+    await pc.selectOption(camera, 'own');
+    check('the webcam films: the camera of the phone goes off', await chosen(phone, ''), await phone.inputValue(camera));
+    check('and the phone says it', await says(phone, 'The computer switched this camera off.'), await status(phone));
+    check('the webcam stays on', (await comes(pc, () => camView.videoWidth > 0)) && (await pc.inputValue(camera)) === 'own');
+    await pc.selectOption(camera, 'duet');
+    check('chosen on the computer, the phone films', (await chosen(phone, 'own')) && (await chosen(pc, 'duet')));
     await comes(phone, () => document.getElementById('camView').videoWidth > 0);
     check('the computer shows it live', (await comes(pc, () => camView.videoWidth > 0)) && (await pc.isVisible('#camView')));
-    check('and has no camera open itself', !(await pc.inputValue('#cam')));
     await record(pc, phone, 6);
     check('the voice arrives', await says(pc, 'Both voices play'), await status(pc));
     const { take, file, takes, files } = await phoneTake(pc);
@@ -287,7 +298,7 @@ try {
     await record(pc, phone, 3);
     check('the voice arrives as always', await says(pc, 'Both voices play'), await status(pc));
     check('the phone says that its voice is there', await says(phone, 'Your voice is on the computer. Listen to it there.'));
-    await comes(pc, async () => (await (await import('./storage.js?v=28')).loadTakes()).some((t) => t.video));
+    await comes(pc, async () => (await (await import('./storage.js?v=31')).loadTakes()).some((t) => t.video));
     const { takes, files } = await stored(pc);
     check(
       "only the computer's recording has a video",

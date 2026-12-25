@@ -1,18 +1,18 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=28';
-import { clock, hearPc, songNow, sources } from './player.js?v=28';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=28';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=28';
-import { nextLine } from './next.js?v=28';
-import { hasKey } from './search.js?v=28';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=28';
-import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=28';
-import { checkedVideo, endVideo, keepVideo, showLive, startVideo } from './video.js?v=28';
-import { at16k, toBuffer } from './sound.js?v=28';
-import { newSecret, openLink } from './link.js?v=28';
-import { qrCode } from './qr.js?v=28';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=31';
+import { clock, hearPc, songNow, sources } from './player.js?v=31';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=31';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=31';
+import { nextLine } from './next.js?v=31';
+import { hasKey } from './search.js?v=31';
+import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=31';
+import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=31';
+import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=31';
+import { at16k, toBuffer } from './sound.js?v=31';
+import { newSecret, openLink } from './link.js?v=31';
+import { qrCode } from './qr.js?v=31';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 export const version = document.querySelector('[name=singalong-version]').content;
@@ -40,6 +40,33 @@ export function cameraToPc(track) {
 let phoneSees = null; // the live picture
 let phoneFilms = false; // its camera is on
 const drawPhone = () => showLive(hasPhone() && phoneFilms ? phoneSees : null, true);
+// Only one camera films. The list on the computer and the phone's own follow each other
+let asked = false; // the phone's camera was chosen here
+$('cam').addEventListener('change', () => {
+  if (!hasPhone()) return;
+  asked = $('cam').value === 'duet';
+  if (asked === phoneFilms) return;
+  phoneFilms = false; // until the phone says so
+  drawPhone();
+  link.say({ film: asked });
+  if (asked) say('Look at the phone: allow the camera there, or choose "With video".');
+});
+function phoneCamera(on) {
+  phoneFilms = on;
+  const chosen = $('cam').value;
+  if (on && chosen === 'own') {
+    if (state.recording) return; // the running video goes on. See setInterval below
+    toast('The phone films now, so the webcam is off.');
+  }
+  if (on) chooseCamera('duet');
+  else if (chosen === 'duet') {
+    $('cam').value = '';
+    if (asked) toast("The phone's camera is off. Look at the phone.");
+  }
+  if (on || asked) aboutPhone(); // the usual line again
+  asked = false;
+  drawPhone();
+}
 let waiting = false; // the phone has recorded a voice that isn't here yet
 let filmComing = false; // and a video of which only a part is here
 const FILM_COMING = 'The phone is sending its video…';
@@ -77,7 +104,11 @@ function tell(asked) {
   if (song !== sentSong) link.say(JSON.parse(song));
   sentSong = song;
 }
-setInterval(() => hasPhone() && changes() !== told && tell(), 50);
+setInterval(() => {
+  if (!hasPhone()) return;
+  if (changes() !== told) tell();
+  if (phoneFilms && $('cam').value === 'own' && !state.recording) phoneCamera(true);
+}, 50);
 
 /* What the phone asks for. Both people have the same rights, but nothing from the phone changes a recording that runs: it can only
    end it. These messages come from outside, so only a short text and the words of the buttons count. */
@@ -143,10 +174,7 @@ async function openDuet(secret) {
       if (news.asked) tell(news.asked);
       if (typeof news.wish === 'string' && news.wish.trim()) wish(news.wish, news.by);
       if (news.press) press(news.press, news.key);
-      if ('camera' in news) {
-        phoneFilms = news.camera === true;
-        drawPhone();
-      }
+      if ('camera' in news) phoneCamera(news.camera === true);
       if (news.nothing) {
         waiting = false;
         if (state.view === 'edit') say('The phone recorded nothing.', true);
@@ -203,7 +231,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=28', { type: 'module' });
+  const worker = new Worker('together.js?v=31', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);
@@ -303,6 +331,7 @@ function onMessage(news) {
   if (news.over) return location.replace(location.pathname);
   if (news.answer) return showAnswer(news.answer, ({ key }) => askPc('https://youtu.be/' + key));
   if ('song' in news) return openSongOfPc(news);
+  if ('film' in news) return filmHere(news.film === true);
   hearPc(news);
   if (news.round === state.round) return;
   if (state.recording) sendVoice();
@@ -315,6 +344,12 @@ function onMessage(news) {
     startVideo(mic);
   }
   drawButtons();
+}
+// The camera was chosen on the computer
+function filmHere(on) {
+  if (state.recording || on === ($('cam').value === 'own')) return;
+  chooseCamera(on ? 'own' : '');
+  if (!on) cameraSays('The computer switched this camera off.');
 }
 function openSongOfPc({ song, lyrics, ...songs }) {
   const isNew = song?.key !== state.song?.key;

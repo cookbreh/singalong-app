@@ -1,5 +1,5 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=28';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=32';
 import {
   deleteTake,
   dropParts,
@@ -14,8 +14,8 @@ import {
   tidy,
   unfinished,
   unsaved,
-} from './storage.js?v=28';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=28';
+} from './storage.js?v=32';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=32';
 import {
   beginRecording,
   endRecording,
@@ -27,19 +27,30 @@ import {
   savedPieces,
   saveSound,
   stayAwake,
-} from './recorder.js?v=28';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=28';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=28';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=28';
-import { findOtherUpload, onPick } from './search.js?v=28';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=28';
-import { sungSongs } from './sung.js?v=28';
-import { copyHere, onShare } from './share.js?v=28';
-import { linkedSongs } from './playlist.js?v=28';
-import { isBy, linkedVideo } from './titles.js?v=28';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=28';
-import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, showLine, usePhone } from './camera.js?v=28';
-import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=28';
+} from './recorder.js?v=32';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=32';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=32';
+import {
+  chooseSource,
+  drawWave,
+  newRecordingFx,
+  openEdit,
+  replaceSound,
+  sameRoom,
+  selectTake,
+  stopVoice,
+  syncVoice,
+  wakeSound,
+} from './edit.js?v=32';
+import { findOtherUpload, onPick } from './search.js?v=32';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=32';
+import { sungSongs } from './sung.js?v=32';
+import { copyHere, onShare } from './share.js?v=32';
+import { linkedSongs } from './playlist.js?v=32';
+import { isBy, linkedVideo } from './titles.js?v=32';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=32';
+import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=32';
+import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=32';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -320,6 +331,30 @@ onPhoneVideo((file, video, round) => {
   saveVideo(take, video, file);
   if (state.view === 'edit' && state.voices.includes(take)) say(BOTH);
 });
+// A phone that is the camera recorded the voice too, better than this computer: it takes the place of the voice from here
+onVoice(async (take, { start, sr, pcm }) => {
+  const old = await loadSound(take.id);
+  if (!old) return;
+  start -= await lateness({ ...take, pcm: old }, { start, sr, pcm });
+  if (!takes.includes(take)) return;
+  const was = { start: take.start, sr: take.sr, length: take.length };
+  const become = (about) => {
+    for (const part of take.video?.parts || []) for (const key of ['from', 'to', 'ahead']) part[key] += take.start - about.start;
+    Object.assign(take, about);
+  };
+  const onlyHere = unsaved.has(take.id);
+  become({ start, sr, length: pcm.length / sr });
+  try {
+    await saveTake(take, pcm);
+    unsaved.delete(take.id);
+  } catch (e) {
+    become(was); // the old sound stays where it was
+    onlyHere ? unsaved.set(take.id, old) : unsaved.delete(take.id);
+    throw e;
+  }
+  replaceSound(take, pcm);
+  listChanged();
+});
 onSongEnd(async () => {
   if (state.recording) return stopRecording();
   if ((await songOver()) || !big || state.view !== 'sing') return;
@@ -558,7 +593,7 @@ setInterval(() => {
   setText($('listen'), playing ? 'Pause' : 'Listen');
   if (state.view === 'edit') drawWave(time);
   else drawLyrics(time); // also on a phone that is the camera
-  if (!state.recording) return;
+  if (!state.recording || state.view === 'camera') return;
   if (micStopped()) say('The microphone stopped. What you sang until now is kept: press Stop.', true);
   else say(recordingStatus());
 }, 80);
@@ -567,7 +602,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
-setupVideo(clock, cameraSays, usePhone, cameraToPc);
+setupVideo(clock, cameraSays, cameraToPc);
 show('song');
 updateButtons();
 const started = loadTakes()

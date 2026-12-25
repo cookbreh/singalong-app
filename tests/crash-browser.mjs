@@ -232,7 +232,7 @@ async function own() {
 
   const { takes: both } = await kept(page);
   await page.evaluate(async (id) => {
-    const { deleteTake, savePart } = await import('./storage.js?v=28');
+    const { deleteTake, savePart } = await import('./storage.js?v=31');
     await savePart(id, 'about', 0, {});
     await deleteTake(id);
   }, both[0].id);
@@ -259,6 +259,19 @@ async function phoneFilms() {
   await page.click('#camGo');
   await page.click('#rec');
   await counts(page, 'Recording, 0:06');
+  // The phone's first piece is only the head of its file. The first pictures follow after 6 to 8 seconds
+  const pictures = await comes(
+    page,
+    async () => {
+      const { loadParts } = await import('./storage.js?v=31');
+      const { state } = await import('./base.js?v=31');
+      return (await loadParts(state.id, 'film')).some(({ file }) => file.size > 4000);
+    },
+    null,
+    20000,
+  );
+  check('phone films: its pictures are on the disk while it is recorded', pictures);
+  const sung = Number((await page.textContent('#controls [data-status]')).split(':').pop()); // seconds
   const session = await page.evaluate(() => ({ ...sessionStorage }));
   await crash(profile);
   await sleep(2000);
@@ -275,9 +288,9 @@ async function phoneFilms() {
     'phone films: the phone is connected again',
     await comes(phone, () => /Ready for the next song/.test(document.body.innerText), null, 25000),
   );
-  const { takes, parts } = await settled(page, ({ takes: [take], parts: left }) => take?.plays > 8 && !left);
-  // It was closed after 6 seconds: what is longer was filmed while the browser was gone
-  check('phone films: the rest of the video came after the start', takes[0]?.plays > 8, { first: first.takes, takes });
+  const { takes, parts } = await settled(page, ({ takes: [take], parts: left }) => take?.plays > sung + 2 && !left);
+  // What is longer than the recording was filmed while the browser was gone
+  check('phone films: the rest of the video came after the start', takes[0]?.plays > sung + 2, { sung, first: first.takes, takes });
   check('phone films: one recording, and no parts are left', takes.length === 1 && parts === 0, { n: takes.length, parts });
   await browser.close();
   await page.context().close();
@@ -295,8 +308,8 @@ async function longOne() {
     const saved = await page
       .evaluate(
         async (minutes) => {
-          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=28');
-          const { saveVideo } = await import('./video.js?v=28');
+          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=31');
+          const { saveVideo } = await import('./video.js?v=31');
           // A piece of video for every second of five minutes, and the voice
           const parts = [];
           for (let second = 0; second < 300; second++) {
