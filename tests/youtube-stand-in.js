@@ -60,6 +60,12 @@
       if (code) return this.fail(code);
       setTimeout(() => this.id === id && this.set(CUED), SLOW);
     }
+    loadVideoById(id, from = 0) {
+      this.id = id;
+      this.opened.push(id);
+      this.set(PLAYING);
+      this.from = from;
+    }
     playVideo() {
       if (!this.id || this.state === -1 || this.state === PLAYING) return;
       if (this.id.startsWith('playFail')) return this.fail(150);

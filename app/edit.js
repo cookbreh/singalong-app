@@ -1,9 +1,9 @@
 // The Edit step: plays your voice, alone or on top of the song, and makes a sound file of it.
-import { $, clamp, el, mmss, now, say, setText, settings, state, toast } from './base.js?v=40';
-import { clock, sources } from './player.js?v=40';
-import { loadSound, saveDetails } from './storage.js?v=40';
-import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=40';
-import { barsIn, drawBars, loudness } from './wave.js?v=40';
+import { $, clamp, el, mmss, now, say, setText, settings, state, toast } from './base.js?v=45';
+import { clock, sources } from './player.js?v=45';
+import { loadSound, saveDetails } from './storage.js?v=45';
+import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=45';
+import { barsIn, drawBars, loudness } from './wave.js?v=45';
 
 // What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
 // may hold more, from the voices that are gone: that is left out, so they play as sung
@@ -149,7 +149,7 @@ const stopwatch = {
 let seen; // the song's time when the stopwatch last began there
 // Which player the page follows, and how loud the song is. It never moves the song: YouTube would start a video that has not played yet
 export function chooseSource() {
-  if (state.source === sources.pc) return; // a phone follows the computer
+  if ([sources.pc, sources.tv].includes(state.source)) return; // a phone follows the computer. On the TV there is nothing to choose
   const source = state.view === 'edit' && !withSong ? stopwatch : player();
   // The stopwatch goes on where the song stands. If the song has not moved since, it stays where you stopped listening
   if (source === stopwatch && state.source !== stopwatch && seen !== (seen = player().time())) stopwatch.seek(seen);

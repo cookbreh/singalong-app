@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Singalong on the TV</title>
+<link rel="stylesheet" href="tv.css?v=45">
+</head>
+<body>
+<div id="light"></div>
+<section id="hello">
+  <div id="qr" class="find"></div>
+  <div>
+    <h1>Singalong</h1>
+    <p class="find">Scan this with your phone. Or open Singalong on a computer, press TV and type</p>
+    <p id="letters" class="find"></p>
+    <p id="hint">Loading…</p>
+    <button id="ok" type="button" hidden>OK</button>
+  </div>
+</section>
+<section id="stage" hidden>
+  <div id="song"><div id="video"><div id="player"></div></div><p id="title"></p><p id="next"></p></div>
+  <div id="words"><div id="lines"></div></div>
+</section>
+<script>
+// In words that every browser knows: on a TV that is too old, nothing else on this page would work
+function tooOld() {
+  if (!window.singalong) document.getElementById('hint').innerHTML = 'The browser of this TV is too old for Singalong.<br>Get the browser "TV Bro" on the TV, or connect a computer with a cable.';
+}
+window.onload = function () { setTimeout(tooOld, 15000); };
+</script>
+<script nomodule>tooOld();</script>
+<script type="module" src="tv-page.js?v=45"></script>
+</body>
+</html>
