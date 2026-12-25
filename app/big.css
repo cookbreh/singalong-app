@@ -27,6 +27,7 @@ body:not(.big) #room{display:none}
 /* What you press is round. It stands in the lower left corner in all layouts */
 .big #extras{position:absolute;left:0;bottom:0;width:max-content;gap:10px}
 .big :is(#bigBtn,#layoutBtn,#play,#nextNow,#lyrBtn),.big #lines .text,.big #controls [data-status] button{min-height:48px;padding:0 18px;border:1px solid var(--edge);box-shadow:none;border-radius:48px;background:#0000005c;color:#fff;font-size:max(1vw,16px);font-weight:600;line-height:1.3;text-decoration:none;justify-content:center}
+.big #extras #bigBtn{flex:none;flex-direction:row;min-height:48px;padding:0 18px;font-size:max(1vw,16px)} /* on a phone it is a small one on Sing */
 .big #nextNow{position:static;border-color:#fff;background:#fff;color:#111}
 .big #controls [data-status] button{min-height:44px;margin:-2px 0 -4px 8px}
 .big #lines .text{display:flex;width:fit-content;margin-top:12px}

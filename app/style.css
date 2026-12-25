@@ -246,6 +246,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #nextLine{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 #nextPic{order:-1;flex:none;width:84px}
 #nextPic:empty{display:none}
+@media(orientation:landscape) and (max-width:1240px){#deck:has(#camView:not([hidden])) #nextPic{display:none}} /* no room beside the camera's picture */
 #nextSongs{list-style:none;display:block;padding:0;max-height:136px;overflow-y:auto;scrollbar-width:thin} /* three songs, the rest scrolls */
 #nextSongs li{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
 #nextSongs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -544,7 +545,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
  [data-view=edit]{
   & main{grid-template-columns:minmax(0,1fr)!important}
   & #editBar{flex-wrap:wrap;gap:10px;& #takeTitle{flex:1 0 100%}& #voices{flex:1 0 100%;& button{flex:1}}&>button{flex:1 1 auto}}
-  & #v-sing{height:clamp(74px,100dvh - 566px,150px)}
+  & #v-sing{height:max(clamp(74px,100dvh - 566px,98px),min(100dvh - 724px,150px))} /* so that "Music" is seen too, if there is room */
   & #lines{--fade:12px;--out:34px}
   & #tools{grid-area:5/1!important;gap:4px 8px;& .fx{order:1} /* "With the song" is seen without scrolling */& .check{flex:1;justify-content:center;padding:0 10px}}
   & #next{grid-row:6}

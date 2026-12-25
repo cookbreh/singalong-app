@@ -363,6 +363,9 @@ try {
       await page.fill('#nextLink', 'https://youtu.be/' + id);
       await page.click('#nextForm button');
     };
+    await page.click('#rec'); // it records already
+    await comes(page, () => document.body.dataset.view === 'edit');
+    await page.click('#tab-sing');
     if (!(await page.isVisible('#nextLink'))) await page.click('#next summary');
     await send('songTwoAAAA');
     await send('songThrAAAA');
