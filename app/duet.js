@@ -1,18 +1,18 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=25';
-import { clock, hearPc, songNow, sources } from './player.js?v=25';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=25';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=25';
-import { nextLine } from './next.js?v=25';
-import { hasKey } from './search.js?v=25';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=25';
-import { deleteTake, saveTake } from './storage.js?v=25';
-import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=25';
-import { at16k, toBuffer } from './sound.js?v=25';
-import { newSecret, openLink } from './link.js?v=25';
-import { qrCode } from './qr.js?v=25';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=26';
+import { clock, hearPc, songNow, sources } from './player.js?v=26';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=26';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=26';
+import { nextLine } from './next.js?v=26';
+import { hasKey } from './search.js?v=26';
+import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=26';
+import { deleteTake, saveTake } from './storage.js?v=26';
+import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=26';
+import { at16k, toBuffer } from './sound.js?v=26';
+import { newSecret, openLink } from './link.js?v=26';
+import { qrCode } from './qr.js?v=26';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 export const version = document.querySelector('[name=singalong-version]').content;
@@ -231,7 +231,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=25', { type: 'module' });
+  const worker = new Worker('together.js?v=26', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);

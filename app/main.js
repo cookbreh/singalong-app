@@ -1,20 +1,20 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=25';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=25';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=25';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=25';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=25';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=25';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=25';
-import { findOtherUpload, onPick } from './search.js?v=25';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=25';
-import { sungSongs } from './sung.js?v=25';
-import { copyHere, onShare } from './share.js?v=25';
-import { linkedSongs } from './playlist.js?v=25';
-import { isBy, linkedVideo } from './titles.js?v=25';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=25';
-import { fetching, filmFor, keepFilm, showLine } from './camera.js?v=25';
-import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=25';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=26';
+import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=26';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=26';
+import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=26';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=26';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=26';
+import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=26';
+import { findOtherUpload, onPick } from './search.js?v=26';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=26';
+import { sungSongs } from './sung.js?v=26';
+import { copyHere, onShare } from './share.js?v=26';
+import { linkedSongs } from './playlist.js?v=26';
+import { isBy, linkedVideo } from './titles.js?v=26';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=26';
+import { fetching, filmFor, keepFilm, showLine } from './camera.js?v=26';
+import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=26';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
