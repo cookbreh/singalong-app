@@ -1,7 +1,7 @@
 // The songs behind a pasted YouTube link: one video, or all videos of a public playlist. It needs no key and no login.
-import { el, until } from './base.js?v=31';
-import { loadApi, noPlayer, OWNER_BLOCKS } from './player.js?v=31';
-import { linkedList, linkedVideo, listOfVideo } from './titles.js?v=31';
+import { el, until } from './base.js?v=32';
+import { loadApi, noPlayer, OWNER_BLOCKS } from './player.js?v=32';
+import { linkedList, linkedVideo, listOfVideo } from './titles.js?v=32';
 
 const UNKNOWN = "YouTube doesn't know this video. Check the link.";
 const REFUSED = { 400: UNKNOWN, 401: OWNER_BLOCKS, 403: OWNER_BLOCKS, 404: UNKNOWN };
