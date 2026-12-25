@@ -488,6 +488,7 @@ async function twoSongs() {
 
   await pc.click('#again');
   await phone.evaluate(() => (window.oddTimes = true));
+  const turns = await phone.isVisible('#lensTurn');
   await phone.tap('#lensWords');
   check(
     'the phone can show only the lyrics, without its picture or a text',
@@ -495,6 +496,7 @@ async function twoSongs() {
       (await phone.isHidden('#v-camera [data-status]')) &&
       (await phone.locator('#lens').boundingBox()).width < 2,
   );
+  check('and without the button for the other camera', turns && (await phone.isHidden('#lensTurn')));
   await record(pc, phone, 5);
   const line = (page) => page.evaluate(() => document.querySelector('#lines .cur')?.textContent);
   let both = [];
@@ -512,6 +514,7 @@ async function twoSongs() {
   check('and keeps nothing', !left.takes.length && !left.files.length, left);
   await phone.tap('#lensWords');
   check('and back to the camera', (await phone.locator('#lens').boundingBox()).width > 100 && (await phone.isHidden('#v-sing')));
+  check('there it can be turned again', await phone.isVisible('#lensTurn'));
   await close(pc, phone);
 }
 

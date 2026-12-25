@@ -2,8 +2,8 @@
 // Both microphones hear the same sounds: each singer, and the song if it comes from loudspeakers.
 // So the two recordings are compared at many small shifts, and the shift at which most sounds coincide is the right one.
 // It includes everything the clocks can't know, above all how late each device's microphone is.
-import { fourier } from './mel.js?v=38';
-import { median } from './base.js?v=38';
+import { fourier } from './mel.js?v=39';
+import { median } from './base.js?v=39';
 
 const RATE = 16000;
 const SIZE = 32768; // 2 seconds
