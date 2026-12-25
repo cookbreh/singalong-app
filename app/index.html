@@ -6,43 +6,43 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Singalong</title>
 <!-- A new version? Raise this number, and each "?v=" in all files: browsers then don't mix old and new files. "node --test" finds a forgotten one -->
-<meta name="singalong-version" content="41">
+<meta name="singalong-version" content="42">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238e2f3c'/%3E%3Cpath fill='%23fff' d='M8 10.5h16a2 2 0 0 1 2 2c0 6.4-4.2 11-10 11s-10-4.6-10-11a2 2 0 0 1 2-2z'/%3E%3Cpath fill='%238e2f3c' d='M10.8 20.6c1.4-1.6 3.2-2.4 5.2-2.4s3.8.8 5.2 2.4c-1.4 1.3-3.2 2-5.2 2s-3.8-.7-5.2-2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=41">
-<link rel="stylesheet" href="big.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="big.css?v=42">
 <!-- All files that main.js needs, asked for at once: the page reacts earlier on a slow connection -->
-<link rel="modulepreload" href="main.js?v=41">
-<link rel="modulepreload" href="base.js?v=41">
-<link rel="modulepreload" href="storage.js?v=41">
-<link rel="modulepreload" href="player.js?v=41">
-<link rel="modulepreload" href="recorder.js?v=41">
-<link rel="modulepreload" href="sound.js?v=41">
-<link rel="modulepreload" href="wave.js?v=41">
-<link rel="modulepreload" href="lyrics.js?v=41">
-<link rel="modulepreload" href="listener.js?v=41">
-<link rel="modulepreload" href="hear.js?v=41">
-<link rel="modulepreload" href="match.js?v=41">
-<link rel="modulepreload" href="model.js?v=41">
-<link rel="modulepreload" href="titles.js?v=41">
-<link rel="modulepreload" href="edit.js?v=41">
-<link rel="modulepreload" href="files.js?v=41">
-<link rel="modulepreload" href="search.js?v=41">
-<link rel="modulepreload" href="upnext.js?v=41">
-<link rel="modulepreload" href="playlist.js?v=41">
-<link rel="modulepreload" href="more.js?v=41">
-<link rel="modulepreload" href="next.js?v=41">
-<link rel="modulepreload" href="sung.js?v=41">
-<link rel="modulepreload" href="share.js?v=41">
-<link rel="modulepreload" href="duet.js?v=41">
-<link rel="modulepreload" href="video.js?v=41">
-<link rel="modulepreload" href="join.js?v=41">
-<link rel="modulepreload" href="camera.js?v=41">
-<link rel="modulepreload" href="tv.js?v=41">
-<link rel="modulepreload" href="link.js?v=41">
-<link rel="modulepreload" href="introduce.js?v=41">
-<link rel="modulepreload" href="schnorr.js?v=41">
-<link rel="modulepreload" href="qr.js?v=41">
+<link rel="modulepreload" href="main.js?v=42">
+<link rel="modulepreload" href="base.js?v=42">
+<link rel="modulepreload" href="storage.js?v=42">
+<link rel="modulepreload" href="player.js?v=42">
+<link rel="modulepreload" href="recorder.js?v=42">
+<link rel="modulepreload" href="sound.js?v=42">
+<link rel="modulepreload" href="wave.js?v=42">
+<link rel="modulepreload" href="lyrics.js?v=42">
+<link rel="modulepreload" href="listener.js?v=42">
+<link rel="modulepreload" href="hear.js?v=42">
+<link rel="modulepreload" href="match.js?v=42">
+<link rel="modulepreload" href="model.js?v=42">
+<link rel="modulepreload" href="titles.js?v=42">
+<link rel="modulepreload" href="edit.js?v=42">
+<link rel="modulepreload" href="files.js?v=42">
+<link rel="modulepreload" href="search.js?v=42">
+<link rel="modulepreload" href="upnext.js?v=42">
+<link rel="modulepreload" href="playlist.js?v=42">
+<link rel="modulepreload" href="more.js?v=42">
+<link rel="modulepreload" href="next.js?v=42">
+<link rel="modulepreload" href="sung.js?v=42">
+<link rel="modulepreload" href="share.js?v=42">
+<link rel="modulepreload" href="duet.js?v=42">
+<link rel="modulepreload" href="video.js?v=42">
+<link rel="modulepreload" href="join.js?v=42">
+<link rel="modulepreload" href="camera.js?v=42">
+<link rel="modulepreload" href="tv.js?v=42">
+<link rel="modulepreload" href="link.js?v=42">
+<link rel="modulepreload" href="introduce.js?v=42">
+<link rel="modulepreload" href="schnorr.js?v=42">
+<link rel="modulepreload" href="qr.js?v=42">
 </head>
 <body data-view="song">
 <div id="room" aria-hidden="true"><i></i></div>
@@ -338,6 +338,6 @@
 <div id="toast" role="status" hidden><span></span><button type="button" class="text" hidden></button></div>
 <script>document.getElementById('fileNotice').hidden = location.protocol !== 'file:';</script>
 <!-- A part of the app didn't arrive: without this the page would look ready and do nothing -->
-<script type="module" src="main.js?v=41" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
+<script type="module" src="main.js?v=42" onerror="fileNotice.textContent='Singalong didn\'t load completely. Check your internet connection, then reload this page.';fileNotice.hidden=false"></script>
 </body>
 </html>
