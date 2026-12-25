@@ -1,5 +1,5 @@
 // Titles, texts and times of songs. Nothing here needs the page, so it can be tested alone (see the folder "tests").
-import { inLatin, median, plainLetters, withoutLooseEnd } from './base.js?v=25';
+import { inLatin, median, plainLetters, withoutLooseEnd } from './base.js?v=26';
 
 // Reads a pasted link: a video, or a playlist. The link of a video that was opened from a playlist names both, and is one video.
 export const linkedVideo = (text) => text.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1];
