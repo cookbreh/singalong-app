@@ -1,20 +1,56 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=28';
-import { deleteTake, loadFile, loadSound, loadTakes, saveDetails, saveFile, saveTake, sweepFiles, unsaved } from './storage.js?v=28';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=28';
-import { beginRecording, endRecording, keepAwake, micStopped, openMic, recordedSeconds, stayAwake } from './recorder.js?v=28';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=28';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=28';
-import { chooseSource, drawWave, newRecordingFx, openEdit, sameRoom, selectTake, stopVoice, syncVoice, wakeSound } from './edit.js?v=28';
-import { findOtherUpload, onPick } from './search.js?v=28';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=28';
-import { sungSongs } from './sung.js?v=28';
-import { copyHere, onShare } from './share.js?v=28';
-import { linkedSongs } from './playlist.js?v=28';
-import { isBy, linkedVideo } from './titles.js?v=28';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=28';
-import { fetching, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=28';
-import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=28';
+import { $, clamp, el, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=29';
+import {
+  deleteTake,
+  dropParts,
+  loadFile,
+  loadParts,
+  loadSound,
+  loadTakes,
+  saveDetails,
+  saveFile,
+  saveTake,
+  sweepFiles,
+  tidy,
+  unfinished,
+  unsaved,
+} from './storage.js?v=29';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=29';
+import {
+  beginRecording,
+  endRecording,
+  joinPieces,
+  keepAwake,
+  micStopped,
+  openMic,
+  recordedSeconds,
+  savedPieces,
+  saveSound,
+  stayAwake,
+} from './recorder.js?v=29';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=29';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=29';
+import {
+  chooseSource,
+  drawWave,
+  newRecordingFx,
+  openEdit,
+  replaceSound,
+  sameRoom,
+  selectTake,
+  stopVoice,
+  syncVoice,
+  wakeSound,
+} from './edit.js?v=29';
+import { findOtherUpload, onPick } from './search.js?v=29';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays } from './upnext.js?v=29';
+import { sungSongs } from './sung.js?v=29';
+import { copyHere, onShare } from './share.js?v=29';
+import { linkedSongs } from './playlist.js?v=29';
+import { isBy, linkedVideo } from './titles.js?v=29';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=29';
+import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=29';
+import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=29';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -192,9 +228,9 @@ async function record() {
   try {
     const mic = await openMic();
     if (state.song !== song || state.view !== 'sing' || big) return mic.close();
-    beginRecording(mic);
-    startVideo(mic);
     state.id = crypto.randomUUID();
+    beginRecording(mic, state.id, { song, sungWith: state.voices[0]?.id });
+    startVideo(mic);
     if (!state.voices.length) state.round = state.id; // a phone in the duet records too
     listenAlong();
   } catch (e) {
@@ -206,21 +242,27 @@ async function record() {
   source.play();
   updateButtons();
 }
-function stopRecording() {
-  if (!state.recording) return;
+let stopping = false;
+async function stopRecording() {
+  if (!state.recording || stopping) return;
+  stopping = true;
+  // First everything goes to the disk, and only then the song stops: some browsers close when a long video stops
+  await Promise.race([Promise.all([saveSound(), saveFilmed()]), new Promise((ok) => setTimeout(ok, 700))]);
+  stopping = false;
   state.source.pause();
   const film = endVideo(); // before the microphone closes
   const result = endRecording();
   const { id } = state;
   state.id = state.round = null;
   if (!result) {
+    dropParts(id);
     updateButtons();
     return say("Nothing was recorded because the song didn't play. If an ad was showing, wait until the song starts.", true);
   }
   const { pcm, loudest } = result;
-  const take = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
+  const { take, saved } = keep(result, { id, song: state.song, fx: newRecordingFx(), sungWith: state.voices[0]?.id }, openFile);
   selectTake(take, pcm);
-  keepVideo(take, result.pieces, film);
+  Promise.all([saved, keepVideo(take, result.pieces, film)]).then(() => filmComes(id) || tidy(id));
   updateButtons();
   show('edit');
   newRecording();
@@ -233,21 +275,43 @@ function keep({ start, sr, pcm }, details, file) {
   const take = { start, sr, length: pcm.length / sr, made: Date.now(), ...details };
   takes.unshift(take);
   drawLibrary();
-  saveTake(take, pcm)
+  const saved = saveTake(take, pcm)
     .then(() => {
       navigator.storage?.persist?.();
       if (file) saveSongFile(take.song, file); // only now: if there is little room, the recording gets it
       if (state.take === take && !$('deck').querySelector('[data-status]').textContent) say('Saved in this browser', 'done');
     })
     .catch(() => say("This recording couldn't be saved here. Download it before you close the page.", true));
-  return take;
+  return { take, saved };
+}
+// The page closed during this recording. What was on the disk by then is a recording like the others
+async function bringBack(id) {
+  const [[about], sound, filmed] = await Promise.all(['about', 'sound', 'film'].map((kind) => loadParts(id, kind)));
+  const film = filmed.filter(({ n }, i) => n === i); // after a gap, nothing of it can be shown
+  const before = (await loadTakes()).find((t) => t.id === id); // it was saved, and perhaps only its video wasn't
+  const result = about && !before?.deleted && !before?.video && joinPieces(savedPieces(sound));
+  if (!result) return dropParts(id);
+  const { take, saved } = before ? { take: takes.find((t) => t.id === id) } : keep(result, { id, fx: newRecordingFx(), ...about });
+  takes.sort((a, b) => b.made - a.made);
+  drawLibrary();
+  await saved;
+  if (!before)
+    toast('The page closed while you recorded. What you sang until then is saved.', { label: 'Listen', act: () => openTake(take) });
+  if (film[0]?.at) return bringFilmBack(take, result.pieces, film); // the phone may have the rest. The next start tidies up
+  if (film.length) {
+    const [{ type, began }] = film;
+    const files = film.map(({ file }) => file);
+    await keepVideo(take, result.pieces, { blob: new Blob(files, { type }), began });
+  }
+  tidy(id);
 }
 const BOTH = 'Both voices play together. Volume and timing change one voice.';
 // The voice of someone who sang along on a phone, in the same room. `round` is the recording made here meanwhile.
 onPhoneVoice(async (result, { round, song }) => {
+  await started;
   const mine = takes.find((t) => t.id === round);
   const fx = mine?.fx || newRecordingFx();
-  const take = keep(result, { id: crypto.randomUUID(), song, fx, sungWith: round, sameRoom: true });
+  const { take } = keep(result, { id: crypto.randomUUID(), song, fx, sungWith: round, sameRoom: true });
   if (mine) take.start -= await lateness({ ...mine, pcm: await loadSound(round) }, result);
   if (takes.includes(take)) saveDetails(take);
   if (state.take !== mine || state.view !== 'edit') return toast("The phone's voice is here. Find it under Recordings.");
@@ -265,16 +329,26 @@ onPhoneVideo((file, video, round) => {
 });
 // A phone that is the camera recorded the voice too, better than this computer: it takes the place of the voice from here
 onVoice(async (take, { start, sr, pcm }) => {
-  start -= await lateness({ ...take, pcm: await loadSound(take.id) }, { start, sr, pcm });
+  const old = await loadSound(take.id);
+  if (!old) return;
+  start -= await lateness({ ...take, pcm: old }, { start, sr, pcm });
   if (!takes.includes(take)) return;
-  const later = take.start - start;
-  Object.assign(take, { start, sr, length: pcm.length / sr });
-  for (const part of take.video?.parts || []) for (const key of ['from', 'to', 'ahead']) part[key] += later;
-  saveTake(take, pcm).catch(() => toast("The phone's voice couldn't be saved here. Download it before you close the page."));
-  if (state.take === take) {
-    selectTake(null);
-    selectTake(take, pcm);
+  const was = { start: take.start, sr: take.sr, length: take.length };
+  const become = (about) => {
+    for (const part of take.video?.parts || []) for (const key of ['from', 'to', 'ahead']) part[key] += take.start - about.start;
+    Object.assign(take, about);
+  };
+  const onlyHere = unsaved.has(take.id);
+  become({ start, sr, length: pcm.length / sr });
+  try {
+    await saveTake(take, pcm);
+    unsaved.delete(take.id);
+  } catch (e) {
+    become(was); // the old sound stays where it was
+    onlyHere ? unsaved.set(take.id, old) : unsaved.delete(take.id);
+    throw e;
   }
+  replaceSound(take, pcm);
   listChanged();
 });
 onSongEnd(async () => {
@@ -527,15 +601,17 @@ if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared
 setupVideo(clock, cameraSays, cameraToPc);
 show('song');
 updateButtons();
-loadTakes()
-  .then((list) => {
+const started = loadTakes()
+  .then(async (list) => {
     takes = list.filter((t) => !t.deleted).sort((a, b) => b.made - a.made);
     drawLibrary();
     for (const { id } of list.filter((t) => t.deleted)) deleteTake(id);
+    for (const id of await unfinished()) await bringBack(id).catch(() => {}); // then its parts stay, for the next start
     sweepFiles();
   })
   .catch(() => toast("This browser window doesn't keep recordings. Download them before you close it."))
   .then(() => {
+    connectAgain();
     drawSung(); // only now: it leaves out what was recorded
     if (location.hash && !lastOpened) openAddress(); // a link that came meanwhile is open already
   });

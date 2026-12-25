@@ -241,13 +241,15 @@ const stored = (page) =>
   page.evaluate(async () => {
     const db = await new Promise((ok) => (indexedDB.open('singalong').onsuccess = (e) => ok(e.target.result)));
     if (!db.objectStoreNames.length) return { takes: [], files: [] };
-    const all = (store, what) =>
-      new Promise((ok) => (db.transaction(store).objectStore(store)[what]().onsuccess = (e) => ok(e.target.result)));
-    const [keys, files, takes] = [await all('files', 'getAllKeys'), await all('files', 'getAll'), await all('takes', 'getAll')];
+    const stores = db.transaction(['files', 'takes']); // one look at everything, while the app may be tidying up
+    const all = (store, what) => new Promise((ok) => (stores.objectStore(store)[what]().onsuccess = (e) => ok(e.target.result)));
+    const found = await Promise.all([all('files', 'getAllKeys'), all('files', 'getAll'), all('takes', 'getAll')]);
     db.close();
+    const [names, values, takes] = found;
+    const whole = names.map((key, i) => [key, values[i]]).filter(([key]) => !Array.isArray(key)); // not the parts of a running recording
     return {
       takes: takes.filter((t) => !t.deleted).sort((a, b) => a.made - b.made),
-      files: keys.map((key, i) => ({ key, type: files[i].type, size: files[i].size })),
+      files: whole.map(([key, { type, size }]) => ({ key, type, size })),
     };
   });
 
@@ -605,6 +607,7 @@ async function phoneVoice() {
   await sleep(500);
   const heard = await inStep("with the phone's voice", pc);
   check('it is the voice of the phone', heard.loudest > 0.3 && heard.loudest < 0.6, heard.loudest);
+  check('and nothing says that it is missing', !(await pc.textContent('#toast')).includes('microphone'), await pc.textContent('#toast'));
   check('it is as long as the recording', Math.abs(heard.length - one.take.length) < 1, [heard.length, one.take.length]);
 
   await pc.click('#again');

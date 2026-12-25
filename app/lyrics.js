@@ -1,8 +1,8 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=28';
-import { clock } from './player.js?v=28';
-import { drawStrip, wantTimes } from './listener.js?v=28';
-import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=28';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=29';
+import { clock } from './player.js?v=29';
+import { drawStrip, wantTimes } from './listener.js?v=29';
+import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=29';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.

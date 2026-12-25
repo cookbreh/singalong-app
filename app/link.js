@@ -1,6 +1,6 @@
 // A direct connection between two pages, for small messages, for files, and for what the phone's camera sees. The phone calls and the PC answers.
 // The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
-import { introduce } from './introduce.js?v=28';
+import { introduce } from './introduce.js?v=29';
 
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds
@@ -194,9 +194,12 @@ export async function openLink(
     coming.have += data.byteLength;
     onProgress(coming.have, coming.size, coming.about);
     if (coming.have < coming.size) return;
-    talk.send(JSON.stringify({ got: coming.id }));
-    onFile(new Blob(coming.parts), coming.about);
+    const { id, parts, about } = coming;
+    const line = talk;
     coming = null;
+    // The other page forgets the file now. onFile may take a moment to save it first
+    const got = () => line.readyState === 'open' && line.send(JSON.stringify({ got: id }));
+    Promise.resolve(onFile(new Blob(parts), about)).then(got, got);
   }
   function sendFiles() {
     const [file] = unsent;
