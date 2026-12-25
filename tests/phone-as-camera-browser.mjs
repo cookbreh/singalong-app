@@ -541,7 +541,16 @@ async function ownCamera() {
     (await liveShows(pc)) && (await pc.evaluate(() => window.own.readyState === 'ended')),
     await status(pc),
   );
-  await close(pc, phone);
+  await goOn(pc);
+  await record(pc, phone, 6);
+  await close(phone);
+  await pc.click('#rec');
+  await pc.click('#tab-sing');
+  await pc.selectOption('#cam', '');
+  await pc.click('#tab-edit');
+  const rest = await filmed(pc, undefined, 40000);
+  check('the phone goes while its video comes, and "No video" is chosen: what came is kept', rest.has && rest.take.video.alone, rest);
+  await close(pc);
 }
 
 // One after the other: the more runs at once, the less steady is the sound that is measured

@@ -1,4 +1,4 @@
-// A phone as the camera of a computer that has none. The computer plays the song and records the voice, and the phone only films.
+// A phone as the camera of a computer. The computer plays the song and records the voice, and the phone only films.
 // The phone opens this app with a QR code. It gets the song's round and the computer's clock, and sends its video while it films.
 import { $, clamp, now, say, setText, state, toast } from './base.js?v=23';
 import { clock, hearPc, pcAhead, songNow, sources } from './player.js?v=23';
@@ -49,7 +49,7 @@ function draw() {
   showLine();
 }
 $('camDlg').onclose = () => {
-  if (linked || gone) return;
+  if (linked || gone || fetching()) return;
   forget();
   cameraSays('');
 };
@@ -166,9 +166,9 @@ async function connect(first) {
   });
 }
 function phoneGone() {
+  for (const film of films.values()) if (film.take && !film.kept) keep(film, 'The phone is gone');
   if (!inUse()) return;
   gone = true;
-  for (const film of films.values()) if (film.take && !film.kept) keep(film, 'The phone is gone');
   if (state.recording) toast('The phone is gone. Your voice is still recorded.');
   draw();
 }
