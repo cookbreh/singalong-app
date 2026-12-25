@@ -83,19 +83,17 @@
     <section id="deck" aria-label="Player">
       <div id="screen">
         <div id="ytBox" hidden></div>
-        <div id="fileBox" hidden><p id="fileName"></p><audio id="audio" preload="auto"></audio></div>
+        <div id="fileBox" class="i" hidden><p id="fileName"></p><audio id="audio" preload="auto"></audio></div>
       </div>
       <div id="controls">
-        <p id="time"><span id="now">0:00</span><span id="len"></span></p>
+        <div id="player"><button id="play" type="button" class="i">Play</button><button id="toStart" type="button" class="text i">Back to start</button><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song"><p id="time"><span id="now">0:00</span><span id="len"></span></p></div>
         <video id="camView" class="sing" autoplay muted playsinline hidden aria-label="What the camera sees"></video>
         <label id="mostlyBox" class="check sing"><input id="mostly" type="checkbox">Mostly lyrics</label>
-        <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position in the song">
-        <div class="acts sing"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><button id="play" type="button">Play</button><button id="toStart" type="button">Back to start</button><div id="extras"><button id="micBtn" class="text" type="button">Microphone</button><select id="cam" class="text" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select><button id="bigBtn" class="text" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
-        <div class="meter" aria-hidden="true"><i></i></div>
+        <div class="acts sing band"><button id="rec" type="button" class="solid"><i></i><span>Record</span></button><canvas id="live" aria-hidden="true"></canvas><div id="extras"><button id="micBtn" class="text i" type="button">Microphone</button><label id="camBox" class="text i"><select id="cam" aria-label="Camera"><option value="">No video</option><option value="own">Webcam</option><option value="phone">Phone</option></select></label><button id="bigBtn" class="text i" type="button">Big screen</button><button id="layoutBtn" class="text" type="button">Layout</button></div></div>
         <p data-status role="status"></p>
         <button id="join" class="solid" type="button" hidden>Join</button>
         <div id="next">
-          <details><summary><span id="nextLine"></span></summary>
+          <details><summary><span id="nextLine"></span><span id="nextPic"></span></summary>
             <ol id="nextSongs" hidden></ol>
             <form id="nextForm"><input id="nextLink" type="text" autocomplete="off" spellcheck="false" aria-label="A song to sing next"><input id="nextBy" type="text" autocomplete="off" placeholder="Who sings?" aria-label="Who sings it? (optional)"><button>Add</button></form>
             <ul id="nextFound" class="songs" aria-label="Songs on YouTube" hidden></ul>
@@ -103,7 +101,7 @@
           </details>
           <button id="nextNow" class="text" type="button" hidden>Sing now</button>
         </div>
-        <details id="more" hidden><summary>More songs</summary>
+        <details id="more" hidden><summary class="i">More songs</summary>
           <div id="moreSongs"></div>
           <p id="moreMsg" role="status"></p>
           <button id="moreLoad" class="text" type="button" hidden>Load more</button>
@@ -120,7 +118,7 @@
         <button id="finderHide" type="button" aria-label="Move this to the side" title="Move this to the side">×</button>
       </div>
       <button id="finderTab" type="button" hidden></button>
-      <div id="lyrBar"><button id="lyrBtn" class="text" type="button">Change lyrics</button><div><button id="lyrLess" type="button" aria-label="Show lyrics earlier">−</button><label>Lyrics start at <input id="lyrStart" type="text" inputmode="decimal" autocomplete="off" title="Type when the first line is sung, for example 10 or 1:05"></label><button id="lyrMore" type="button" aria-label="Show lyrics later">+</button></div></div>
+      <div id="lyrBar"><button id="lyrBtn" class="text i" type="button">Change lyrics</button><div><button id="lyrLess" type="button" aria-label="Show lyrics earlier">−</button><label>Lyrics start at <input id="lyrStart" type="text" inputmode="decimal" autocomplete="off" title="Type when the first line is sung, for example 10 or 1:05"></label><button id="lyrMore" type="button" aria-label="Show lyrics later">+</button></div></div>
     </section>
 
     <section id="v-edit" aria-label="Edit your recording">
@@ -151,7 +149,7 @@
 <dialog id="micDlg" aria-labelledby="micH">
   <form method="dialog"><h2 id="micH">Microphone</h2><button class="text">Close</button></form>
   <label for="mic" class="sr">Microphone</label><select id="mic"><option value="">Default microphone</option></select>
-  <div class="meter" aria-hidden="true"><i></i></div>
+  <div class="meter" aria-hidden="true"><i id="micLevel"></i></div>
   <p id="micMsg" role="status">Press Test and sing. The line should move.</p>
   <label class="check"><input id="noPhones" type="checkbox"> <span>I'm not using headphones<small>Tries to keep the music out of your recording. Headphones sound better.</small></span></label>
   <button id="micTest" type="button">Test</button>

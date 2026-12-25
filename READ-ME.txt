@@ -33,7 +33,7 @@ Sing
      the saved file into a chat there.
 
 Sing with someone in the same room, with a phone
-  1. Press "Duet" at the top. Scan the code with the phone's camera, press
+  1. Press "Duet" at the side. Scan the code with the phone's camera, press
      "Join" on the phone and allow the microphone. Both devices need the same
      Wi-Fi. A guest Wi-Fi often doesn't work.
   2. Share one pair of headphones, one ear each. Don't use loudspeakers, or
@@ -74,7 +74,7 @@ Film yourself
   "Microphone" on the computer.
 
 From YouTube to Singalong with one click
-  Press "One-click YouTube" at the top. Pull the red button "Sing
+  Press "One-click YouTube" at the side. Pull the button "Sing
   this" up into the bookmarks bar of your browser. No bar there? Press
   Ctrl+Shift+B (Mac: Cmd+Shift+B). Then one click on "Sing this" opens the
   song from YouTube in Singalong.
@@ -88,8 +88,8 @@ If the lyrics are late or early, type the moment when the singing starts into
 "Lyrics start at" below them, for example 10 or 1:05. All lines move with it.
 For small changes, use - and +.
 
-Some songs have no line times. Then a red strip below the lyrics asks for a
-few taps. Play the song or record, and tap each line with a red square when it
+Some songs have no line times. Then a strip below the lyrics asks for a
+few taps. Play the song or record, and tap each line with a dot when it
 begins. These are the first lines of the verses, and some more in long verses.
 The strip counts along and goes away when all are done. Next time, the lyrics
 follow from the start.
@@ -133,6 +133,7 @@ The app itself is in the folder "app". Each file has one job:
   sound.js     the sound of the voice     storage.js  saves your recordings
   base.js      small shared helpers     files.js    "Download" and "Share"
   recorder-worklet.js  passes on the sound of the microphone
+  wave.js      draws the wave of a voice
   titles.js    picks the right lyrics     listener.js  finds missing line times
   playlist.js  finds the songs behind a pasted link
   more.js      finds more songs to sing after a song
@@ -146,4 +147,4 @@ The app itself is in the folder "app". Each file has one job:
   video.js     films you while you sing   camera.js   lets a phone be the camera
   join.js      puts your voice into a film from your phone
   schnorr.js   signs the first notes (by Paul Miller)
-  zen-kaku-*.woff2  the typeface (by the Zen Kaku Gothic Project)
+  finlandica-*.woff2  the typeface

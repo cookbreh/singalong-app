@@ -40,6 +40,9 @@ async function standIns(context) {
     if (url.href.startsWith('https://www.youtube.com/oembed'))
       return json(route, 200, { title: 'A Long Song (Official Video)', author_name: 'A Singer' });
     if (url.hostname === 'lrclib.net') return json(route, 404); // no lyrics
+    if (url.hostname === 'i.ytimg.com')
+      // the small pictures of the songs
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
     if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return route.fulfill({ contentType: 'text/css', body: '' });
     outside.push(url.href);
     route.abort();
@@ -303,6 +306,28 @@ try {
   );
   await page.evaluate(() => document.querySelector('#takes .open').click());
   check('and Edit shows it again', await comes(page, () => document.getElementById('film').videoWidth > 0));
+  check('one click plays it too', await comes(page, () => document.getElementById('listen').textContent === 'Pause'));
+  await page.click('#listen');
+
+  /* ---------- The list of recordings ---------- */
+  const waves = () => page.locator('#takes .wave path').count();
+  check('the list shows the wave of the voice', (await waves()) === 1, await waves());
+  // As recordings from before: without a small wave
+  await page.evaluate(async () => {
+    const { loadTakes, saveDetails } = await import('./storage.js?v=37');
+    for (const { wave, ...old } of await loadTakes()) await saveDetails(old);
+  });
+  await page.reload();
+  check('an older recording gets its wave after the start', await comes(page, () => document.querySelector('#takes .wave path')));
+  check('and keeps it', (await stored(page)).takes[0].wave?.length === 32, (await stored(page)).takes);
+  await page.click('#tab-song');
+  check('Delete is not open by itself', !(await page.isVisible('#takes .bin')));
+  await page.click('#takes summary');
+  check('it is behind the three dots', await page.isVisible('#takes .bin'));
+  await page.click('#link');
+  check('and closes again', !(await page.isVisible('#takes .bin')));
+  await page.click('#takes .open');
+  await comes(page, () => document.getElementById('listen').textContent === 'Pause');
 
   /* ---------- Delete ---------- */
   await page.click('#del');

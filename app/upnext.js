@@ -7,7 +7,7 @@ import { singer, singerKnown } from './lyrics.js?v=37';
 import { moreSongs } from './more.js?v=37';
 import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=37';
 import { linkedSongs } from './playlist.js?v=37';
-import { card, findVideos, hasKey, isLink } from './search.js?v=37';
+import { card, findVideos, hasKey, isLink, picture } from './search.js?v=37';
 import { sungSongs } from './sung.js?v=37';
 import { isBy, linkedList, linkedVideo } from './titles.js?v=37';
 import { readyText } from './duet.js?v=37';
@@ -28,6 +28,7 @@ export function drawNext() {
   const next = coming();
   const first = next ? nextLine(next) : '';
   $('nextLine').textContent = first ? 'Next: ' + first : 'Add the next song';
+  $('nextPic').replaceChildren(...(next ? [picture(next)] : []));
   $('nextStart').textContent = 'Sing next: ' + first;
   $('nextNow').hidden = !next;
   $('nextStart').hidden = $('nextSongs').hidden = !songs.length;

@@ -468,7 +468,7 @@ $('allTakes').onclick = () => {
 // "...": it opens what isn't wanted by accident, and closes when you go on with something else
 const menu = (name, ...buttons) => {
   const box = el('details', { className: 'menu' }, el('summary', { ariaLabel: name, title: 'More' }), ...buttons);
-  box.onfocusout = ({ relatedTarget }) => box.contains(relatedTarget) || (box.open = false);
+  box.addEventListener('focusout', ({ relatedTarget }) => box.contains(relatedTarget) || (box.open = false));
   return box;
 };
 // Recordings from before have no small wave yet. Their sound is read for it once, one after the other

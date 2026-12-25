@@ -3,17 +3,24 @@ import { $, clamp, el, median, now, settings, state } from './base.js?v=37';
 import { clock } from './player.js?v=37';
 import { audioContext } from './sound.js?v=37';
 import { claim, savePart } from './storage.js?v=37';
+import { barsIn, drawBars } from './wave.js?v=37';
 
 const MIC_ERRORS = {
   NotAllowedError: 'The microphone is blocked. Press the icon next to the web address, allow the microphone, and try again.',
   NotFoundError: 'No microphone found. Plug one in and try again.',
   NotReadableError: 'Another program is using the microphone. Close it and try again.',
 };
-// v: how loud, 0 to 1. The mouth in the name sings along
+// v: how loud, 0 to 1. The mouth in the name sings along, and while you record the strip shows a bar for every two pieces of sound
 const mouth = document.querySelector('h1 svg');
+let bars = [];
+let count = 0;
 const showLevel = (v) => {
-  for (const bar of document.querySelectorAll('.meter i')) bar.style.transform = `scaleX(${v})`;
+  $('micLevel').style.transform = `scaleX(${v})`;
   mouth.style.setProperty('--open', v ? (0.42 + 0.85 * v).toFixed(2) : 1);
+  if (!state.recording) return;
+  const last = count++ % 2 ? bars.pop() : 0;
+  bars.push(Math.max(last, v * v));
+  drawBars($('live'), bars.slice(-barsIn($('live'))));
 };
 
 async function micStream() {
@@ -120,7 +127,8 @@ export function beginRecording(openedMic, id, about) {
   mic = openedMic;
   mic.id = id;
   ({ pieces, hear: mic.onSound } = songPieces(mic.ctx, mic.delay, 0.4));
-  mic.loudest = 0;
+  mic.loudest = count = 0;
+  bars = [];
   setRecording(true);
   if (!id) return;
   claim(id);

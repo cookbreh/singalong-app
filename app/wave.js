@@ -13,6 +13,28 @@ export function loudness(pcm, count) {
   return peaks.map((p) => Math.sqrt(p / top));
 }
 
+// Draws them from the left edge on. played: how many were heard already, the others are pale
+const STEP = 8; // a bar and the room beside it
+export const barsIn = (canvas) => Math.floor(canvas.clientWidth / STEP);
+export function drawBars(canvas, bars, played = bars.length) {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  canvas.width = width * devicePixelRatio;
+  canvas.height = height * devicePixelRatio;
+  const g = canvas.getContext('2d');
+  g.scale(devicePixelRatio, devicePixelRatio);
+  g.strokeStyle = getComputedStyle(canvas).color;
+  g.lineWidth = STEP / 2;
+  g.lineCap = 'round';
+  bars.forEach((bar, i) => {
+    const half = Math.max(0.01, (bar * height - STEP / 2) / 2);
+    g.globalAlpha = i < played ? 1 : 0.38;
+    g.beginPath();
+    g.moveTo((i + 0.5) * STEP, height / 2 - half);
+    g.lineTo((i + 0.5) * STEP, height / 2 + half);
+    g.stroke();
+  });
+}
+
 // A small one for the list of recordings. It is kept with the recording, in whole percent
 export const smallWave = (pcm) => loudness(pcm, 32).map((v) => Math.round(clamp(v * 100, 4, 100)));
 const svg = (name, attributes, ...children) => {
