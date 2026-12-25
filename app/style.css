@@ -9,7 +9,7 @@
  --ink:light-dark(#12191b,#edf1f0);--dim:light-dark(#545f62,#a0abac);--warn:light-dark(#b3261e,#ffa79c);
  --bar:light-dark(#eef1f1,#161c1e); /* the sidebar, and the strip with "Record" */
  --voice:light-dark(#ffc53a,#f7bb33);--on-voice:#12191b; /* yellow is your voice, and nothing else */
- --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(96px,7.6vw,132px);--r:14px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip */
+ --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(92px,6.6vw,112px);--r:14px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip */
  --glide:cubic-bezier(.2,.8,.2,1)
 }
 @supports not (color:light-dark(#000,#fff)){:root{--paper:#fbfcfc;--card:#fff;--soft:#e3e8e8;--line:#d6dcdc;--ink:#12191b;--dim:#545f62;--warn:#b3261e;--bar:#eef1f1;--voice:#ffc53a}} /* phones from before 2024 */
@@ -74,15 +74,20 @@ summary::after{content:"+";font-size:1.3em;font-weight:500}
 #ytbBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 10l11 4-4.8 2.2L14 21zM4.5 10H7M6 5.5l1.8 1.8M10.5 4v2.5M5.8 15l1.5-1.5'/%3E%3C/svg%3E")}
 #setBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.5h8.9M18 7.5h2.5M3.5 16.5H6M11.6 16.5h8.9'/%3E%3Ccircle cx='15.2' cy='7.5' r='2.8'/%3E%3Ccircle cx='8.8' cy='16.5' r='2.8'/%3E%3C/svg%3E")}
 #ask{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5l5 5'/%3E%3C/svg%3E")}
-:is(#fileBtn,#fileBox,.noPic){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5zM13.5 3v5.5H19M9 13.5v3M12 12v6M15 13.5v3'/%3E%3C/svg%3E")}
+:is(#fileBtn,#fileBox,i.pic){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5zM13.5 3v5.5H19M9 13.5v3M12 12v6M15 13.5v3'/%3E%3C/svg%3E")}
 :is(#go,#nextStart){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5'/%3E%3C/svg%3E")}
 :is(.bin,#del){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5h16M9 6V3.5h6V6M6 6.5l1 14h10l1-14'/%3E%3C/svg%3E")}
 :is(#play,#listen){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23000' d='M7.5 4.8v14.4L19 12z'/%3E%3C/svg%3E")}
+:is(.playing :is(#play,#listen)){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23000' d='M7 5h3v14H7zM14 5h3v14h-3z'/%3E%3C/svg%3E")}
 #toStart{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 5v14M19 6v12l-9-6z'/%3E%3C/svg%3E")}
 #camBox{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6.5' width='12.5' height='11' rx='2.5'/%3E%3Cpath d='M15.5 11l5.5-3v8l-5.5-3'/%3E%3C/svg%3E")}
 #bigBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4.5h4.5M15.5 4.5H20V9M20 15v4.5h-4.5M8.5 19.5H4V15'/%3E%3C/svg%3E")}
 #lyrBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5h16M4 12h11M4 17.5h7M15.5 19.5l.6-2.6 4-4 2 2-4 4z'/%3E%3C/svg%3E")}
 #more>summary{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='11' height='8' rx='2'/%3E%3Cpath d='M7 17h11a2.5 2.5 0 0 0 2.5-2.5V9'/%3E%3C/svg%3E")}
+#send{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5'/%3E%3C/svg%3E")}
+#dl{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5V15M7.5 10.5L12 15l4.5-4.5M4.5 20h15'/%3E%3C/svg%3E")}
+#again{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5v5h5M5 10a8 8 0 1 1-1 5'/%3E%3C/svg%3E")}
+#addVoice{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
 
 /* The sidebar: the name, the three steps, the open song, and at its foot what is used seldom */
 #obi{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:22px 12px 14px;background:var(--bar);overflow:hidden auto;scrollbar-width:none}
@@ -97,7 +102,7 @@ nav button[aria-current]{background:var(--ink)!important;color:var(--paper)!impo
 #moreBtn{display:none}
 #open{margin-top:clamp(8px,2.4vh,26px);display:grid;gap:8px;font-size:clamp(14px,.95vw,16px);line-height:1.2;font-weight:600;text-align:center}
 #open:not(:has(#songTitle:not(:empty))){display:none}
-#songPic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:var(--soft)}
+#songPic{width:100%}
 #songTitle span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;animation:come .4s var(--glide)}
 #foot{position:static;margin:auto 0 0;width:auto;height:auto;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;color:inherit;background:none;overflow:visible}
 #foot button{min-height:58px;font-size:clamp(13px,.88vw,15px);font-weight:550}
@@ -137,8 +142,8 @@ nav button[aria-current]{background:var(--ink)!important;color:var(--paper)!impo
 .songs :is([role=option],.note,button){display:flex;align-items:center;gap:16px;width:100%;padding:7px;border-radius:13px;box-shadow:none;text-align:left;white-space:normal;font-weight:500;cursor:pointer}
 @media(hover:hover){.songs :is([role=option],button):hover:not(:disabled){background:var(--soft);box-shadow:none}}
 .songs [aria-selected=true]{background:var(--soft)}
-:is(.songs,.shelf) :is(img,.noPic){width:var(--w,100%);aspect-ratio:16/9;object-fit:cover;flex:none;border-radius:10px;background:var(--soft)}
-.noPic{display:grid;place-items:center;color:var(--dim)}
+.pic{display:block;flex:none;width:var(--w,100%);aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--soft)}
+i.pic{display:grid;place-items:center;color:var(--dim)}
 :is(.songs,.shelf) b{font-weight:650;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 :is(.songs,.shelf) small{line-height:1.35}
 small:empty{display:none}
@@ -167,22 +172,22 @@ small:empty{display:none}
 .shelf h2{margin-bottom:14px}
 .shelf ul{list-style:none}
 .shelf .open{padding:0;border-radius:var(--r);box-shadow:none;white-space:normal;font-weight:500;text-align:left}
-.shelf .open img{border-radius:var(--r);transition:scale .6s var(--glide)}
+.shelf .open .pic{border-radius:var(--r);transition:scale .6s var(--glide)}
 @media(hover:hover){.shelf .open:hover{box-shadow:none;& b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}}}
 /* The last song is large, and beside it are the recordings: five rows are as high as the picture */
 #goOn{grid-column:1}
 #library{grid-column:2;container-type:inline-size}
 #goOn[hidden]+#library,#goOn:has(+[hidden]){grid-column:1/-1;width:100%;max-width:820px;justify-self:center}
-#resume{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& :is(img,.chip){grid-area:1/1}}
+#resume{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& :is(.pic,.chip){grid-area:1/1}}
 #resume>span:not(.chip){padding:11px 2px 0;& b{font-size:clamp(20px,1.6vw,27px);letter-spacing:-.02em}}
 .chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#12191b;font-weight:650}
 #takes{display:grid;gap:max(8px,1.1cqw)}
 .take{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;position:relative}
-#takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& :is(img,.noPic){border-radius:9px}& b{-webkit-line-clamp:1}}
+#takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& .pic{--w:100%;border-radius:9px}& b{-webkit-line-clamp:1}}
 #takes:not(.all) .take:nth-child(n+6){display:none}
 .wave{container-type:inline-size;height:clamp(38px,8cqw,56px);padding:5px 12px;border-radius:9px;background:var(--voice)}
 .wave svg{display:block;width:100%;height:100%;fill:none;stroke:var(--on-voice);stroke-width:1.5cqw;stroke-linecap:round;& path{vector-effect:non-scaling-stroke}}
-@container(max-width:470px){#takes .open{grid-template:auto auto/112px minmax(0,1fr);gap:4px 14px;& :is(img,.noPic){grid-row:1/3}& .wave{height:26px;padding:3px 8px;border-radius:7px;align-self:start}& span:not(.wave){align-self:end}}}
+@container(max-width:470px){#takes .open{grid-template:auto auto/112px minmax(0,1fr);gap:4px 14px;& .pic{grid-row:1/3}& .wave{height:26px;padding:3px 8px;border-radius:7px;align-self:start}& span:not(.wave){align-self:end}}}
 #allTakes{margin:8px 0 0 -12px}
 .menu>summary{width:44px;justify-content:center;border-radius:10px;color:var(--dim)}
 .menu>summary::after{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
@@ -190,7 +195,7 @@ small:empty{display:none}
 .menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:13px;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #0b161833!important}
 #sung ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.5vw,26px)}
 #sung .open{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& span{padding:9px 2px 0}}
-@media(hover:hover){:is(#resume,#sung .open):hover img{scale:1.025}}
+@media(hover:hover){:is(#resume,#sung .open):hover .pic{scale:1.025}}
 #v-song>small{text-align:center;font-size:14px}
 /* The first visit: the field alone, in the middle */
 @media(min-height:501px){#v-song:not(:has(.shelf:not([hidden]))){min-height:calc(100dvh - var(--tabs));padding-block:0 24px;grid-template-rows:1fr auto auto auto auto 1fr;& #loadForm{align-self:end}& small{align-self:end}}}
@@ -241,7 +246,6 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #nextLine{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 #nextPic{order:-1;flex:none;width:84px}
 #nextPic:empty{display:none}
-#nextPic :is(img,.noPic){display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--soft)}
 #nextSongs{list-style:none;display:block;padding:0;max-height:136px;overflow-y:auto;scrollbar-width:thin} /* three songs, the rest scrolls */
 #nextSongs li{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
 #nextSongs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -271,7 +275,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lines.moving:not(:has(.past)){--fade:0px}
 #lines.moving{padding-top:12px}
 #lines.moving::after{content:"";display:block;height:60%}
-#lines button{position:relative;display:block;width:100%;min-height:0;padding:.2em 0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:left;font-size:var(--text,calc(14px + 5.2cqw));font-weight:700;line-height:1.12;letter-spacing:-.022em;word-spacing:-.09em;color:var(--dim);overflow-wrap:anywhere;text-wrap:balance;transition:color .3s}
+#lines button{position:relative;display:block;width:100%;min-height:0;padding:.2em 0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:left;font-size:var(--text,calc(14px + 6.4cqw));font-weight:700;line-height:1.08;letter-spacing:-.022em;word-spacing:-.09em;color:var(--dim);overflow-wrap:anywhere;text-wrap:balance;transition:color .3s}
 @media(hover:hover){#lines button:hover{color:var(--ink)}}
 #lines button.past{color:color-mix(in srgb,var(--dim) 82%,var(--paper))}
 #lines button.cur,#lines.rough button{color:var(--ink)}
@@ -302,7 +306,7 @@ body:not(.big,.phone) .band{position:fixed;inset:auto 0 var(--tabs) var(--rail);
 body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--voice);clip-path:circle(0 at calc(var(--pad) + 80px) 50%);transition:clip-path .55s cubic-bezier(.5,0,.2,1)}
 .recording .band::before,#v-edit .band::before{clip-path:circle(150% at calc(var(--pad) + 80px) 50%)!important}
 .recording .band,#v-edit .band{color:var(--on-voice)}
-.band>.solid{flex:none;gap:12px;height:clamp(56px,4.7vw,80px);min-width:clamp(140px,11.5vw,206px);padding:0 24px 0 20px;border-radius:18px;font-size:clamp(20px,1.55vw,27px);font-weight:700;letter-spacing:-.015em}
+.band>.solid{flex:none;gap:12px;height:clamp(56px,4.4vw,72px);min-width:clamp(140px,11.5vw,206px);padding:0 24px 0 20px;border-radius:18px;font-size:clamp(20px,1.55vw,27px);font-weight:700;letter-spacing:-.015em}
 #rec{background:var(--voice);color:var(--on-voice)}
 @media(hover:hover){#rec:hover:not(:disabled){background:color-mix(in srgb,var(--voice) 86%,var(--on-voice))}}
 .recording #rec,#v-edit .band>.solid{background:var(--on-voice)!important;color:#fff}
@@ -320,10 +324,13 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
  & #page{height:100dvh;padding-bottom:var(--band)}
  & main{grid-template:minmax(0,1fr)/var(--left) minmax(0,1fr);gap:0 var(--gap);padding:var(--top) var(--pad) 0}
  & #controls{display:contents}
+ & #v-sing{padding-bottom:10px}
  /* The player's place reaches over all rows, so it stays in sight when the rest scrolls */
  & #deck{grid-template:var(--player,200px)/minmax(0,1fr) auto;gap:0 12px;overflow-y:auto;scrollbar-width:none;padding-bottom:8px;scroll-padding:calc(var(--player,200px) + 8px) 0 8px}
  & #screen{grid-area:1/1/9/-1;align-self:start;position:sticky;top:0;z-index:2}
  &:not(.file){--player:max(200px,var(--left)*.5625);& #screen{aspect-ratio:auto;height:var(--player)}}
+ /* The middle of the video is at the height of the line to sing now, if what stands below it has room */
+ &:not(.file,.mostly) #deck:not(:has(#camView:not([hidden]))){--room:calc(100dvh - var(--band) - var(--top));padding-top:max(0px,min(var(--room)*.36 + 26px - var(--player)/2,var(--room) - var(--player) - 196px))}
  & #player{grid-area:2/1/auto/-1;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;padding-top:12px;& #seek{order:9;flex:1 0 100%}}
  & #time{margin-left:auto}
  & #len{color:var(--dim);&::before{content:" / ";white-space:pre}&:empty{display:none}}
@@ -339,7 +346,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
  & #deck:has(#camView:not([hidden])) :is(#next,#more){grid-column:1}
  & .lister{position:fixed;z-index:5;bottom:calc(var(--band) + var(--tabs) + 10px);right:var(--pad);width:min(356px,var(--inner) - var(--left) - var(--gap))}
  &>#toast{right:var(--pad);bottom:calc(var(--band) + var(--tabs) + 62px);max-width:min(480px,var(--inner) - var(--left) - var(--gap))} /* over the lyrics, never over the player */
- & #lines{& button:not(.text){transform:scale(.8);transform-origin:0 50%;transition:transform .5s var(--glide),color .3s}& .cur:not(.text),&.rough button:not(.text){transform:none}&.rough button{font-size:calc(12px + 3.9cqw)}}
+ & #lines{& button:not(.text){transform:scale(.76);transform-origin:0 50%;transition:transform .5s var(--glide),color .3s}& .cur:not(.text),&.rough button:not(.text){transform:none}&.rough button{font-size:calc(13px + 4.4cqw)}}
  & #cue:not(:empty)~#lines .past{opacity:.35;transition:opacity .3s}
  /* More songs: they lie over the lyrics, so the player stays where it is */
  & #more[open]{position:fixed;z-index:4;top:0;bottom:var(--band);right:0;width:calc(var(--inner) - var(--left) - var(--gap) + var(--pad) + 16px);padding:var(--top) var(--pad) 12px 16px;overflow-y:auto;scroll-padding-bottom:64px;background:var(--paper);overscroll-behavior:contain;scrollbar-width:thin}
@@ -361,8 +368,8 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
   &:not(.file,.mostly),&:not(.file):has(#more[open]){--player:max(200px,(100vw - var(--rail))*.5625)}
   height:auto;overflow:clip visible;
   & #page{height:auto}
-  & main{--row:52px;grid-template:var(--player,200px) auto auto auto max(260px,100dvh - var(--player,200px) - var(--band) - var(--tabs) - var(--row))/minmax(0,1fr) auto;gap:0 12px;padding:0 var(--pad) 16px}
-  & main:has(#camView:not([hidden])){--row:108px}
+  & main{--row:60px;grid-template:var(--player,200px) auto auto auto max(260px,100dvh - var(--player,200px) - var(--band) - var(--tabs) - var(--row))/minmax(0,1fr) auto;gap:0 12px;padding:0 var(--pad) 16px}
+  & main:has(#camView:not([hidden])){--row:116px}
   &.file main{--row:140px}
   & #deck{display:contents}
   &>#toast{max-width:min(480px,var(--inner))}
@@ -398,7 +405,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
 }
 @media(orientation:portrait) and (max-width:700px){
  [data-view=sing]:not(.big,.phone){
-  & main{--row:62px}
+  & main{--row:72px}
   & #controls>[data-status]{padding:8px 0}
   & #lyrBar{font-size:16px}
   & #lyrBar label{font-size:0;gap:0;& input{font-size:16px}}
@@ -445,60 +452,108 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
 ::view-transition-group(player){animation-duration:.42s;animation-timing-function:var(--glide)}
 ::view-transition-old(player),::view-transition-new(player){width:100%;height:100%;object-fit:cover;overflow:clip}
 
-/* ---- Still in the old look ---- */
-:root{--shu:var(--voice);--sumi:var(--on-voice)}
-[data-view=edit] #page{padding:20px var(--pad)}
-/* Edit: the picture, the lyrics beside it, and below them the wave from edge to edge, what changes the voice, and the files.
-   The picture is the singers' video, or else YouTube's player. Then the player of a filmed song is only there while it is heard */
-main{--ratio:1.7778} /* width by height of the picture: a phone's may be upright, then video.js says so in --filmed */
+/* ---------- Edit: the picture on the left, the lyrics and the sliders beside it, and the wave in the strip ---------- */
+/* The picture is the singers' video, or else YouTube's player. Then the player of a filmed song is only there while it is heard.
+   --ratio: width by height of the picture. A phone's may be upright, then video.js says so in --filmed */
+main{--ratio:1.7778}
 main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
-[data-view=edit] main{--gap:20px;--wide:calc(min(1560px,100vw - 112px) - 2*clamp(20px,5vw,80px));--least:200px;--player:0px;--stage:max(var(--least),min(56dvh,var(--wide)*.62/var(--ratio)));grid-template:var(--player) calc(var(--stage) - var(--player))/min(100%,var(--stage)*var(--ratio)) minmax(0,1fr);gap:0 28px;align-content:start}
-[data-view=edit] :is(#deck,#controls,#v-edit){display:contents}
-[data-view=edit] main :is(#wave,#tools,#editBar,#next,#more){grid-area:var(--row)/1/auto/-1;margin-top:var(--gap)}
-#wave{--row:4}#tools{--row:5}#editBar{--row:6}#next{--row:7}#more{--row:8} /* the rows before are for the picture and the lyrics */
-#film,[data-view=edit] #screen{grid-area:1/1/3/2;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto}
-#film{background:var(--sumi);cursor:pointer}
-[data-view=edit] #v-sing{grid-area:2/2;height:auto;min-height:0;gap:0}
-[data-view=edit] #v-sing>:not(#lines),[data-view=edit]:not(:has(#nextNow:not([hidden]))) #next,[data-view=edit] main:has(#film:not([hidden])) #screen{display:none}
-[data-view=edit] #lines{--fade:32px}
-[data-view=edit] #lines button{padding:6px 0;font-size:clamp(20px,1.7vw,28px)}
-[data-view=edit] #lines .waiting::before{display:none}
-[data-view=edit] #controls [data-status]{grid-area:2/2;align-self:end;justify-self:start;z-index:1}[data-view=edit] #controls [data-status]:not(.done){background:var(--paper)} /* a message lies over the last lines, so nothing moves */
-[data-view=edit] #controls [data-status]:empty{display:none}
-body[data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked){--least:340px;--player:212px;& #screen{display:grid;grid-area:1/2;width:min(100%,356px);height:200px}} /* YouTube wants at least 200 by 200 */
-.file[data-view=edit] main:not(:has(#film:not([hidden]))){--stage:min(33dvh,320px);& #screen{display:none}& :is(#v-sing,#controls [data-status]){grid-column:1/-1}} /* an audio file has nothing to see */
-#wave{position:relative;height:72px}
+#film{background:#0c1214;cursor:pointer}
+#editBar{display:flex;align-items:center;gap:12px;& button{white-space:nowrap}}
+#takeTitle{flex:1;font-size:clamp(23px,2.2vw,40px);letter-spacing:-.03em;line-height:1.08;overflow-wrap:anywhere;& small{margin-top:4px;font-size:clamp(14px,.95vw,18px);letter-spacing:0;word-spacing:0}}
+#voices{display:flex;padding:4px;border-radius:14px;background:var(--soft)}
+#voices button{min-height:44px;padding:0 16px;border-radius:10px;box-shadow:none;color:var(--dim)}
+#voices button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#tools{display:flex;flex-wrap:wrap;gap:8px}
+#tools .check{align-items:center;min-height:48px;padding:0 12px 0 9px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:600;& input{margin:0}}
+#tools .fx{flex:1 0 100%}
+/* A name, the slider, and what it says stand in one row */
+.fx>div{display:grid;grid-template-columns:4em minmax(0,1fr) 7.4em;align-items:center;gap:12px;min-height:44px}
+.fx label{display:contents;font-weight:600}
+.fx output{grid-column:3;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.fx input{grid-area:1/2}
+.fx .off{visibility:hidden} /* "Music" keeps its place while it has nothing to do, so nothing jumps */
+#rest{display:flex;flex-wrap:wrap;margin-inline:-8px;font-size:.95em;& button{padding:0 8px;gap:6px}}
+#del{margin-left:auto}
+#wave{position:relative;flex:1;height:min(74%,80px)}
 #wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block} /* it takes the size of its box, never the other way round */
 #wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#tools{display:flex;flex-wrap:wrap;align-items:center;gap:16px 12px}
-#tools .fx{flex:1 1 480px}
-@media(min-width:1240px){#tools .fx{margin-left:20px}}
-#voices{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
-#voices button{border:0;padding:0 16px;min-height:50px}
-#voices button+button{border-left:1px solid var(--line)}
-#voices button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
-.fx{display:grid;grid-template-columns:minmax(0,1fr) minmax(172px,1.35fr) minmax(0,1fr);gap:22px clamp(20px,2.4vw,48px)} /* "Timing" has the longest words */
-.fx .off{visibility:hidden} /* "Music" keeps its place while it has nothing to do, so nothing jumps */
-.fx label{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
-.fx output{color:var(--dim);font-weight:400;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+#heard{min-width:2.6em;text-align:right;font-size:clamp(22px,1.8vw,32px);font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;& small{margin-top:4px;color:inherit;font-size:max(15px,.62em);font-weight:550;letter-spacing:0}}
 
-@media(min-width:1000px) and (min-height:640px){
- [data-view=edit]{height:100dvh;overflow:hidden;& #page{height:100dvh}}
- [data-view=edit] main{overflow-y:auto;scrollbar-width:none}
- [data-view=edit] main{--rest:420px;--stage:max(var(--least),min(100dvh - var(--rest),var(--wide)*.66/var(--ratio)))}
- [data-view=edit]:has(#nextNow:not([hidden])) main{--rest:484px}
+[data-view=edit]{
+ height:100dvh;overflow:hidden;
+ & #page{height:100dvh;padding-bottom:var(--band)}
+ & main{
+  --inner:calc(100vw - var(--rail) - 2*var(--pad));--gap:clamp(20px,3vw,56px);--side:clamp(340px,26vw,480px);--tools:188px;--song:0px;--above:calc(142px + 3vh);
+  --stage:max(200px,min(100dvh - var(--band) - var(--above),(var(--inner) - var(--gap) - var(--side))/var(--ratio)));
+  grid-template:auto var(--song) minmax(132px,1fr) var(--tools)/max(var(--stage)*var(--ratio),min(26em,var(--inner) - var(--gap) - var(--side))) minmax(0,1fr);gap:0 var(--gap);padding:0 var(--pad) 14px;align-content:stretch;overflow-y:auto;scrollbar-width:none}
+ &:has(#nextNow:not([hidden])) main{--above:calc(210px + 3vh)}
+ & :is(#deck,#controls,#v-edit){display:contents}
+ & #editBar{grid-area:1/1/auto/-1;padding:clamp(14px,2.8vh,32px) 0 clamp(12px,2.2vh,22px)}
+ & :is(#film,#screen,#rest,#next){grid-area:2/1/5/2;align-self:start}
+ & #rest{margin-top:calc(var(--stage) + 6px)}
+ & #next{width:min(100%,640px);margin-top:calc(var(--stage) + 62px)}
+ & :is(#film,#screen){justify-self:center;width:calc(var(--stage)*var(--ratio));height:var(--stage);min-height:0;aspect-ratio:auto}
+ & main:has(#film:not([hidden])) #screen{display:none}
+ & #v-sing{grid-area:3/2;margin-bottom:12px}
+ & #v-sing>:not(#lines){display:none}
+ & #lines{--mark:0px;--fade:28px;--text:calc(14px + 3.2cqw)}
+ & #lines .waiting::before{display:none}
+ & #tools{grid-area:4/2;align-content:end}
+ &:not(:has(#nextNow:not([hidden]))) #next{display:none}
+ /* A message lies over the last lines, so nothing moves */
+ & #controls [data-status]{grid-area:3/2;align-self:end;z-index:1;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--soft);color:var(--ink);&.warn{padding-left:42px;color:var(--warn);&::before{left:14px;top:calc(10px + .2em)}}&:empty{display:none}}
+ & .lister{position:fixed;z-index:5;right:var(--pad);bottom:calc(var(--band) + var(--tabs) + 10px)}
+ &>#toast{left:calc(var(--rail) + var(--pad));right:auto;bottom:calc(var(--band) + var(--tabs) + 14px)}
 }
-@media(min-width:800px) and (max-width:1099px){ /* no room for lyrics below YouTube's player: then they stand below both */
- body[data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked){--least:200px;--player:200px;grid-template-rows:var(--stage) 150px;& #film{grid-area:1/1}& :is(#v-sing,#controls [data-status]){grid-area:2/1/3/-1}}
+/* YouTube's player beside the film: it wants at least 200 by 200 */
+[data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked){--song:212px;& #screen{display:grid;grid-area:2/2;width:min(100%,356px);height:200px}}
+/* An audio file has nothing to see: the lyrics get the place of the picture */
+.file[data-view=edit]:not(:has(#film:not([hidden]))){& main{--stage:calc(100dvh - var(--band) - var(--above));grid-template-columns:minmax(0,1fr) var(--side)}& #screen{display:none}& :is(#v-sing,#controls [data-status]){grid-area:2/1/5/2}& #v-sing{align-self:start;height:var(--stage)}& #controls [data-status]{align-self:start}& #tools{grid-row:3;align-content:start}}
+@media(orientation:landscape) and (max-width:1000px){ /* two voices and a film: the title gets its own row */
+ [data-view=edit] main:has(#dlSound:not([hidden])){--above:calc(196px + 3vh);& #editBar{flex-wrap:wrap;row-gap:8px}& #takeTitle{flex:1 0 100%}& #voices{margin-right:auto}}
 }
-@media(max-width:799px){ /* one below the other: the picture, a few lines, and the rest */
- [data-view=edit] main{grid-template:none/minmax(0,1fr)}
- [data-view=edit] main>#v-sing,[data-view=edit] #controls [data-status]{grid-area:3/1;height:150px}
- [data-view=edit] #controls [data-status]{height:auto}
- [data-view=edit] :is(#film,#screen){grid-area:1/1!important;height:auto;aspect-ratio:var(--ratio);max-height:64dvh}
- [data-view=edit] #screen{min-height:200px;aspect-ratio:16/9}
- body[data-view=edit]:not(.file) main:has(#film:not([hidden])) #screen{grid-area:2/1!important;margin-top:12px}
+@media(orientation:landscape) and (max-height:500px){ /* a phone on its side: it scrolls */
+ [data-view=edit]{
+  & main{--stage:200px;grid-template-rows:auto var(--song) max(132px,var(--stage) - var(--song)) auto auto auto;grid-template-columns:min(calc(var(--stage)*var(--ratio)),var(--inner) - 220px) minmax(0,1fr)}
+  & #tools{grid-area:4/1/auto/-1;padding-top:12px}
+  & :is(#film,#screen){grid-row:2/4}
+  & #rest{grid-area:5/1/auto/-1;margin-top:8px}
+  & #next{grid-area:6/1/auto/-1;margin-top:8px}
+  &.file:not(:has(#film:not([hidden]))) #tools{grid-area:2/2/5/3;padding:0}
+  & #v-sing{margin:0}
+ }
 }
+@media(orientation:portrait){ /* one below the other */
+ [data-view=edit]{
+  height:auto;overflow:clip visible;scroll-padding-bottom:calc(var(--band) + var(--tabs) + 8px);
+  & #page{height:auto}
+  & :is(#rest,#next){margin-top:10px}
+  & #next{grid-area:5/1/auto/-1}
+  & main{align-content:start;grid-template:auto auto auto auto/minmax(0,1fr) minmax(0,1fr);gap:0 24px;overflow:visible;padding-bottom:12px}
+  & :is(#film,#screen){grid-area:2/1/auto/-1;justify-self:center;width:min(100%,56dvh*var(--ratio));height:auto;aspect-ratio:var(--ratio);min-height:200px}
+  & #v-sing{grid-area:4/1;height:200px;margin:14px 0 0}
+  & #controls [data-status]{grid-area:4/1}
+  & #tools{grid-area:4/2;align-content:start;padding-top:14px}
+  & #rest{grid-area:6/1/auto/-1}
+ }
+ [data-view=edit]:not(.file) main:has(#film:not([hidden])):has(#withSong:checked) #screen{grid-area:3/1/auto/-1;margin-top:12px;aspect-ratio:auto}
+ .file[data-view=edit]:not(:has(#film:not([hidden]))){& main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}& :is(#v-sing,#controls [data-status]){grid-area:4/1}& #v-sing{height:300px}& #tools{grid-row:4}}
+}
+@media(orientation:portrait) and (max-width:700px){
+ [data-view=edit]{
+  & main{grid-template-columns:minmax(0,1fr)!important}
+  & #editBar{flex-wrap:wrap;gap:10px;& #takeTitle{flex:1 0 100%}& #voices{flex:1 0 100%;& button{flex:1}}&>button{flex:1 1 auto}}
+  & #v-sing{height:150px}
+  & #tools{grid-area:5/1!important;gap:4px 8px;& .check{flex:1;justify-content:center;padding:0 10px}}
+  & #next{grid-row:6}
+  & #rest{grid-area:7/1}
+ }
+ #listen{min-width:0!important;width:60px;padding:0!important;font-size:0!important;border-radius:50%!important;height:60px!important}
+ #heard{font-size:20px}
+}
+
+/* ---- Still in the old look ---- */
+:root{--shu:var(--voice);--sumi:var(--on-voice)}
 /* The phone in a duet: the lyrics or the songs, and one strip below them */
 .phone{height:100dvh;overflow:hidden}
 .phone :is(#tab-edit,#duetBtn,#ytbBtn,#setBtn,#next details,#nextNow,#screen,#time,#seek,#more,#toStart,#extras,#lyrBar){display:none}

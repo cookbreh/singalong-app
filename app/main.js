@@ -61,6 +61,7 @@ function show(view, singWith) {
   if (view === 'song') stopLooking();
   if (view !== state.view && state.song) state.source.pause();
   if (view !== state.view && view === 'song') drawSung();
+  if (view !== state.view) scrollTo({ top: 0, behavior: 'instant' });
   stopVoice();
   state.view = document.body.dataset.view = view;
   document.body.classList.toggle('big', big && view === 'sing');
@@ -71,7 +72,9 @@ function show(view, singWith) {
   for (const step of STEPS) $('tab-' + step).ariaCurrent = step === view ? 'step' : null;
   focusLyrics();
   if (view === 'sing') drawStrip(); // what it offers depends on the recording
-  if (view === 'edit') return openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
+  if (view !== 'edit') return;
+  $('takeTitle').replaceChildren(niceTitle(state.take.song.title), el('small', { textContent: about(state.take) }));
+  return openEdit().catch((e) => say("This recording couldn't be opened: " + e.message, true));
 }
 // The picture that was pressed grows into the player
 function grow({ currentTarget }, go) {
@@ -433,6 +436,7 @@ let takes = []; // newest first
 const partnerOf = ({ id, sungWith }) => takes.find((t) => t.id === sungWith || t.sungWith === id);
 const duet = (take) => [take, partnerOf(take)].filter(Boolean).sort((a, b) => a.made - b.made);
 const date = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const about = (take) => `${date(take.made)}, ${mmss(take.length)}${partnerOf(take) ? ', duet' : ''}${take.sameRoom ? ', phone' : ''}`;
 function drawLibrary() {
   $('library').hidden = !takes.length;
   $('takes').replaceChildren(
@@ -443,10 +447,7 @@ function drawLibrary() {
         el(
           'button',
           { type: 'button', className: 'open', title: 'Listen', onclick: (e) => (wakeSound(), grow(e, () => openTake(take, true))) },
-          ...card({
-            ...take.song,
-            author: `${date(take.made)}, ${mmss(take.length)}${partnerOf(take) ? ', duet' : ''}${take.sameRoom ? ', phone' : ''}`,
-          }),
+          ...card({ ...take.song, author: about(take) }),
           el('span', { className: 'wave' }, take.wave ? drawSmall(take.wave) : ''),
         ),
         menu(
@@ -649,6 +650,7 @@ setInterval(() => {
   setText($('len'), length ? mmss(length) : '');
   setText($('play'), playing ? 'Pause' : 'Play');
   setText($('listen'), playing ? 'Pause' : 'Listen');
+  document.body.classList.toggle('playing', playing);
   drawLyrics(time); // also on a phone that is the camera
   if (state.view === 'edit') {
     drawWave(time);

@@ -67,11 +67,16 @@ function open(...rows) {
 const note = (text, ...buttons) => el('li', { className: 'note', role: 'presentation' }, el('span', { textContent: text }), ...buttons);
 const button = (textContent, onclick) => el('button', { type: 'button', className: 'text', textContent, onclick });
 
-// YouTube has a small picture of every video. An audio file has none
-export const picture = ({ kind, key, image }) =>
-  kind === 'file'
-    ? el('i', { className: 'i noPic' })
-    : el('img', { loading: 'lazy', src: image || `https://i.ytimg.com/vi/${key}/mqdefault.jpg`, alt: '' });
+// YouTube has a small picture of every video. An audio file has none, and offline there is none either: then a sign stands there
+export function picture({ kind, key, image }) {
+  const sign = el('i', { className: 'i pic' });
+  if (kind === 'file') return sign;
+  const img = el('img', { className: 'pic', loading: 'lazy', alt: '' });
+  img.onerror = () => img.replaceWith(sign);
+  img.onload = () => img.naturalWidth === 120 && img.onerror(); // YouTube's own grey picture for a video that is gone
+  img.src = image || `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
+  return img;
+}
 export const card = (song) => [
   picture(song),
   el('span', {}, el('b', { textContent: niceTitle(song.title) }), el('small', { textContent: song.author })),

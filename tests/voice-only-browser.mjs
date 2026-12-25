@@ -322,7 +322,7 @@ try {
     /* Keyboard */
     const box = page.getByRole('checkbox', { name: 'With the song' });
     check('the box is named "With the song"', (await box.count()) === 1 && (await box.getAttribute('id')) === 'withSong');
-    await page.focus('#listen');
+    await page.focus('#dl');
     const reached = [];
     for (let i = 0; i < 6 && reached.at(-1) !== 'withSong'; i++) {
       await page.keyboard.press('Tab');

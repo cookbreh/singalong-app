@@ -122,19 +122,18 @@
     </section>
 
     <section id="v-edit" aria-label="Edit your recording">
-      <video id="film" playsinline hidden aria-label="Video of this recording"></video>
-      <div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div>
-      <div id="tools">
-        <button id="listen" type="button" class="solid">Listen</button><button id="again" type="button">Record again</button>
-        <div><label class="check"><input id="bypass" type="checkbox"> Hear original</label><label class="check"><input id="withSong" type="checkbox"> With the song</label></div>
-        <div id="main-fx" class="fx"></div>
-      </div>
       <div id="editBar">
-        <button id="dl" type="button" class="solid">Download voice</button><button id="send" type="button">Share</button><button id="dlSound" class="text" type="button" hidden></button>
-        <button id="addVoice" class="text" type="button">Add a second voice</button>
+        <h2 id="takeTitle"></h2>
         <div id="voices" role="group" aria-label="Voice to change" hidden><button type="button">Voice 1</button><button type="button">Voice 2</button></div>
-        <button id="del" class="text" type="button">Delete</button>
+        <button id="dlSound" class="text" type="button" hidden></button><button id="send" class="i" type="button">Share</button><button id="dl" type="button" class="solid i">Download voice</button>
       </div>
+      <video id="film" playsinline hidden aria-label="Video of this recording"></video>
+      <div id="tools">
+        <div id="main-fx" class="fx"></div>
+        <label class="check"><input id="withSong" type="checkbox"> With the song</label><label class="check"><input id="bypass" type="checkbox"> Hear original</label>
+      </div>
+      <div id="rest"><button id="again" class="text i" type="button">Record again</button><button id="addVoice" class="text i" type="button">Add a second voice</button><button id="del" class="text i" type="button">Delete</button></div>
+      <div class="band"><button id="listen" type="button" class="solid i">Listen</button><div id="wave"><canvas></canvas><input id="wavePos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in your recording"></div><p id="heard"><span></span><small></small></p></div>
     </section>
 
     <section id="v-camera" aria-label="Camera">
