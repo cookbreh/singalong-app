@@ -15,6 +15,8 @@ const SIZES = [
   [1366, 768],
   [1280, 660],
   [1100, 800],
+  [1090, 900],
+  [1010, 640],
   [900, 700],
   [844, 390],
   [700, 900],
@@ -58,7 +60,7 @@ async function look(page, name) {
         width(p.screen) >= 200 && height(p.screen) >= 200,
         JSON.stringify(p.screen),
       );
-    if (w >= 1000 && h >= 760 && !(p.film && p.screen))
+    if (w >= 1000 && !p.next && !(p.film && p.screen))
       check(`${at}: all of it is seen at once`, p.editBar[3] <= h, JSON.stringify(p.editBar));
     if (w >= 1366 && !(p.film && p.screen) && !p.next && !name.includes('upright')) check(`${at}: the picture is more than half as wide as the page`, width(picture) > width(p.wave) * 0.5, `${width(picture)} of ${width(p.wave)}`); // prettier-ignore
   }
