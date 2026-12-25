@@ -504,8 +504,8 @@ setInterval(() => {
   setText($('len'), length ? mmss(length) : '');
   setText($('play'), playing ? 'Pause' : 'Play');
   setText($('listen'), playing ? 'Pause' : 'Listen');
-  if (state.view === 'sing') drawLyrics(time);
-  else drawWave(time);
+  if (state.view === 'edit') drawWave(time);
+  else drawLyrics(time); // also on a phone that is the camera
   if (!state.recording) return;
   if (micStopped()) say('The microphone stopped. What you sang until now is kept: press Stop.', true);
   else say(recordingStatus());

@@ -62,7 +62,8 @@ Film yourself
   Or choose "Phone": a code appears. Scan it with your phone and press
   "Allow the camera" there. The computer then shows live what the phone sees.
   Lean the phone on something at eye level, and choose its front or back
-  camera on the phone. It films whenever you record, for as many songs as
+  camera on the phone. "Show only the lyrics" there turns the phone into your
+  lyrics while it films. It films whenever you record, for as many songs as
   you like, and the computer records your voice. Both devices need the same
   Wi-Fi.
 
