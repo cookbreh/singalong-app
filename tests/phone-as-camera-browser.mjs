@@ -663,6 +663,8 @@ async function onlyThePhoneHears() {
   await pc.click('#again');
   await phone.evaluate(() => (window.ear.gain.value = 0));
   await record(pc, phone, 2);
+  await phone.evaluate(() => (lensMic.hidden = false)); // as if it was lost during the song
+  check('while it films, the phone does not ask for the microphone', await phone.isHidden('#lensMic'));
   await pc.click('#rec');
   check('nobody heard anything: the page says it', await comes(pc, () => toast.textContent.includes('This recording is silent')));
   await close(pc, phone);
