@@ -206,7 +206,7 @@ async function own() {
   check('the next start finds nothing unfinished', (await list(page)) === 2 && (await page.locator('#toast').isHidden()));
   const { takes: both } = await kept(page);
   await page.evaluate(async (id) => {
-    const { deleteTake, savePart } = await import('./storage.js?v=30');
+    const { deleteTake, savePart } = await import('./storage.js?v=31');
     await savePart(id, 'about', 0, {});
     await deleteTake(id);
   }, both[0].id);
@@ -237,8 +237,8 @@ async function phoneFilms() {
   const pictures = await comes(
     page,
     async () => {
-      const { loadParts } = await import('./storage.js?v=30');
-      const { state } = await import('./base.js?v=30');
+      const { loadParts } = await import('./storage.js?v=31');
+      const { state } = await import('./base.js?v=31');
       return (await loadParts(state.id, 'film')).some(({ file }) => file.size > 4000);
     },
     null,
@@ -282,8 +282,8 @@ async function longOne() {
     const saved = await page
       .evaluate(
         async (minutes) => {
-          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=30');
-          const { saveVideo } = await import('./video.js?v=30');
+          const { saveTake, loadFile, loadSound } = await import('./storage.js?v=31');
+          const { saveVideo } = await import('./video.js?v=31');
           // A piece of video for every second of five minutes, and the voice
           const parts = [];
           for (let second = 0; second < 300; second++) {
