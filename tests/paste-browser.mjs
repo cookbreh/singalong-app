@@ -75,6 +75,20 @@ try {
     check('with its title', (await page.textContent('#songTitle')) === 'A Shared Song');
   }
   {
+    const page = await start({ phone: false, address: '#song=songOneAAAA' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('#songPic i').waitFor();
+    check('a picture that does not load is a sign, not a broken picture', !(await page.locator('#songPic img').count()));
+  }
+  {
+    const page = await start();
+    const says = () => page.textContent('#v-song [data-status]');
+    await page.click('#tab-sing');
+    check('a step that needs a song first says so', (await says()) === 'Choose a song first.', await says());
+    await page.click('#tab-edit');
+    check('so does Edit', (await says()) === 'Record a song first.', await says());
+  }
+  {
     const page = await start({ copied: '' });
     await page.click('#paste');
     await page.locator('#suggest .note').waitFor();

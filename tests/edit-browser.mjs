@@ -87,6 +87,11 @@ async function record(page, seconds) {
   await page.click('#rec');
   await comes(page, () => document.querySelector('#controls [data-status]').textContent.startsWith('Recording, 0:0'));
   await sleep(seconds * 1000);
+  const drawn = await page.evaluate(() => {
+    const { width, height } = live;
+    return width && live.getContext('2d').getImageData(0, 0, width, height).data.some(Boolean);
+  });
+  check('the voice is seen while you sing', drawn && (await page.isVisible('#live')));
   await page.click('#rec');
   check('after Stop, Edit opens', await comes(page, () => document.body.dataset.view === 'edit'), await status(page));
   await sleep(500);
