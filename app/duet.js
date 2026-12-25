@@ -9,7 +9,7 @@ import { nextLine } from './next.js?v=25';
 import { hasKey } from './search.js?v=25';
 import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=25';
 import { deleteTake, saveTake } from './storage.js?v=25';
-import { checkedVideo, endVideo, keepVideo, showLive, startVideo } from './video.js?v=25';
+import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=25';
 import { at16k, toBuffer } from './sound.js?v=25';
 import { newSecret, openLink } from './link.js?v=25';
 import { qrCode } from './qr.js?v=25';
@@ -40,6 +40,33 @@ export function cameraToPc(track) {
 let phoneSees = null; // the live picture
 let phoneFilms = false; // its camera is on
 const drawPhone = () => showLive(hasPhone() && phoneFilms ? phoneSees : null, true);
+// Only one camera films. The list on the computer and the phone's own follow each other
+let asked = false; // the phone's camera was chosen here
+$('cam').addEventListener('change', () => {
+  if (!hasPhone()) return;
+  asked = $('cam').value === 'duet';
+  if (asked === phoneFilms) return;
+  phoneFilms = false; // until the phone says so
+  drawPhone();
+  link.say({ film: asked });
+  if (asked) say('Look at the phone: allow the camera there, or choose "With video".');
+});
+function phoneCamera(on) {
+  phoneFilms = on;
+  const chosen = $('cam').value;
+  if (on && chosen === 'own') {
+    if (state.recording) return; // the running video goes on. See setInterval below
+    toast('The phone films now, so the webcam is off.');
+  }
+  if (on) chooseCamera('duet');
+  else if (chosen === 'duet') {
+    $('cam').value = '';
+    if (asked) toast("The phone's camera is off. Look at the phone.");
+  }
+  if (on || asked) aboutPhone(); // the usual line again
+  asked = false;
+  drawPhone();
+}
 let waiting = false; // the phone has recorded a voice that isn't here yet
 let filmComing = false; // and a video of which only a part is here
 const FILM_COMING = 'The phone is sending its video…';
@@ -77,7 +104,11 @@ function tell(asked) {
   if (song !== sentSong) link.say(JSON.parse(song));
   sentSong = song;
 }
-setInterval(() => hasPhone() && changes() !== told && tell(), 50);
+setInterval(() => {
+  if (!hasPhone()) return;
+  if (changes() !== told) tell();
+  if (phoneFilms && $('cam').value === 'own' && !state.recording) phoneCamera(true);
+}, 50);
 
 /* What the phone asks for. Both people have the same rights, but nothing from the phone changes a recording that runs: it can only
    end it. These messages come from outside, so only a short text and the words of the buttons count. */
@@ -143,10 +174,7 @@ async function openDuet(secret) {
       if (news.asked) tell(news.asked);
       if (typeof news.wish === 'string' && news.wish.trim()) wish(news.wish, news.by);
       if (news.press) press(news.press, news.key);
-      if ('camera' in news) {
-        phoneFilms = news.camera === true;
-        drawPhone();
-      }
+      if ('camera' in news) phoneCamera(news.camera === true);
       if (news.nothing) {
         waiting = false;
         if (state.view === 'edit') say('The phone recorded nothing.', true);
@@ -303,6 +331,7 @@ function onMessage(news) {
   if (news.over) return location.replace(location.pathname);
   if (news.answer) return showAnswer(news.answer, ({ key }) => askPc('https://youtu.be/' + key));
   if ('song' in news) return openSongOfPc(news);
+  if ('film' in news) return filmHere(news.film === true);
   hearPc(news);
   if (news.round === state.round) return;
   if (state.recording) sendVoice();
@@ -315,6 +344,12 @@ function onMessage(news) {
     startVideo(mic);
   }
   drawButtons();
+}
+// The camera was chosen on the computer
+function filmHere(on) {
+  if (state.recording || on === ($('cam').value === 'own')) return;
+  chooseCamera(on ? 'own' : '');
+  if (!on) cameraSays('The computer switched this camera off.');
 }
 function openSongOfPc({ song, lyrics, ...songs }) {
   const isNew = song?.key !== state.song?.key;

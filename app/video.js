@@ -8,7 +8,7 @@ import { loadFile, loadSound, loadTakes, saveDetails, saveFile, unsaved } from '
 export const WORDS = {
   on: 'Put on headphones. The video has no music.',
   blocked: 'The camera is blocked. Press the icon next to the web address, allow the camera, and try again.',
-  none: 'No camera found. In a duet, the phone can film: choose "With video" there.',
+  none: 'No camera found.',
   nonePhone: 'No camera found on this phone.',
   busy: 'Another program is using the camera. Close it and try again.',
   cannot: "This browser can't record video, so only your voice is recorded.",
@@ -58,11 +58,12 @@ const CAM_ERRORS = { NotAllowedError: WORDS.blocked, NotFoundError: WORDS.none, 
 export const whyNot = (e, phone) =>
   (phone && e?.name === 'NotFoundError' ? WORDS.nonePhone : CAM_ERRORS[e?.name]) || WORDS.other + (e?.message || e);
 const onPhone = () => document.body.classList.contains('phone'); // it joined a duet
-// A computer can let a phone film instead (camera.js). In a duet the phone has its own switch, and what has only a touchscreen has a camera
-const alone = () => !document.body.classList.contains('duet') && !onPhone() && !matchMedia('(hover:none)').matches;
+// A computer can let a phone film instead: one that only films (camera.js), or the one that sings in a duet (duet.js).
+// What has only a touchscreen has a camera
+const canChoose = () => !onPhone() && !matchMedia('(hover:none)').matches;
 let cam = null; // the camera's stream
 let opening = false;
-let phone; // the choice "Phone"
+let phone; // the choice "Phone". Its value is 'phone', or 'duet' in a duet
 
 // What the camera sees, small on Sing. A phone's picture stands in the same place and is also in the window camDlg (camera.js)
 let live = null; // from a phone: { stream, front }
@@ -86,9 +87,15 @@ function closeCam() {
   showPicture();
   toPc(null);
 }
+// Also when the other device films: never two at the same time
+export function chooseCamera(value) {
+  $('cam').value = value;
+  $('cam').dispatchEvent(new Event('change'));
+}
 function switchOff(why) {
   $('cam').value = '';
-  closeCam();
+  if (cam) closeCam();
+  else toPc(null);
   // While recording, the status line counts the seconds
   if (state.recording) toast(why);
   else tell(why, true);
@@ -109,7 +116,7 @@ async function openCam() {
     if (voice) startVideo(voice); // Record was pressed while the browser asked for the camera
   } catch (e) {
     const still = $('cam').value === 'own'; // or something else was chosen while the browser asked
-    if (still && e?.name === 'NotFoundError' && alone()) usePhone();
+    if (still && e?.name === 'NotFoundError' && canChoose()) chooseCamera(phone.value);
     else if (still) switchOff(whyNot(e, onPhone()));
   }
   opening = false;
@@ -119,7 +126,12 @@ function followSwitch() {
   const is = (name) => document.body.classList.contains(name);
   const hearing = is('hearing') && !state.recording; // Record ends the listening
   $('cam').disabled = state.recording || hearing; // the video begins and ends with the voice
-  if (alone() !== phone.isConnected) alone() ? $('cam').append(phone) : phone.remove(); // not every browser can hide it
+  if (!canChoose()) phone.remove(); // not every browser can hide it
+  const kind = is('duet') ? 'duet' : 'phone';
+  if (phone.value !== kind && !state.recording) {
+    if (phone.selected) $('cam').value = ''; // that was the other phone
+    phone.value = kind;
+  }
   if ($('cam').value === 'own' && document.body.dataset.view === 'sing' && !is('big') && !hearing) openCam();
   else if (!opening) closeCam();
 }
@@ -338,9 +350,9 @@ async function download() {
 }
 
 /* ---------- The page ---------- */
-let clock, tell, usePhone, toPc; // from player.js, duet.js (cameraSays, cameraToPc) and camera.js, handed over by main.js
+let clock, tell, toPc; // from player.js and duet.js (cameraSays, cameraToPc), handed over by main.js
 export function setup(...parts) {
-  [clock, tell, usePhone, toPc] = parts;
+  [clock, tell, toPc] = parts;
   watchSwitch();
   // An upright picture from a phone gets its room on Edit (style.css)
   $('film').onloadedmetadata = ({ target: film }) => {

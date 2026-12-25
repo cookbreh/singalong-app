@@ -37,8 +37,9 @@ Sing with someone in the same room, with a phone
      the computer. The phone shows the same lyrics and records too.
   3. After "Stop", the phone sends its voice to the computer. There you hear
      both, and "Computer" and "Phone" each have their own volume and timing.
-     The phone can film too: choose "With video" on the phone before you
-     record. The computer shows it live, and gets the video with the voice.
+     One camera can film too: choose "Webcam" or "Phone" on the computer, or
+     "With video" on the phone, before you record. The computer shows the
+     phone's picture live, and gets the video with the voice.
   4. "Songs" on the phone is for choosing: add a song there, start the next
      one, or press "Record" and "Play" of the computer from where you are.
   If the connection breaks for good, the voice stays on the phone. Open

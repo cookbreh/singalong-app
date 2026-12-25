@@ -177,10 +177,21 @@ try {
       'switched off, its usual line is back and the camera is closed',
       (await says(phone, 'Ready.')) && (await phone.isHidden('#camView')),
     );
+    // Only one films, and both devices say which one
+    const chosen = (page, value) => comes(page, (value) => cam.value === value && camView.hidden === !value, value);
+    await pc.selectOption(camera, 'own');
+    await comes(pc, () => camView.videoWidth > 0);
     await phone.selectOption(camera, 'own');
+    check('the phone films: the webcam goes off', await chosen(pc, 'duet'), await pc.inputValue(camera));
+    check('and the computer says it', (await pc.textContent('#toast')).includes('the webcam is off'), await pc.textContent('#toast'));
+    await pc.selectOption(camera, 'own');
+    check('the webcam films: the camera of the phone goes off', await chosen(phone, ''), await phone.inputValue(camera));
+    check('and the phone says it', await says(phone, 'The computer switched this camera off.'), await status(phone));
+    check('the webcam stays on', (await comes(pc, () => camView.videoWidth > 0)) && (await pc.inputValue(camera)) === 'own');
+    await pc.selectOption(camera, 'duet');
+    check('chosen on the computer, the phone films', (await chosen(phone, 'own')) && (await chosen(pc, 'duet')));
     await comes(phone, () => document.getElementById('camView').videoWidth > 0);
     check('the computer shows it live', (await comes(pc, () => camView.videoWidth > 0)) && (await pc.isVisible('#camView')));
-    check('and has no camera open itself', !(await pc.inputValue('#cam')));
     await record(pc, phone, 6);
     check('the voice arrives', await says(pc, 'Both voices play'), await status(pc));
     const { take, file, takes, files } = await phoneTake(pc);

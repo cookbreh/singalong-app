@@ -13,7 +13,7 @@ import { copyHere, onShare } from './share.js?v=25';
 import { linkedSongs } from './playlist.js?v=25';
 import { isBy, linkedVideo } from './titles.js?v=25';
 import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=25';
-import { fetching, filmFor, keepFilm, showLine, usePhone } from './camera.js?v=25';
+import { fetching, filmFor, keepFilm, showLine } from './camera.js?v=25';
 import { endVideo, keepVideo, saveVideo, setup as setupVideo, startVideo } from './video.js?v=25';
 
 /* ---------- The three steps ---------- */
@@ -515,7 +515,7 @@ setInterval(() => {
 // From the Share menu of an Android phone (manifest.webmanifest): the shared link arrives after "?"
 const shared = linkedVideo([...new URLSearchParams(location.search).values()].join(' '));
 if (shared) history.replaceState(null, '', location.pathname + '#song=' + shared);
-setupVideo(clock, cameraSays, usePhone, cameraToPc);
+setupVideo(clock, cameraSays, cameraToPc);
 show('song');
 updateButtons();
 loadTakes()

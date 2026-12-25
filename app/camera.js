@@ -30,7 +30,7 @@ let goneSoon, told, sentSong;
 
 const newCode = (code) => showCode('camera', (secret = code));
 // "Phone" was chosen, or there is no other. The window shows the code, and then what the phone sees
-export function usePhone() {
+function usePhone() {
   if (state.song) state.source.pause(); // the window lies over the song's video
   shut = false;
   if (!secret) connect(newSecret());
@@ -114,7 +114,7 @@ setInterval(() => {
   if (changes() !== told && link) tell();
   if (!linked || !hasPhone() || state.recording || fetching()) return;
   end();
-  toast('In a duet, the phone that sings can film too: choose "With video" there.');
+  toast('In a duet, the phone that sings films. For that, choose "Phone" again.');
 }, 50);
 
 async function connect(first) {
