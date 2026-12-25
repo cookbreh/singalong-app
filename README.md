@@ -28,6 +28,7 @@ This preview has no sound. [Watch it with sound](https://cookbreh.github.io/sing
 - Afterwards you set how loud your voice and the music are, and move your voice if it is early or late.
 - Brings a song from YouTube into Singalong with one click: with the button "Sing this" in your bookmarks bar, or as a small browser extension.
 - Keeps your recordings on your computer. There is no account.
+- Saves every second while you record. If the browser closes, what you sang until then is in the list at the next start.
 - Copies your recordings to your other device: scan a QR code, and phone and computer send each other what is missing.
 
 ![Listening to the recording, with its volume and timing](docs/edit.png)

@@ -1,18 +1,18 @@
 // Two people in one room sing one song. The PC plays it, a phone shows the same lyrics and records the second voice.
 // The phone opens this app with the QR code. From then on it follows the PC, which tells it the song, the lyrics, the time
 // and when to record. Its recording goes straight to the PC. On its page "Songs" the phone asks the PC for songs.
-import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=28';
-import { clock, hearPc, songNow, sources } from './player.js?v=28';
-import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=28';
-import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=28';
-import { nextLine } from './next.js?v=28';
-import { hasKey } from './search.js?v=28';
-import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=28';
-import { deleteTake, saveTake } from './storage.js?v=28';
-import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=28';
-import { at16k, toBuffer } from './sound.js?v=28';
-import { newSecret, openLink } from './link.js?v=28';
-import { qrCode } from './qr.js?v=28';
+import { $, clamp, el, niceTitle, now, say, setText, state, toast } from './base.js?v=29';
+import { clock, hearPc, songNow, sources } from './player.js?v=29';
+import { beginRecording, endRecording, openMic, stayAwake } from './recorder.js?v=29';
+import { focusLyrics, lyricsNow, showLyricsOfPc } from './lyrics.js?v=29';
+import { nextLine } from './next.js?v=29';
+import { hasKey } from './search.js?v=29';
+import { askFor, drawNext, nextList, showAnswer } from './upnext.js?v=29';
+import { deleteTake, dropParts, saveTake, tidy } from './storage.js?v=29';
+import { checkedVideo, chooseCamera, endVideo, keepVideo, showLive, startVideo } from './video.js?v=29';
+import { at16k, toBuffer } from './sound.js?v=29';
+import { newSecret, openLink } from './link.js?v=29';
+import { qrCode } from './qr.js?v=29';
 
 export const WEBSITE = 'https://cookbreh.github.io/singalong-app/app/'; // a phone gives its microphone only to https pages
 export const version = document.querySelector('[name=singalong-version]').content;
@@ -231,7 +231,7 @@ try {
 // 0 if they heard too little in common: then the clocks alone must do.
 export async function lateness(...voices) {
   const heard = await Promise.all(voices.map(async ({ pcm, sr, start }) => ({ sound: await at16k(toBuffer(pcm, sr)), start })));
-  const worker = new Worker('together.js?v=28', { type: 'module' });
+  const worker = new Worker('together.js?v=29', { type: 'module' });
   const late = await new Promise((done) => {
     worker.onmessage = ({ data }) => done(data);
     worker.onerror = () => done(0);
@@ -340,7 +340,7 @@ function onMessage(news) {
     camNote = null;
     if (sending) toast('The rest of your last recording is sent after this song.');
     showPage('sing');
-    beginRecording(mic);
+    beginRecording(mic, crypto.randomUUID(), { song: state.song });
     startVideo(mic);
   }
   drawButtons();
@@ -436,9 +436,11 @@ function askPc(text) {
 
 async function sendVoice() {
   const { round, song } = state;
+  const { id } = mic;
   const film = endVideo(); // before the voice, as on the computer
   const result = endRecording(true);
   if (!result) {
+    dropParts(id);
     link.say({ nothing: true });
     return showStatus();
   }
@@ -446,13 +448,14 @@ async function sendVoice() {
   sending++;
   showStatus();
   // The phone keeps it until the PC has it. If this page closes before, it is in the phone's own list of recordings.
-  const take = { ...voice, id: crypto.randomUUID(), length: pcm.length / voice.sr, made: Date.now(), song, fx: {} };
+  const take = { ...voice, id, length: pcm.length / voice.sr, made: Date.now(), song, fx: {} };
   await saveTake(take, pcm).catch(() => {});
   const kept = keepVideo(take, pieces, film).catch(() => {}); // the voice doesn't wait for it
   await link.sendFile(new Blob([new Int16Array(pcm.map((v) => clamp(v, -1, 1) * 32767))]), { voice, song, round, loudest });
   // The video is a second file without a song: a computer with an older version would leave it alone.
   // One that doesn't know videos at all keeps none: then the recording stays in this phone's own list, with its video
   const video = await kept;
+  tidy(id);
   const taken = video && takesVideo; // read once: the computer's page may be another one afterwards
   if (taken) await link.sendFile(video, { video: take.video, round });
   if (!video || taken) deleteTake(take.id);
