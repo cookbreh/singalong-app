@@ -1,7 +1,7 @@
 // "Download" and "Share" on Edit: one file with what was recorded. With a video it holds the picture and the voice.
-import { $, closeToast, el, niceTitle, setText, state, toast } from './base.js?v=40';
-import { songPlaysAlong, soundFile } from './edit.js?v=40';
-import { filmFile } from './video.js?v=40';
+import { $, closeToast, el, niceTitle, setText, state, toast } from './base.js?v=41';
+import { songPlaysAlong, soundFile } from './edit.js?v=41';
+import { filmFile } from './video.js?v=41';
 
 const hasFilm = () => !$('film').hidden;
 const withMusic = () => songPlaysAlong() && state.song.kind === 'file'; // YouTube's music never goes into a file

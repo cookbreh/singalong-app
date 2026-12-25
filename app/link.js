@@ -1,7 +1,7 @@
 // A direct connection between two pages, for small messages, for files, and for what the phone's camera sees. The phone calls and the PC answers.
 // The phone calls again by itself after a reload, a lock or a lost network, so the PC's page only has to stay open.
 // A TV loads this file too (tv-page.js), so nothing here may be newer than Chromium 68: no "?.", for example. tests/tv.test.js finds it.
-import { introduce } from './introduce.js?v=40';
+import { introduce } from './introduce.js?v=41';
 
 const PIECE = 16 * 1024; // bytes of a file in one message
 const RING_AGAIN = 2000; // milliseconds

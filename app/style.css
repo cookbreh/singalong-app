@@ -5,14 +5,14 @@
 @font-face{font-family:Finlandica;font-weight:400 700;font-display:swap;src:url(finlandica-cyrillic.woff2);unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
 :root{
  color-scheme:light dark;
- --paper:light-dark(#fbfcfc,#101516);--card:light-dark(#fff,#1b2224);--soft:light-dark(#e3e8e8,#242d2f);--line:light-dark(#d6dcdc,#2d3739);
- --ink:light-dark(#12191b,#edf1f0);--dim:light-dark(#545f62,#a0abac);--warn:light-dark(#b3261e,#ffa79c);
- --bar:light-dark(#eef1f1,#161c1e); /* the sidebar, and the strip with "Record" */
- --voice:light-dark(#ffc53a,#f7bb33);--on-voice:#12191b; /* yellow is your voice, and nothing else */
+ --paper:light-dark(#fdfcfa,#181412);--card:light-dark(#fff,#241e1b);--soft:light-dark(#efe9e2,#2f2723);--line:light-dark(#e2dad0,#3a312c);
+ --ink:light-dark(#2a211d,#f3ece5);--dim:light-dark(#6b5f58,#b3a69c);--warn:light-dark(#b3261e,#ffa79c);
+ --bar:light-dark(#f7f3ee,#1f1917); /* the sidebar, and the strip with "Record" */
+ --voice:light-dark(#8e2f3c,#e39a92);--on-voice:light-dark(#fff,#241513); /* this colour is your voice, and nothing else */
  --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(92px,6.6vw,112px);--r:14px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip */
  --glide:cubic-bezier(.2,.8,.2,1)
 }
-@supports not (color:light-dark(#000,#fff)){:root{--paper:#fbfcfc;--card:#fff;--soft:#e3e8e8;--line:#d6dcdc;--ink:#12191b;--dim:#545f62;--warn:#b3261e;--bar:#eef1f1;--voice:#ffc53a}} /* phones from before 2024 */
+@supports not (color:light-dark(#000,#fff)){:root{--paper:#fdfcfa;--card:#fff;--soft:#efe9e2;--line:#e2dad0;--ink:#2a211d;--dim:#6b5f58;--warn:#b3261e;--bar:#f7f3ee;--voice:#8e2f3c;--on-voice:#fff}} /* phones from before 2024 */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -27,7 +27,7 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:10px;mi
 @media(hover:hover){button:hover:not(:disabled){box-shadow:inset 0 0 0 1.5px var(--ink)}} /* after a tap it would stay */
 button:disabled{opacity:.35;cursor:default}
 .solid{background:var(--ink);color:var(--paper);box-shadow:none}
-@media(hover:hover){.solid:hover:not(:disabled){background:light-dark(#2b3639,#fff);box-shadow:none}}
+@media(hover:hover){.solid:hover:not(:disabled){background:light-dark(#463a34,#fff);box-shadow:none}}
 .text{min-height:44px;padding:0 12px;border-radius:10px;box-shadow:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--dim);font-weight:550;transition:background .15s,color .15s}
 @media(hover:hover){.text:hover:not(:disabled){color:var(--ink);background:var(--soft);box-shadow:none}}
 .privacy,:is([data-status],#toast,.note) .text{min-height:0;padding:0;border-radius:3px;color:inherit;font-weight:650;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;background:none!important}
@@ -99,39 +99,34 @@ nav button{flex-direction:column;gap:4px;min-height:62px;padding:6px 2px;border-
 nav button.i::before{width:27px;height:27px}
 @media(hover:hover){nav button:hover:not(:disabled){color:var(--ink);background:var(--soft);box-shadow:none}}
 nav button[aria-current]{background:var(--ink)!important;color:var(--paper)!important}
-#moreBtn{display:none}
 #open{margin-top:clamp(8px,2.4vh,26px);display:grid;gap:8px;font-size:clamp(14px,.95vw,16px);line-height:1.2;font-weight:600;text-align:center}
 #open:not(:has(#songTitle:not(:empty))){display:none}
 #songPic{width:100%}
 #songTitle span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;animation:come .4s var(--glide)}
-#foot{position:static;margin:auto 0 0;width:auto;height:auto;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;color:inherit;background:none;overflow:visible}
-#foot button{min-height:58px;font-size:clamp(13px,.88vw,15px);font-weight:550}
-#foot button.i::before{width:21px;height:21px}
-#foot button:not(#duetBtn,#tvBtn),#duetBtn:has(+[hidden]){grid-column:1/-1}
-#foot svg{width:21px;fill:currentColor;fill-rule:evenodd;shape-rendering:crispEdges}
-.duet #duetBtn,.tv #tvBtn{color:var(--ink);background:var(--soft)} /* a phone or a TV is there */
+#foot{position:fixed;inset:auto auto 14px calc(var(--rail) + 8px);margin:0;width:max-content;max-width:calc(100vw - 24px);padding:8px;border:0;color:inherit;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 14px 40px #2a1d1526}
+#foot:not(:popover-open){display:none}
+#moreBtn{anchor-name:--more}
+@supports(top:anchor(--more top)){@media(min-height:560px){#foot{top:anchor(--more top,200px);bottom:auto}}} /* beside "More" */
+#foot:popover-open{gap:0;animation:come .2s var(--glide)}
+#foot button{flex-direction:row;justify-content:start;gap:14px;min-height:60px;padding:8px 20px 8px 14px;color:var(--ink);font-size:17px;font-weight:650;text-align:left;& small{font-size:14px}}
+#foot :is(svg,button.i::before){flex:none;width:24px;height:24px}
+#foot svg{padding:2px;fill:currentColor;fill-rule:evenodd;shape-rendering:crispEdges}
+:is(.duet #duetBtn,.tv #tvBtn),:is(.duet,.tv) #moreBtn{color:var(--ink);background:var(--soft)} /* a phone or a TV is there */
 .recording nav button:not([aria-current]){opacity:0;visibility:hidden} /* while you sing, what you don't need steps back */
 @media(max-width:999px){:root{--rail:96px}#obi{padding-inline:6px}}
-@media(max-height:720px){#obi{padding-top:12px}nav button{min-height:52px}#foot button{min-height:48px}#songPic{display:none}}
+@media(max-height:720px){#obi{padding-top:12px}nav button{min-height:52px}#foot button{min-height:54px}#songPic{display:none}}
 @media(max-height:600px){#open{display:none}}
-/* No room for the foot: it opens from "More" */
-@media(max-height:500px),(orientation:portrait) and (max-width:700px){
- #moreBtn{display:inline-flex}
- #foot{position:fixed;inset:auto 8px calc(var(--tabs) + 8px) auto;margin:0;grid-template-columns:1fr;min-width:210px;padding:8px;background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 14px 40px #0b161833}
- #foot:not(:popover-open){display:none}
- #foot button{grid-column:1;flex-direction:row;justify-content:flex-start;gap:12px;min-height:50px;padding:0 14px;font-size:16px}
-}
 @media(max-height:500px){ /* a phone on its side */
  :root{--rail:68px;--pad:16px;--band:64px}
  #obi{padding:8px 4px}h1{margin-bottom:4px;font-size:0}h1 svg{width:34px}
  nav button{min-height:46px;gap:1px;font-size:13px}nav button.i::before{width:22px;height:22px}
- #foot{inset:auto auto 8px 76px}
 }
 @media(orientation:portrait) and (max-width:700px){ /* a phone: the steps stand at the bottom, where the thumb is */
  :root{--rail:0px;--tabs:64px;--pad:20px;--band:88px}
  body{grid-template:auto 1fr/minmax(0,1fr);padding-bottom:var(--tabs)}
  #obi{display:contents}
  h1,#open{display:none}
+ #foot{inset:auto 8px calc(var(--tabs) + 8px) auto!important}
  nav:not(#foot){position:fixed;inset:auto 0 0;z-index:8;height:var(--tabs);grid-template-columns:repeat(4,1fr);padding:5px 10px;background:var(--bar)}
  nav:not(#foot) button{min-height:54px;gap:2px;font-size:14px}nav:not(#foot) button.i::before{width:24px;height:24px}
  [data-view=song] h1{display:flex;align-items:center;gap:9px;margin:18px var(--pad) 0;font-size:20px;& svg{width:34px}}
@@ -151,7 +146,7 @@ small:empty{display:none}
 .songs .note{cursor:auto;flex-wrap:wrap;gap:4px 20px;padding:8px 12px;color:var(--dim);font-size:.94em}
 .songs .note .text{width:auto;color:var(--ink)}
 
-#v-song{grid-column:1/-1;width:100%;max-width:1500px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(26px,4.4vh,48px) clamp(32px,4vw,72px);align-content:start;padding:clamp(24px,7vh,84px) var(--pad) 28px}
+#v-song{grid-column:1/-1;width:100%;max-width:1500px;margin:auto;display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:clamp(26px,4.4vh,48px) clamp(28px,2.8vw,52px);align-content:start;padding:clamp(24px,7vh,84px) var(--pad) 28px}
 #v-song>*{grid-column:1/-1}
 #loadForm{justify-self:center;width:min(100%,clamp(640px,50vw,900px));position:relative;z-index:2}
 #loadForm [for=link]{display:block;text-align:center;font-size:clamp(33px,3.5vw,62px);font-weight:700;letter-spacing:-.03em;word-spacing:-.09em;line-height:1.05;margin-bottom:clamp(16px,3vh,32px);text-wrap:balance}
@@ -161,7 +156,7 @@ small:empty{display:none}
 #ask>:is(button,label){flex:none}
 #go{border-radius:12px;height:calc(100% - 20px)}
 #go::after{content:"";width:1.35em;height:1.35em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
-#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:20px;padding:8px;box-shadow:0 0 0 1px var(--line),0 18px 50px #0b161833}
+#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:20px;padding:8px;box-shadow:0 0 0 1px var(--line),0 18px 50px #2a1d1526}
 #v-song [data-status]{justify-self:center;max-width:min(100%,clamp(640px,50vw,900px));color:var(--ink)}
 #v-song .warn[role=status]{color:var(--warn)}
 #v-song [data-status]:empty,#v-song:has([data-status]:not(:empty)) .hint{display:none}
@@ -174,38 +169,35 @@ small:empty{display:none}
 .shelf .open{padding:0;border-radius:var(--r);box-shadow:none;white-space:normal;font-weight:500;text-align:left}
 .shelf .open .pic{border-radius:var(--r);transition:scale .6s var(--glide)}
 @media(hover:hover){.shelf .open:hover{box-shadow:none;& b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}}}
-/* The last song is large, and beside it are the recordings: five rows are as high as the picture */
+/* What you may want to sing is at the top: the last song, large, and beside it songs by the singers you sang. Your recordings are below */
 #goOn{grid-column:1}
-#library{grid-column:2;container-type:inline-size}
-#goOn[hidden]+#library,#goOn:has(+[hidden]){grid-column:1/-1;width:100%;max-width:820px;justify-self:center}
+#sung,#goOn:not([hidden])+[hidden]+#library{grid-column:2}
+#library{container-type:inline-size}
+#goOn:has(+[hidden]+[hidden]),[hidden]+[hidden]+#library{grid-column:1/-1;width:100%;max-width:820px;justify-self:center}
 #resume{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& :is(.pic,.chip){grid-area:1/1}}
 #resume>span:not(.chip){padding:11px 2px 0;& b{font-size:clamp(20px,1.6vw,27px);letter-spacing:-.02em}}
-.chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#12191b;font-weight:650}
-#takes{display:grid;gap:max(8px,1.1cqw)}
+.chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#2a211d;font-weight:650}
+#takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:12px clamp(20px,3cqw,44px)}
 .take{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;position:relative}
 #takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& .pic{--w:100%;border-radius:9px}& b{-webkit-line-clamp:1}}
-#takes:not(.all) .take:nth-child(n+6){display:none}
-.wave{container-type:inline-size;height:clamp(38px,8cqw,56px);padding:5px 12px;border-radius:9px;background:var(--voice)}
-.wave svg{display:block;width:100%;height:100%;fill:none;stroke:var(--on-voice);stroke-width:1.5cqw;stroke-linecap:round;& path{vector-effect:non-scaling-stroke}}
+#takes:not(.all) .take:nth-child(n+7){display:none}
+.wave{container-type:inline-size;height:clamp(38px,8cqw,56px);padding:5px 12px;color:var(--voice)}
+.wave svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5cqw;stroke-linecap:round;& path{vector-effect:non-scaling-stroke}}
 @container(max-width:470px){#takes .open{grid-template:auto auto/112px minmax(0,1fr);gap:4px 14px;& .pic{grid-row:1/3}& .wave{height:26px;padding:3px 8px;border-radius:7px;align-self:start}& span:not(.wave){align-self:end}}}
 #allTakes{margin:8px 0 0 -12px}
 .menu>summary{width:44px;justify-content:center;border-radius:10px;color:var(--dim)}
 .menu>summary::after{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
 @media(hover:hover){.menu>summary:hover{background:var(--soft);color:var(--ink)}}
-.menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:13px;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #0b161833!important}
-#sung ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.5vw,26px)}
-#sung .open{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& span{padding:9px 2px 0}}
+.menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:13px;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #2a1d1526!important}
+#sung ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.1vw,18px) clamp(14px,1.3vw,22px)}
+#sung .open{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& span{padding:7px 2px 0}& b{-webkit-line-clamp:1}}
 @media(hover:hover){:is(#resume,#sung .open):hover .pic{scale:1.025}}
 #v-song>small{text-align:center;font-size:14px}
 /* The first visit: the field alone, in the middle */
 @media(min-height:501px){#v-song:not(:has(.shelf:not([hidden]))){min-height:calc(100dvh - var(--tabs));padding-block:0 24px;grid-template-rows:1fr auto auto auto auto 1fr;& #loadForm{align-self:end}& small{align-self:end}}}
-@media(max-width:1199px){#v-song{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:32px}}
 @media(max-width:819px){
  #v-song{grid-template-columns:minmax(0,1fr)}
- :is(#goOn,#library){grid-column:1/-1!important;max-width:none!important}
-}
-@media(max-width:700px){
- #sung ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(#goOn,#sung,#library){grid-column:1/-1!important;max-width:none!important}
 }
 @media(max-width:560px){
  #v-song{padding-top:18px;gap:28px}
@@ -276,11 +268,11 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lines.moving:not(:has(.past)){--fade:0px}
 #lines.moving{padding-top:12px}
 #lines.moving::after{content:"";display:block;height:60%}
-#lines button{position:relative;display:block;width:100%;min-height:0;padding:.2em 0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:left;font-size:var(--text,calc(14px + 6.4cqw));font-weight:700;line-height:1.08;letter-spacing:-.022em;word-spacing:-.09em;color:var(--dim);overflow-wrap:anywhere;text-wrap:balance;transition:color .3s}
+#lines button{position:relative;display:block;width:100%;min-height:0;padding:.17em 0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:left;font-size:var(--text,clamp(21px,12px + 2.7cqw,36px));font-weight:650;line-height:1.16;letter-spacing:-.015em;word-spacing:-.09em;color:var(--dim);overflow-wrap:anywhere;text-wrap:balance;transition:color .3s}
 @media(hover:hover){#lines button:hover{color:var(--ink)}}
 #lines button.past{color:color-mix(in srgb,var(--dim) 82%,var(--paper))}
 #lines button.cur,#lines.rough button{color:var(--ink)}
-:is([data-view=sing]:not(.big),.words) #lines{& button:not(.text){transform:scale(.76);transform-origin:0 50%;transition:transform .5s var(--glide),color .3s}& .cur:not(.text),&.rough button:not(.text){transform:none}&.rough button{font-size:calc(13px + 4.4cqw)}} /* the line to sing now is the largest */
+:is([data-view=sing]:not(.big),.words) #lines{& button:not(.text){transform:scale(.86);transform-origin:0 50%;transition:transform .5s var(--glide),color .3s}& .cur:not(.text),&.rough button:not(.text){transform:none}&.rough button{font-size:clamp(18px,11px + 2.2cqw,30px)}} /* the line to sing now is the largest */
 #lines .verse:not(:first-child){margin-top:.7em}
 #lines .waiting::before{content:"";position:absolute;left:calc(5px - var(--mark));top:calc(.76em - 5px);width:10px;height:10px;border-radius:50%;background:var(--ink)} /* like #cue */
 #lines p{font-size:20px;line-height:1.5;white-space:pre-wrap;color:var(--dim)}
@@ -301,17 +293,16 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lyrStart{width:3.6em;min-height:44px;padding:0;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums;border-radius:9px}
 .recording #lyrBar{visibility:hidden}
 
-/* The strip at the bottom, always at the same place: "Record" and what belongs to it. While you sing it is yellow and shows your voice */
+/* The strip at the bottom, always at the same place: "Record" and what belongs to it. While you sing it is white and shows your voice */
 .band{color:inherit}
 #live{display:none}
 body:not(.big,.phone) .band{position:fixed;inset:auto 0 var(--tabs) var(--rail);z-index:6;height:var(--band);display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(12px,1.8vw,32px);padding:0 var(--pad);background:var(--bar);isolation:isolate}
-body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--voice);clip-path:circle(0 at calc(var(--pad) + 80px) 50%);transition:clip-path .55s cubic-bezier(.5,0,.2,1)}
+body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--card);box-shadow:inset 0 1px var(--line);clip-path:circle(0 at calc(var(--pad) + 80px) 50%);transition:clip-path .55s cubic-bezier(.5,0,.2,1)}
 .recording .band::before,#v-edit .band::before{clip-path:circle(150% at calc(var(--pad) + 80px) 50%)!important}
-.recording .band,#v-edit .band{color:var(--on-voice)}
 .band>.solid{flex:none;gap:12px;height:clamp(56px,4.4vw,72px);min-width:clamp(140px,11.5vw,206px);padding:0 24px 0 20px;border-radius:18px;font-size:clamp(20px,1.55vw,27px);font-weight:700;letter-spacing:-.015em}
-#rec{background:var(--voice);color:var(--on-voice)}
-@media(hover:hover){#rec:hover:not(:disabled){background:color-mix(in srgb,var(--voice) 86%,var(--on-voice))}}
-.recording #rec,#v-edit .band>.solid{background:var(--on-voice)!important;color:#fff}
+body:not(.recording) #rec{background:var(--voice);color:var(--on-voice)}
+@media(hover:hover){body:not(.recording) #rec:hover:not(:disabled){background:color-mix(in srgb,var(--voice) 88%,var(--ink))}}
+:is(#live,#wave){color:var(--voice)}
 .band :focus-visible{outline-color:currentColor}
 .recording #live{display:block;flex:1;align-self:center;height:74%}
 .band #extras{flex:1;display:flex;justify-content:flex-end;gap:4px}
@@ -344,6 +335,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
  & #next{grid-area:4/1/auto/-1;padding-top:6px}
  & #nextNow{top:6px}
  & #more{grid-area:5/1/auto/-1}
+ & #deck:has(#nextNow[hidden]):not(:has(details[open],#camView:not([hidden]))){& #next{grid-column:1}& #next summary{margin:0}& #more{grid-area:4/2;padding-top:6px}} /* two short questions in one line */
  & #camView{grid-area:4/2/span 3;align-self:start;height:112px;max-width:40vw;margin-top:8px}
  & #deck:has(#camView:not([hidden])) :is(#next,#more){grid-column:1}
  & .lister{position:fixed;z-index:5;bottom:calc(var(--band) + var(--tabs) + 10px);right:var(--pad);width:min(356px,var(--inner) - var(--left) - var(--gap))}
@@ -354,7 +346,7 @@ body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index
  &.mostly{--left:max(200px,min(300px,var(--inner)*.3));&:not(.file){--player:200px}&.file #screen{display:none}& #player{padding-top:0}& #mostlyBox{grid-area:4/1;justify-self:start}& #next{grid-row:5}& #more{grid-row:6}& #camView{grid-area:7/1/auto/-1;justify-self:start}& #next summary{margin:0}& #nextNow{position:static;margin-top:4px}}
  /* While you sing: only the video, the lyrics and your voice. Nothing that stays moves */
  &.recording{
-  & #time{position:fixed;z-index:7;right:var(--pad);bottom:var(--tabs);height:var(--band);display:grid;align-content:center;justify-items:end;gap:3px;color:var(--on-voice);font-weight:700;line-height:1}
+  & #time{position:fixed;z-index:7;right:var(--pad);bottom:var(--tabs);height:var(--band);display:grid;align-content:center;justify-items:end;gap:3px;font-weight:700;line-height:1}
   & #now{font-size:clamp(22px,1.8vw,32px);letter-spacing:-.02em}
   & #len{color:inherit;font-size:max(15px,.8em);font-weight:550;&::before{content:none}}
   & #live{margin-right:clamp(56px,4.4vw,84px)}
@@ -500,7 +492,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
  & main:has(#film:not([hidden])) #screen{display:none}
  & #v-sing{grid-area:3/2;margin-bottom:12px}
  & #v-sing>:not(#lines){display:none}
- & #lines{--mark:0px;--fade:28px;--text:calc(14px + 3.2cqw)}
+ & #lines{--mark:0px;--fade:28px;--text:clamp(18px,12px + 2cqw,26px)}
  & #lines .waiting::before{display:none}
  & #tools{grid-area:4/2;align-content:end}
  &:not(:has(#nextNow:not([hidden]))) #next{display:none}
@@ -591,7 +583,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 .phone:not(.recording) .band:not([hidden]) #extras,.phone #next:not([hidden])~#deck #camView{display:none}
 .phone #camView{order:-1;height:72px}
 /* While both sing, the strip is yellow and shows the voice */
-.phone.recording #deck{background:var(--voice);color:var(--on-voice);& :focus-visible{outline-color:currentColor}}
+.phone.recording #deck{background:var(--card)}
 .phone.recording .band[hidden]{flex:2 1 6em}
 .phone.recording #deck [data-status]:not(.warn){font-weight:700;font-variant-numeric:tabular-nums}
 .phone #live{height:56px}
@@ -650,7 +642,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 
 /* Windows. The larger ones stand in the middle, the others slide in from the side */
 dialog{border:0;border-radius:22px;padding:28px 32px 32px;width:min(600px,calc(100vw - 24px));max-height:88dvh;background:var(--card);color:var(--ink);scrollbar-width:thin}
-dialog::backdrop{background:#0b161899}
+dialog::backdrop{background:#2a1d1580}
 dialog[open]{display:grid;gap:18px}
 dialog p,dialog li{color:var(--dim)}dialog b{color:var(--ink)}
 dialog form[method]{display:flex;justify-content:space-between;align-items:center;gap:20px}

@@ -1,9 +1,9 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=40';
-import { goTo } from './edit.js?v=40';
-import { clock } from './player.js?v=40';
-import { drawStrip, wantTimes } from './listener.js?v=40';
-import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=40';
+import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=41';
+import { goTo } from './edit.js?v=41';
+import { clock } from './player.js?v=41';
+import { drawStrip, wantTimes } from './listener.js?v=41';
+import { bestFirst, guessSong, isOfSong, parseLyrics, pickLyrics, searchesFor, spreadTimes, tapsNeeded } from './titles.js?v=41';
 
 // { text, name, artist, offset, chosen, marks, guessed, found, lines: [{ t, text }] }
 // guessed: the text has no times, so they are estimated. marks: { line: time } from your taps and from the line finder.
@@ -208,7 +208,7 @@ export function drawLyrics(songTime) {
       other.classList.toggle('cur', k === i);
       other.classList.toggle('on', other === row);
     });
-    if (grows) animate(row, { transform: [`translateY(${offsetTop - row.offsetTop}px) scale(0.56)`, 'none'] }, 500, 'ease-out');
+    if (grows) animate(row, { transform: [`translateY(${offsetTop - row.offsetTop}px) scale(0.7)`, 'none'] }, 500, 'ease-out');
     const room = $('lines').clientHeight;
     const above = big ? parseFloat(getComputedStyle($('lines')).paddingTop) : room * 0.36;
     // A long line in a small room stands higher, so that all of it is seen
