@@ -6,14 +6,14 @@
 :root{
  color-scheme:light dark;
  --paper:light-dark(#fff,#0a0a0b);--card:light-dark(#fff,#151517);--soft:light-dark(#f2f2f3,#1c1c1f);--line:light-dark(#e3e3e6,#2c2c31);
- --ink:light-dark(#0b0b0c,#f5f5f6);--dim:light-dark(#62626a,#a0a0a8);--warn:light-dark(#c4221a,#ff9a92);
+ --ink:light-dark(#0b0b0c,#f5f5f6);--dim:light-dark(#62626a,#a0a0a8);--warn:light-dark(#c4221a,#ff9a92);--field:light-dark(#8a8a92,#6b6b74);
  --bar:var(--paper); /* the sidebar, and the strip with "Record": a thin line parts them from the page */
  --rec:#ff3b30; /* the dot of "Record": the only colour that is not the song's own */
  --voice:var(--ink);--sign:var(--ink);--lips:var(--paper);
- --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(92px,6.6vw,112px);--r:10px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip */
+ --rail:clamp(112px,7.4vw,144px);--tabs:0px;--pad:clamp(20px,2.8vw,64px);--band:clamp(92px,6.6vw,112px);--r:8px;--panel:16px; /* sizes: the sidebar, the phone's tabs, the edge of a page, the strip, the corners of what is pressed, and of what lies on top */
  --glide:cubic-bezier(.2,.8,.2,1)
 }
-@supports not (color:light-dark(#000,#fff)){:root{--paper:#fff;--card:#fff;--soft:#f2f2f3;--line:#e3e3e6;--ink:#0b0b0c;--dim:#62626a;--warn:#c4221a}} /* phones from before 2024 */
+@supports not (color:light-dark(#000,#fff)){:root{--paper:#fff;--card:#fff;--soft:#f2f2f3;--line:#e3e3e6;--ink:#0b0b0c;--dim:#62626a;--warn:#c4221a;--field:#8a8a92}} /* phones from before 2024 */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -24,16 +24,16 @@ h2,h3{margin:0;font-size:clamp(18px,1.35vw,23px);font-weight:600;letter-spacing:
 h3{font-size:1.06em}
 .can-search .no-key,body:not(.can-search) .with-key{display:none}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit;border-radius:0}
-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border:0;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line);font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border:0;border-radius:var(--r);background:none;box-shadow:inset 0 0 0 1px var(--line);font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
 @media(hover:hover){button:hover:not(:disabled){box-shadow:inset 0 0 0 1.5px var(--ink)}} /* after a tap it would stay */
 button:disabled{opacity:.35;cursor:default}
 .solid{background:var(--ink);color:var(--paper);box-shadow:none}
 @media(hover:hover){.solid:hover:not(:disabled){background:light-dark(#2c2c30,#d9d9dc);box-shadow:none}}
-.text{min-height:44px;padding:0 12px;border-radius:10px;box-shadow:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--dim);font-weight:450;transition:background .15s,color .15s}
+.text{min-height:44px;padding:0 12px;border-radius:var(--r);box-shadow:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--dim);font-weight:450;transition:background .15s,color .15s}
 @media(hover:hover){.text:hover:not(:disabled){color:var(--ink);background:var(--soft);box-shadow:none}}
 .privacy,:is([data-status],#toast,.note) .text{min-height:0;padding:0;border-radius:3px;color:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;background:none!important}
 :focus-visible,#wave:focus-within:has(:focus-visible),label:has(+#songFile:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
-input[type=text],select,textarea{width:100%;min-height:50px;padding:0 14px;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);background:none}
+input[type=text],select,textarea{width:100%;min-height:48px;padding:0 14px;border:0;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--field);background:none}
 select{cursor:pointer}
 select option{background:var(--card);color:var(--ink)}
 textarea{padding:12px 14px;line-height:1.5;resize:vertical}
@@ -142,10 +142,10 @@ body:not(.big,.phone) #songTitle,#moreBtn{display:none}
 }
 /* Song: one field in the middle for a name, a link or a file, and below it pictures */
 .songs{list-style:none;--w:104px}
-.songs :is([role=option],.note,button){display:flex;align-items:center;gap:16px;width:100%;padding:7px;border-radius:13px;box-shadow:none;text-align:left;white-space:normal;font-weight:400;cursor:pointer}
+.songs :is([role=option],.note,button){display:flex;align-items:center;gap:16px;width:100%;padding:7px;border-radius:15px;box-shadow:none;text-align:left;white-space:normal;font-weight:400;cursor:pointer}
 @media(hover:hover){.songs :is([role=option],button):hover:not(:disabled){background:var(--soft);box-shadow:none}}
 .songs [aria-selected=true]{background:var(--soft)}
-.pic{display:block;flex:none;width:var(--w,100%);aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--soft)}
+.pic{display:block;flex:none;width:var(--w,100%);aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);background:var(--soft)}
 i.pic{display:grid;place-items:center;color:var(--dim)}
 :is(.songs,.shelf) b{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 :is(.songs,.shelf) small{line-height:1.35}
@@ -158,13 +158,13 @@ small:empty{display:none}
 #v-song>*{grid-column:1/-1}
 #loadForm{justify-self:center;width:min(100%,clamp(640px,50vw,900px));position:relative;z-index:2}
 #loadForm [for=link]{display:block;text-align:center;font-size:clamp(33px,3.5vw,62px);font-weight:600;letter-spacing:-.03em;line-height:1.05;margin-bottom:clamp(16px,3vh,32px);text-wrap:balance}
-#ask{position:relative;display:flex;align-items:center;gap:6px;height:clamp(62px,4.8vw,84px);padding:0 10px 0 22px;background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 2px var(--ink);transition:box-shadow .2s}
-#ask:has(#link:focus){box-shadow:inset 0 0 0 3px var(--ink),0 0 0 5px var(--soft)}
+#ask{position:relative;display:flex;align-items:center;gap:6px;height:clamp(62px,4.8vw,84px);padding:0 10px 0 22px;background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--ink);transition:box-shadow .2s}
+#ask:has(#link:focus){box-shadow:inset 0 0 0 2px var(--ink),0 0 0 4px var(--soft)}
 #link{flex:1;height:100%;padding:0 8px 0 10px;box-shadow:none;outline:0;font-size:clamp(17px,1.45vw,25px);text-overflow:ellipsis}
 #ask>:is(button,label){flex:none}
-#go{border-radius:12px;height:calc(100% - 20px)}
+#go{border-radius:var(--r);height:calc(100% - 20px)}
 #go::after{content:"";width:1.35em;height:1.35em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
-#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:20px;padding:8px;box-shadow:0 0 0 1px var(--line),0 18px 50px #00000026}
+#suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--card);border-radius:var(--panel);padding:8px;box-shadow:0 0 0 1px var(--line),0 18px 50px #00000026}
 #v-song [data-status]{justify-self:center;max-width:min(100%,clamp(640px,50vw,900px));color:var(--ink)}
 #v-song .warn[role=status]{color:var(--warn)}
 #v-song [data-status]:empty,#v-song:has([data-status]:not(:empty)) .hint{display:none}
@@ -184,19 +184,19 @@ small:empty{display:none}
 #goOn:has(+[hidden]+[hidden]),[hidden]+[hidden]+#library{grid-column:1/-1;width:100%;max-width:820px;justify-self:center}
 #resume{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& :is(.pic,.chip){grid-area:1/1}}
 #resume>span:not(.chip){padding:11px 2px 0;& b{font-size:clamp(20px,1.6vw,27px);letter-spacing:-.02em}}
-.chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:11px;background:#fff;color:#2a211d;font-weight:600}
+.chip{place-self:end start;z-index:1;margin:14px;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 14px;border-radius:var(--r);background:#fff;color:#0b0b0c;font-weight:600}
 #takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(430px,40%)),1fr));gap:12px clamp(20px,3cqw,44px)}
 .take{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;position:relative}
-#takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& .pic{--w:100%;border-radius:9px}& b{-webkit-line-clamp:1}}
+#takes .open{display:grid;grid-template-columns:clamp(88px,17cqw,150px) minmax(0,1fr) minmax(0,.9fr);gap:clamp(12px,2.6cqw,20px);& .pic{--w:100%;border-radius:var(--r)}& b{-webkit-line-clamp:1}}
 #takes:not(.all) .take:nth-child(n+7){display:none}
 .wave{container-type:inline-size;height:clamp(38px,8cqw,56px);padding:5px 12px;color:var(--voice)}
 .wave svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5cqw;stroke-linecap:round;& path{vector-effect:non-scaling-stroke}}
 @container(max-width:470px){#takes .open{grid-template:auto auto/112px minmax(0,1fr);gap:4px 14px;& .pic{grid-row:1/3}& .wave{height:26px;padding:3px 8px;border-radius:7px;align-self:start}& span:not(.wave){align-self:end}}}
 #allTakes{margin:8px 0 0 -12px}
-.menu>summary{width:44px;justify-content:center;border-radius:10px;color:var(--dim)}
+.menu>summary{width:44px;justify-content:center;border-radius:var(--r);color:var(--dim)}
 .menu>summary::after{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;forced-color-adjust:none}
 @media(hover:hover){.menu>summary:hover{background:var(--soft);color:var(--ink)}}
-.menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:13px;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #00000026!important}
+.menu[open]>button{position:absolute;right:0;top:calc(50% + 24px);z-index:3;min-height:52px;padding:0 20px 0 16px;border-radius:var(--r);background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 12px 34px #00000026!important}
 #sung ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.1vw,18px) clamp(14px,1.3vw,22px)}
 #sung .open{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:0;& span{padding:7px 2px 0}& b{-webkit-line-clamp:1}}
 @media(hover:hover){:is(#resume,#sung .open):hover .pic{scale:1.025}}
@@ -229,7 +229,7 @@ main{display:grid;grid-row:2;align-content:start}
 #loadForm>.lister{margin:16px auto 0}
 #deck:has(#ytBox:not([hidden])) :is(#play,#toStart,#seek){display:none} /* YouTube's player has its own. The space key still clicks "Play" */
 :is(#now,#len){font-variant-numeric:tabular-nums}
-#camView{background:#0c1214;border-radius:10px;aspect-ratio:auto 16/9}
+#camView{background:#0c1214;border-radius:var(--r);aspect-ratio:auto 16/9}
 .mirror{transform:scaleX(-1)}
 body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-in}
 #camBox{position:relative;padding:0}
@@ -284,7 +284,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lines .verse:not(:first-child){margin-top:.7em}
 #lines .waiting::before{content:"";position:absolute;left:calc(5px - var(--mark));top:calc(.76em - 5px);width:10px;height:10px;border-radius:50%;background:var(--ink)} /* like #cue */
 #lines p{font-size:20px;line-height:1.5;white-space:pre-wrap;color:var(--dim)}
-#lines .text{width:auto;margin:14px 0;padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:18px;letter-spacing:0}
+#lines .text{width:auto;margin:14px 0;padding:12px 18px;border-radius:var(--r);background:var(--ink);color:var(--paper);font-size:18px;letter-spacing:0}
 #cue{position:absolute;z-index:1;left:3px;top:calc(var(--next,12px) - 9px);display:flex;gap:8px}
 #cue i{width:12px;height:12px;border-radius:50%;background:var(--ink)}
 #finder{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:12px 52px 6px 18px;border-radius:var(--r);background:var(--soft);font-weight:500;animation:slide .5s var(--glide)}
@@ -298,7 +298,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 #lyrBar div{display:flex;align-items:center}
 #lyrBar label{display:flex;align-items:center;gap:8px;white-space:nowrap;order:-1}
 #lyrBar div button{width:44px;min-height:44px;padding:0;box-shadow:none;font-size:22px;color:var(--ink)}
-#lyrStart{width:3.6em;min-height:44px;padding:0;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums;border-radius:9px}
+#lyrStart{width:3.6em;min-height:44px;padding:0;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums;border-radius:var(--r)}
 .recording #lyrBar{visibility:hidden}
 
 /* The strip at the bottom, always at the same place: "Record" and what belongs to it. While you sing it is white and shows your voice */
@@ -307,7 +307,7 @@ body:not(.recording) #controls:has([value=phone]:checked) #camView{cursor:zoom-i
 body:not(.big,.phone) .band{position:fixed;inset:auto 0 var(--tabs) var(--rail);z-index:6;box-shadow:inset 0 1px var(--line);height:var(--band);display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(12px,1.8vw,32px);padding:0 var(--pad);background:var(--bar);isolation:isolate}
 body:not(.big,.phone) .band::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--card);box-shadow:inset 0 1px var(--line);clip-path:circle(0 at calc(var(--pad) + 80px) 50%);transition:clip-path .55s cubic-bezier(.5,0,.2,1)}
 .recording .band::before,#v-edit .band::before{clip-path:circle(150% at calc(var(--pad) + 80px) 50%)!important}
-.band>.solid{flex:none;gap:12px;height:clamp(52px,3.6vw,62px);min-width:clamp(136px,9.5vw,176px);padding:0 24px 0 20px;border-radius:12px;font-size:clamp(17px,1.2vw,22px);font-weight:600;letter-spacing:-.01em}
+.band>.solid{flex:none;gap:12px;height:clamp(52px,3.6vw,62px);min-width:clamp(136px,9.5vw,176px);padding:0 24px 0 20px;border-radius:var(--r);font-size:clamp(17px,1.2vw,22px);font-weight:600;letter-spacing:-.01em}
 body:not(.recording) #rec i{background:var(--rec)}
 :is(#live,#wave){color:var(--voice)}
 .band :focus-visible{outline-color:currentColor}
@@ -461,7 +461,7 @@ body:not(.party,.phone) #next:has(#nextNow[hidden]){display:none} /* only Party 
 @media(orientation:landscape) and (max-width:1100px){[data-view=sing].mostly:not(.big,.phone) :is(#mostlyBox,#more){grid-column:1/-1}[data-view=sing].mostly:not(.big,.phone) #more{grid-row:6}}
 @media(orientation:landscape) and (max-height:500px){
  [data-view=sing]:not(.big,.phone){--top:12px;& #toStart{width:48px;font-size:0;&::before{width:24px;height:24px}}& #controls>[data-status]{grid-area:4/1/auto/-1;padding:4px 0;min-height:0}& #mostlyBox{grid-area:3/1!important;justify-self:start}& #camView{grid-area:3/2!important;height:52px!important;margin-top:6px}& #next{grid-area:5/1/auto/-1!important;& summary{margin:0}}& #nextNow{position:static;margin-top:4px}& #more{grid-area:6/1/auto/-1!important}& #lyrBar label{font-size:0;gap:0;& input{font-size:16px}}}
- .band>.solid{height:48px;min-width:128px;border-radius:13px}
+ .band>.solid{height:48px;min-width:128px}
 }
 @media(orientation:portrait) and (max-width:370px){.band>.solid{min-width:124px}.band #extras :is(#micBtn,#bigBtn,#camBox,#cam){font-size:12px}}
 @media(orientation:portrait) and (max-width:345px){.band>.solid{min-width:112px;padding-inline:10px}.band #extras :is(#micBtn,#bigBtn,#camBox,#cam){font-size:11px}}
@@ -477,11 +477,11 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 #film{background:#0c1214;cursor:pointer}
 #editBar{display:flex;align-items:center;gap:12px;& button{white-space:nowrap}}
 #takeTitle{flex:1;font-size:clamp(19px,1.5vw,28px);letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere;& small{margin-top:4px;font-size:clamp(14px,.95vw,18px);letter-spacing:0}}
-#voices{display:flex;padding:4px;border-radius:14px;background:var(--soft)}
-#voices button{min-height:44px;padding:0 16px;border-radius:10px;box-shadow:none;color:var(--dim)}
+#voices{display:flex;padding:4px;border-radius:12px;background:var(--soft)}
+#voices button{min-height:44px;padding:0 16px;border-radius:var(--r);box-shadow:none;color:var(--dim)}
 #voices button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 #tools{display:flex;flex-wrap:wrap;gap:8px}
-#tools .check{align-items:center;min-height:48px;padding:0 12px 0 9px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-weight:500;& input{margin:0}}
+#tools .check{align-items:center;min-height:48px;padding:0 12px 0 9px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);font-weight:500;& input{margin:0}}
 #tools .fx{flex:1 0 100%}
 /* A name, the slider, and what it says stand in one row */
 .fx>div{display:grid;grid-template-columns:4em minmax(0,1fr) 7.4em;align-items:center;gap:12px;min-height:44px}
@@ -519,7 +519,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
  & #tools{grid-area:4/2;align-content:end}
  &:not(:has(#nextNow:not([hidden]))) #next{display:none}
  /* A message lies over the last lines, so nothing moves */
- & #controls [data-status]{grid-area:3/2;align-self:end;z-index:1;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--soft);color:var(--ink);&.warn{padding-left:42px;color:var(--warn);&::before{left:14px;top:calc(10px + .2em)}}&:empty{display:none}}
+ & #controls [data-status]{grid-area:3/2;align-self:end;z-index:1;margin-bottom:12px;padding:10px 14px;border-radius:var(--r);background:var(--soft);color:var(--ink);&.warn{padding-left:42px;color:var(--warn);&::before{left:14px;top:calc(10px + .2em)}}&:empty{display:none}}
  & .lister{position:fixed;z-index:5;right:var(--pad);bottom:calc(var(--band) + var(--tabs) + 10px)}
  &>#toast{bottom:calc(var(--band) + var(--tabs) + 14px)}
 }
@@ -710,27 +710,27 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;m
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink);box-shadow:none}
 
 /* Windows. The larger ones stand in the middle, the others slide in from the side */
-dialog{border:0;border-radius:22px;padding:28px 32px 32px;width:min(600px,calc(100vw - 24px));max-height:88dvh;background:var(--card);color:var(--ink);scrollbar-width:thin}
+dialog{border:0;border-radius:var(--panel);padding:28px 32px 32px;width:min(600px,calc(100vw - 24px));max-height:88dvh;background:var(--card);color:var(--ink);scrollbar-width:thin}
 dialog::backdrop{background:#00000080}
 dialog[open]{display:grid;gap:18px}
 dialog p,dialog li{color:var(--dim)}dialog b{color:var(--ink)}
-dialog form[method]{display:flex;justify-content:space-between;align-items:center;gap:20px}
+dialog form[method]{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
 dialog form[method] h2{font-size:clamp(24px,1.7vw,30px);letter-spacing:-.025em}
-dialog form[method] .text{margin-right:-12px}
+dialog form[method] .text{margin:-6px -12px 0 0}
 .side{margin:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-height:none;border-radius:0;align-content:start;--from:100%;animation:slide .32s var(--glide)}
 dialog>button{justify-self:start}
 dialog>.text{margin-left:-12px}dialog>.privacy{margin-left:0}
 #lyrForm,#keyForm{display:flex;gap:10px;align-items:center}
 #lyrMsg:empty{display:none}
-#lyrList{max-height:36vh;overflow-y:auto}
+#lyrList{max-height:36vh;overflow-y:auto;margin-inline:-12px}
 #lyrList button{width:100%;padding:12px;margin:0;box-shadow:none;text-align:left;white-space:normal;justify-content:space-between;gap:20px}
 @media(hover:hover){#lyrList button:hover{background:var(--soft);box-shadow:none}}
 #lyrList small{flex:none}
 dialog details[open],dialog details::details-content{display:grid;gap:12px}
 dialog .part{display:grid;gap:18px;justify-items:start}
-#setDlg small+h3,#setDlg p+h3{margin-top:18px} /* as far as the next part is from its message */
+#setDlg :is(small,p)+h3{margin-top:10px;padding-top:26px;border-top:1px solid var(--line)}
 #sendDlg .acts{display:grid}
-#sendDlg a{display:flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);font-weight:600;text-decoration:none}
+#sendDlg a{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);font-weight:500;text-decoration:none}
 @media(hover:hover){#sendDlg a:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}}
 #duetDlg .on,.duet #duetDlg .off,#camDlg:not(.sees) .on,.sees .off{display:none}.duet #duetDlg .on{display:grid}
 #camLive{width:100%;max-height:max(160px,100dvh - 340px);border-radius:var(--r)} /* the rest of the window needs 340px, also beside the code */
@@ -778,7 +778,7 @@ dialog .part{display:grid;gap:18px;justify-items:start}
 #ytbBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-weight:600}
 #ytbBar svg{width:150px}
 #ytbSteps li:first-child,#ytbBar{--shade:var(--soft)}
-kbd{display:inline-block;min-width:44px;padding:4px 12px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--dim),inset 0 -4px var(--line);font:inherit;text-align:center}
+kbd{display:inline-block;min-width:44px;padding:4px 12px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--dim),inset 0 -4px var(--line);font:inherit;text-align:center}
 /* A short message, away from YouTube's player: see also Sing */
 #toast{position:fixed;left:calc(var(--rail) + var(--pad));bottom:calc(var(--tabs) + 24px);background:var(--ink);color:var(--paper);border-radius:var(--r);padding:8px 20px;min-height:56px;display:flex;gap:20px;align-items:center;max-width:min(480px,calc(100vw - var(--rail) - 2*var(--pad)));z-index:9;font-weight:500;animation:come .3s var(--glide)}
 #toast .text{flex:none;min-width:44px;min-height:44px;justify-content:center;outline-color:var(--paper)}
@@ -794,6 +794,7 @@ body:not(.tv.file) #onTv,.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.
 #tvShow{display:grid;gap:16px;min-width:0;margin:0;padding:0;border:0}
 #tvShow legend{margin-bottom:12px;padding:0;font-weight:600}
 #tvPick:not([hidden]),#tvDlg ol{display:grid;gap:12px}
+#tvPick{justify-items:start}
 #tvDlg ol{margin:0;padding-left:1.3em;gap:20px}
 #tvForm{display:flex;flex-wrap:wrap;gap:8px 12px}#tvForm label{flex:1 0 100%}
 #tvCode{width:7em;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
@@ -804,6 +805,7 @@ body:not(.tv.file) #onTv,.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.
 :is(.party #partyBtn,.party #moreBtn){color:var(--ink);background:var(--soft)}
 .party :is(#nextBy,#camBox){display:none!important} /* whose turn it is stands on the Song page, and nobody is filmed */
 .party.recording #controls [data-status]{font-size:clamp(20px,1.7vw,30px);line-height:1.25;font-weight:600;color:var(--ink);text-wrap:balance}
+@media(orientation:portrait) and (max-width:700px){.party.recording #controls [data-status]{font-size:17px;line-height:1.2}}
 #round{text-align:center;color:var(--voice);font-weight:600;margin-bottom:8px}
 #players{list-style:none;padding:0;display:grid}
 #players:empty{display:none}
