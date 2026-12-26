@@ -41,7 +41,7 @@ function start(work, onStep) {
   });
 }
 
-/* ---------- What you see: a strip that slides in below the lyrics, its tab at the side, and a part of Settings ---------- */
+/* ---------- What you see: a strip below the lyrics, its tab, and a part of Settings ---------- */
 const needsTimes = () => !!wanted && !tapsNeeded(wanted).done;
 const isFile = () => state.song?.kind === 'file';
 const canHear = () => isFile() || !!state.take; // your file or your recording. For the song itself, see songListening
@@ -321,7 +321,7 @@ export function wantTimes(lyrics, guessTimes, useTimes) {
 export const newRecording = () => !isFile() && refresh();
 
 $('finderHide').onclick = async () => {
-  await animate($('finder'), { transform: 'translateX(100vw)' }, 250, 'ease-in').finished;
+  await animate($('finder'), { opacity: 0 }, 150, 'ease-out').finished;
   tucked = true;
   drawStrip();
   $('finderTab').focus();

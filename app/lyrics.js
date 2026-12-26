@@ -1,5 +1,5 @@
 // Lyrics: finds them on lrclib.net, shows them and moves them with the song.
-import { $, animate, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=46';
+import { $, animate, clamp, el, mmss, now, setText, settings, state, toast, until } from './base.js?v=46';
 import { goTo } from './edit.js?v=46';
 import { clock } from './player.js?v=46';
 import { drawStrip, wantTimes } from './listener.js?v=46';
@@ -12,6 +12,9 @@ let lyrics = null;
 let currentLine = -1;
 let freeScrollUntil = 0; // you scrolled by hand: don't pull the text away
 let lit; // which line has its words lit up, and from when: see lightWords
+let gliding = []; // the lines that are on their way: see glide
+let glidAt = 0; // when they began
+let glidIn; // the size of the room for the text then
 
 // The lines of a text in which not every line has a time. verse: it begins a verse
 function linesOf(text) {
@@ -188,6 +191,27 @@ function shiftLyrics(seconds) {
   showOffset();
 }
 
+// The text stands at its new place at once, and each line comes there from where it was seen: the one to sing first, each one behind it
+// a step (ms) later. All moves have one length, and the waiting is a part of it: so the browser makes them alone, also while this page
+// has other work. With different delays it would ask the page for every frame
+const CURVE = 'cubic-bezier(.2,.8,.2,1)';
+const places = (rows) => rows.map((row) => row.getBoundingClientRect());
+function glide(rows, before, first, step) {
+  const { top, bottom, height } = $('lines').getBoundingClientRect();
+  const all = 600 + 8 * step;
+  const after = places(rows);
+  const more = step ? 0 : height; // lines that the next move brings into sight
+  return rows.flatMap((row, k) => {
+    const as = step ? k : first; // after a jump all lines come as one, and not from further than the lyrics are high
+    const by = clamp(before[as].top - after[as].top, -height, height);
+    const seen = after[k].top + Math.min(by, 0) < bottom + more && after[k].bottom + Math.max(by, 0) > top - more;
+    if (!seen || Math.abs(by) < 1) return [];
+    const wait = Math.min(Math.max(0, by > 0 ? k - first : first - k), 8) * step;
+    const translate = [`0 ${by}px`, `0 ${by}px`, '0 0', '0 0'];
+    return animate(row, { translate, offset: [0, wait / all, (wait + 600) / all, 1], easing: ['linear', CURVE, 'linear'] }, all);
+  });
+}
+
 export function drawLyrics(songTime) {
   const length = state.source.duration();
   if (lyrics?.guessed && length && lyrics.songLength !== length) guessTimes(length);
@@ -197,22 +221,36 @@ export function drawLyrics(songTime) {
   const next = lines.find((l, k) => k > i && l.text);
   const big = document.body.classList.contains('big');
   if (i !== currentLine && lines.length) {
-    currentLine = i;
-    const rows = [...$('lines').children];
+    const box = $('lines');
+    const rows = [...box.children];
+    const before = places(rows); // where they are seen now, also in the middle of a glide
+    for (const move of gliding) move.cancel();
     // On the big screen a break has no row: the next line is the large one already
     const row = rows[big && next && !lines[i]?.text ? lines.indexOf(next) : Math.max(0, i)];
-    const { offsetTop } = row;
     const grows = big && !isRough() && !row.classList.contains('on');
+    const old = rows.find((other) => other.classList.contains('on'));
     rows.forEach((other, k) => {
       other.classList.toggle('past', k < i);
       other.classList.toggle('cur', k === i);
       other.classList.toggle('on', other === row);
     });
-    if (grows) animate(row, { transform: [`translateY(${offsetTop - row.offsetTop}px) scale(0.7)`, 'none'] }, 500, 'ease-out');
-    const room = $('lines').clientHeight;
-    const above = big ? parseFloat(getComputedStyle($('lines')).paddingTop) : room * 0.36;
+    const room = box.clientHeight;
+    const above = big ? parseFloat(getComputedStyle(box).paddingTop) : room * 0.36;
     // A long line in a small room stands higher, so that all of it is seen
-    if (now() > freeScrollUntil) $('lines').scrollTop = row.offsetTop - Math.min(above, Math.max(0, room - row.offsetHeight - 20));
+    if (now() > freeScrollUntil) box.scrollTop = row.offsetTop - Math.min(above, Math.max(0, room - row.offsetHeight - 20));
+    const since = now() - glidAt;
+    const step = Math.abs(i - currentLine) < 3 && since > 0.25 ? Math.min(40, since * 60) : 0; // 0: you jump or drag through the song
+    const size = box.clientWidth + ' ' + room;
+    gliding = size === glidIn ? glide(rows, before, rows.indexOf(row), step) : []; // in another room the text only stands there
+    glidIn = size;
+    if (grows) animate(row, { transform: ['scale(.7)', 'none'] }, 600, CURVE);
+    if (grows && step && old) {
+      // The line before gets pale and small again, but not slowly small if its words stand in fewer rows then
+      animate(old, [{ color: '#fff' }, {}], 300);
+      if (before[rows.indexOf(old)].height < old.offsetHeight * 1.6) animate(old, { transform: ['scale(1.43)', 'none'] }, 600, CURVE);
+    }
+    currentLine = i;
+    glidAt = now();
   }
   if (!big) lit = null;
   else if (lines[i]?.text && !lyrics.guessed) lightWords($('lines').children[i], lines[i], lines[i + 1]?.t ?? Infinity, t);
@@ -222,8 +260,10 @@ export function drawLyrics(songTime) {
   const dots = clock.running && longBreak && wait > 0.15 && wait < 3 ? Math.ceil(wait) : 0;
   if ($('cue').childElementCount === dots) return;
   $('cue').replaceChildren(...Array.from({ length: dots }, () => el('i')));
-  const row = $('lines').children[lines.indexOf(next)]; // they stand above it
-  if (row) $('cue').style.setProperty('--next', row.offsetTop - $('lines').scrollTop + 'px');
+  // They stand above the next line. A break has a row of its own with three dots: then they take the place of those
+  const rest = lines[i]?.text === '';
+  const row = $('lines').children[rest ? i : lines.indexOf(next)];
+  if (row) $('cue').style.setProperty('--next', row.offsetTop - $('lines').scrollTop + (rest && row.offsetHeight / 2 + 3) + 'px');
 }
 
 // Big screen: the words of a line light up one after the other, see big.css. Only the line has a time, so they share it by their letters
