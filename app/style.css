@@ -473,7 +473,7 @@ body:not(.party,.phone) #next:has(#nextNow[hidden]){display:none} /* only Party 
   & main:not(:has(#more[open])){
    grid-template:54px 40px 106px auto max(260px,100dvh - 200px - var(--tabs)) auto/calc(200px - var(--pad)) minmax(0,1fr)!important;
    & #controls>[data-status]{position:static!important;display:block;grid-area:1/2;height:54px;padding:5px 0 0;overflow-y:auto;font-size:15px;line-height:1.2}
-   & #mostlyBox{position:static;grid-area:2/2!important;justify-self:start;min-height:40px}
+   & #mostlyBox{position:static;grid-area:2/2!important;justify-self:start;min-height:40px;margin-right:-16px;line-height:1.2}
    & .band{position:relative;inset:auto;grid-area:3/2;z-index:3;height:auto;flex-wrap:wrap;gap:4px!important;margin:0 calc(-1*var(--pad)) 0 -12px;padding:4px;background:none}
    & .band>.solid{flex:1 0 100%;height:50px}
    & #extras>*{min-height:44px;font-size:0}
@@ -525,7 +525,7 @@ main:has(#film:not([hidden])){--ratio:var(--filmed,1.7778)}
 .fx input{grid-area:1/2}
 .fx .off{visibility:hidden} /* "Music" keeps its place while it has nothing to do, so nothing jumps */
 #rest{display:flex;flex-wrap:wrap;margin-inline:-8px;& button{padding:0 8px;gap:6px}}
-@media(orientation:landscape) and (max-width:999px){#rest{margin-inline:-5px;font-size:14px;& button{padding:0 5px;gap:4px}}} /* always one row, or it touches the next song */
+@media(orientation:landscape) and (max-width:999px){#rest{margin-inline:-3px;font-size:14px;& button{padding:0 3px;gap:3px;letter-spacing:-.02em}}} /* always one row, or it touches the next song */
 #del{margin-left:auto}
 #wave{position:relative;flex:1;height:min(74%,80px)}
 #wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block} /* it takes the size of its box, never the other way round */
