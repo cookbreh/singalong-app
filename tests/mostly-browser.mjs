@@ -38,10 +38,10 @@ function check(name, ok, seen = '') {
 
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const errors = [];
-async function open(width, height, hash = '') {
+async function open(width, height, hash = '', reducedMotion = 'reduce') {
   const context = await browser.newContext({
     viewport: { width, height },
-    reducedMotion: 'reduce',
+    reducedMotion,
     permissions: ['microphone', 'camera'],
     hasTouch: width < 640,
     deviceScaleFactor: PICTURES ? 2 : 1,
@@ -196,6 +196,35 @@ try {
     await page.evaluate(() => document.getElementById('mostly').click());
     const now = await look(page);
     check('the big screen has its own layout', !now.box && now.video.join() === big.video.join() && now.room === big.room, { big, now });
+    await page.context().close();
+  }
+  for (const motion of ['no-preference', 'reduce']) {
+    const page = await open(1440, 900, '#song=longSongAAA', motion);
+    await ready(page);
+    await page.evaluate(() => (standIn.seekTo(9.5), standIn.playVideo()));
+    // Watches a change from one line to the next: how long each line of the ones in sight waits, and where they end
+    const glide = await page.evaluate(async () => {
+      const rows = [...document.querySelectorAll('#lines button')];
+      const now = () => rows.findIndex((row) => row.matches('.cur'));
+      const frame = () => new Promise(requestAnimationFrame);
+      while (now() < 11) await frame();
+      for (const first = now(); now() === first; ) await frame();
+      const cur = now();
+      const moves = rows.slice(cur, cur + 4).map((row) => {
+        const move = row.getAnimations().find((a) => a.effect.getKeyframes().some((frame) => frame.translate));
+        return move && Math.round(move.effect.getKeyframes()[1].offset * move.effect.getTiming().duration);
+      });
+      standIn.pauseVideo();
+      const stop = performance.now() + 5000;
+      while (performance.now() < stop && rows.some((row) => row.getAnimations().length)) await frame();
+      const room = document.getElementById('lines').getBoundingClientRect();
+      const { top, height } = rows[cur].getBoundingClientRect();
+      return { moves, place: (top - room.top) / room.height, still: !rows.some((row) => row.getAnimations().length), height };
+    });
+    const { moves } = glide;
+    if (motion === 'reduce') check('with less motion the lines stand there at once', !moves.some(Boolean), glide);
+    else check('the lines glide one after the other', moves[0] === 0 && moves.every((wait, k) => !k || wait > moves[k - 1]), glide);
+    check(`and the line to sing ends in the upper half (${motion})`, glide.still && glide.place > 0.3 && glide.place < 0.42, glide);
     await page.context().close();
   }
   check('no errors in the pages', !errors.length, errors);

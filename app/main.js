@@ -1,5 +1,5 @@
 // Connects everything: the three steps, opening songs, the list of recordings, and the buttons.
-import { $, animate, clamp, el, lessMotion, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=45';
+import { $, animate, clamp, el, lessMotion, mmss, niceTitle, now, say, setText, settings, state, toast } from './base.js?v=47';
 import {
   deleteTake,
   dropParts,
@@ -14,8 +14,8 @@ import {
   tidy,
   unfinished,
   unsaved,
-} from './storage.js?v=45';
-import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=45';
+} from './storage.js?v=47';
+import { clock, onSongEnd, onSongFail, OWNER_BLOCKS, sources } from './player.js?v=47';
 import {
   beginRecording,
   endRecording,
@@ -27,9 +27,9 @@ import {
   savedPieces,
   saveSound,
   stayAwake,
-} from './recorder.js?v=45';
-import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=45';
-import { drawStrip, listenAlong, newRecording } from './listener.js?v=45';
+} from './recorder.js?v=47';
+import { drawLyrics, focusLyrics, loadLyrics, show as showLyrics } from './lyrics.js?v=47';
+import { drawStrip, listenAlong, newRecording } from './listener.js?v=47';
 import {
   chooseSource,
   drawWave,
@@ -41,19 +41,20 @@ import {
   stopVoice,
   syncVoice,
   wakeSound,
-} from './edit.js?v=45';
-import { nameFiles } from './files.js?v=45';
-import { card, findOtherUpload, onPick, picture } from './search.js?v=45';
-import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=45';
-import { sungSongs } from './sung.js?v=45';
-import { drawSmall, smallWave } from './wave.js?v=45';
-import { copyHere, onShare } from './share.js?v=45';
-import { linkedSongs } from './playlist.js?v=45';
-import { isBy, linkedVideo } from './titles.js?v=45';
-import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=45';
-import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=45';
-import { joinTv, onMove, onTv, playerOf } from './tv.js?v=45';
-import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=45';
+} from './edit.js?v=47';
+import { nameFiles } from './files.js?v=47';
+import { card, findOtherUpload, onPick, picture } from './search.js?v=47';
+import { addAll, nextComes, onOpen, songOpens, songOver, songPlays, stopLooking } from './upnext.js?v=47';
+import { sungSongs } from './sung.js?v=47';
+import { drawSmall, smallWave } from './wave.js?v=47';
+import { copyHere, onShare } from './share.js?v=47';
+import { linkedSongs } from './playlist.js?v=47';
+import { isBy, linkedVideo } from './titles.js?v=47';
+import { aboutPhone, hasPhone, joinDuet, lateness, cameraSays, cameraToPc, onPhoneVideo, onPhoneVoice, readyText } from './duet.js?v=47';
+import { bringFilmBack, connectAgain, fetching, filmComes, filmFor, keepFilm, onVoice, showLine } from './camera.js?v=47';
+import { canJudge, hearSinger, judge, onParty, partyLine } from './party.js?v=47';
+import { joinTv, onMove, onTv, playerOf } from './tv.js?v=47';
+import { endVideo, keepVideo, saveFilmed, saveVideo, setup as setupVideo, startVideo } from './video.js?v=47';
 
 /* ---------- The three steps ---------- */
 const STEPS = ['song', 'sing', 'edit'];
@@ -105,9 +106,9 @@ $('home').onclick = () => state.recording || $('tab-song').click();
 
 function updateButtons() {
   const { song, recording } = state;
-  setText($('rec').lastElementChild, recording ? 'Stop' : 'Record');
+  setText($('rec').lastElementChild, recording ? 'Stop' : state.singer ? 'Sing' : 'Record');
   $('lyrBtn').disabled = !song;
-  $('rec').disabled = !song || big || onTv();
+  $('rec').disabled = !song || ((big || onTv()) && !state.singer); // there nothing is recorded, but Party mode gives points
   for (const id of ['play', 'toStart', 'seek']) $(id).disabled = !song || recording;
 }
 
@@ -158,7 +159,7 @@ async function openSong(song, file, failed, here) {
   updateButtons();
   say(readyText());
   showLine();
-  loadLyrics(song);
+  loadLyrics(song).then(() => state.song === song && state.view === 'sing' && canJudge());
   $('more').hidden = song.kind !== 'yt';
   return true;
 }
@@ -179,8 +180,8 @@ const sayWithRetry = (e, again) => say(e.message, true, e.again && { textContent
 onSongFail((e) => {
   const { song } = state;
   if (!song) return; // it still loads: openSong tells it
-  if (state.recording) endOfRecording();
-  if (nextComes(e.message)) return;
+  if (state.recording) endOfRecording(true);
+  if (!state.singer && nextComes(e.message)) return;
   if (state.view === 'sing') songFailed(song, e);
   else say(e.message, true); // what you sang stays open
 });
@@ -204,7 +205,7 @@ onPick({ song: openSong, link: openLink });
 // "Sing now" needs no second click for "Record". Without a microphone, on the big screen and on a TV, the song only plays
 onOpen(openSong, async () => {
   const { song } = state;
-  if (big || onTv() || (!(await record()) && state.song === song && state.view === 'sing')) state.source.play();
+  if (((big || onTv()) && !state.singer) || (!(await record()) && state.song === song && state.view === 'sing')) state.source.play();
 });
 
 /* ---------- A song or a duet in the address ---------- */
@@ -257,26 +258,32 @@ const saveSongFile = ({ key }, file) =>
 /* ---------- Recording ---------- */
 let askingForMic = false;
 async function record() {
-  if (askingForMic) return;
+  if (askingForMic || !canJudge()) return;
   lastRecorded = lastOpened;
   stayAwake();
   const { song, source } = state;
   askingForMic = true;
   say('Allow the microphone if your browser asks.');
+  let mic;
   try {
-    const mic = await openMic();
-    if (state.song !== song || state.view !== 'sing' || big) return mic.close();
-    state.id = crypto.randomUUID();
-    beginRecording(mic, state.id, { song, sungWith: state.voices[0]?.id });
-    startVideo(mic);
-    if (!state.voices.length) state.round = state.id; // a phone in the duet records too
-    listenAlong();
+    mic = await openMic();
+    if (state.song !== song || state.view !== 'sing' || (big && !state.singer)) return mic.close();
+    if (state.singer) beginRecording(mic); // without a name nothing goes to the disk
+    else {
+      state.id = crypto.randomUUID();
+      beginRecording(mic, state.id, { song, sungWith: state.voices[0]?.id });
+      startVideo(mic);
+      if (!state.voices.length) state.round = state.id; // a phone in the duet records too
+      listenAlong();
+    }
   } catch (e) {
     return say(e.message, true);
   } finally {
     askingForMic = false;
   }
-  if (source.time() > source.duration() - 1) source.seek(0);
+  updateButtons();
+  if (state.singer && !(await hearSinger(mic))) return;
+  if (state.singer || source.time() > source.duration() - 1) source.seek(0);
   source.play();
   updateButtons();
   return true;
@@ -284,6 +291,7 @@ async function record() {
 let stopping = false;
 async function stopRecording() {
   if (!state.recording || stopping) return;
+  if (state.singer) return endOfRecording();
   stopping = true;
   const { id } = state;
   // First everything goes to the disk, and only then the song stops: some browsers close when a long video stops
@@ -291,8 +299,14 @@ async function stopRecording() {
   stopping = false;
   if (state.id === id) endOfRecording(); // or else the song failed meanwhile, and it has ended already
 }
-function endOfRecording() {
+// failed: YouTube stopped the song
+function endOfRecording(failed) {
   state.source.pause();
+  if (state.singer) {
+    const sound = endRecording();
+    updateButtons();
+    return failed || !sound ? say(readyText()) : judge(sound);
+  }
   const film = endVideo(); // before the microphone closes
   const result = endRecording();
   const { id } = state;
@@ -398,10 +412,27 @@ onVoice(async (take, { start, sr, pcm }) => {
 });
 onSongEnd(async () => {
   if (state.recording) return stopRecording();
+  if (state.singer) return; // the next singer chooses a song
   if ((await songOver()) || !big || state.view !== 'sing') return;
   show('song'); // a group chooses the next one
   $('link').focus();
 });
+
+onParty(
+  (next) => {
+    show('song');
+    updateButtons();
+    if (next && !$('nextStart').hidden)
+      $('nextStart').click(); // somebody has already put a song on the list
+    else $('link').focus();
+  },
+  () => {
+    show('sing');
+    state.source.seek(0);
+    state.source.pause();
+    updateButtons();
+  },
+);
 
 /* ---------- A TV comes or goes (tv.js): the song moves there or back, and stands still where it was ---------- */
 onMove(async () => {
@@ -432,14 +463,16 @@ $('bigBtn').onclick = () => bigScreen(!big);
 // The picture of the song lights the room, see big.css and style.css. Without one (an audio file) it has a calm light of its own
 let lit;
 async function lightRoom() {
-  const { kind, key } = state.song || {};
+  const { kind, key } = state.song || settings.get('last') || {};
   if (key === lit) return;
   lit = key;
   const picture = new Image();
   if (kind === 'yt') picture.src = `https://i.ytimg.com/vi/${key}/mqdefault.jpg`;
   await picture.decode().catch(() => {});
   if (key !== lit) return; // another song came meanwhile
-  $('room').firstElementChild.style.backgroundImage = picture.naturalWidth ? `url(${picture.src})` : '';
+  const light = picture.naturalWidth ? `url(${picture.src})` : '';
+  $('room').firstElementChild.style.backgroundImage = light;
+  $('scoreDlg').style.setProperty('--picture', light); // the points stand in it too
   animate($('room'), { opacity: [0, 1] }, 900, 'ease-in-out');
 }
 // While the song plays and nobody touches anything, the buttons hide
@@ -534,6 +567,12 @@ function drawLast() {
   $('goOn').hidden = !last;
   if (!last) return;
   $('resume').replaceChildren(...card(last), el('span', { className: 'chip i', textContent: 'Sing' }));
+  // The small picture is 320 wide. The large one is there for most videos, and comes over it once it is loaded
+  const image = $('resume').querySelector('img');
+  const large = new Image();
+  large.onload = () => large.naturalWidth > 320 && image.isConnected && (image.src = large.src);
+  if (image) large.src = `https://i.ytimg.com/vi/${last.key}/maxresdefault.jpg`;
+  lightRoom();
   $('resume').onclick = (e) => grow(e, () => (state.song?.key === last.key ? show('sing') : openSong(last)));
 }
 // A few songs by the singers of the last days. They were found while you sang, so nobody is asked now
@@ -672,6 +711,8 @@ setInterval(() => {
 
 let waitingSince = 0;
 function recordingStatus() {
+  const party = state.singer && partyLine();
+  if (party) return party;
   if (clock.running) {
     waitingSince = 0;
     return `Recording${state.round && hasPhone() ? ' both voices' : ''}, ${mmss(recordedSeconds())}`;

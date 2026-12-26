@@ -1,16 +1,16 @@
 // The songs to sing next, as the page shows them: one line beside the player, the list behind it, and a field to add a song.
 // When a song is over and nobody records, the next one starts by itself. If the list is empty, YouTube's mix has more songs.
-import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=45';
-import { MOST, nextLine, nextSongs, playNext } from './next.js?v=45';
-import { isListening } from './listener.js?v=45';
-import { singer, singerKnown } from './lyrics.js?v=45';
-import { moreSongs } from './more.js?v=45';
-import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=45';
-import { linkedSongs } from './playlist.js?v=45';
-import { card, findVideos, hasKey, isLink, picture } from './search.js?v=45';
-import { sungSongs } from './sung.js?v=45';
-import { isBy, linkedList, linkedVideo } from './titles.js?v=45';
-import { readyText } from './duet.js?v=45';
+import { $, el, niceTitle, now, say, seen, setText, settings, state, toast, until } from './base.js?v=47';
+import { MOST, nextLine, nextSongs, playNext } from './next.js?v=47';
+import { isListening } from './listener.js?v=47';
+import { singer, singerKnown } from './lyrics.js?v=47';
+import { moreSongs } from './more.js?v=47';
+import { OWNER_BLOCKS, YT_ERRORS } from './player.js?v=47';
+import { linkedSongs } from './playlist.js?v=47';
+import { card, findVideos, hasKey, isLink, picture } from './search.js?v=47';
+import { sungSongs } from './sung.js?v=47';
+import { isBy, linkedList, linkedVideo } from './titles.js?v=47';
+import { readyText } from './duet.js?v=47';
 
 export const list = nextSongs(settings);
 // What the app offers while the list is empty. It is forgotten when the page closes
@@ -168,7 +168,7 @@ const plain = ({ by, added, lyrics, ...song }) => song;
 async function plays(song, pressed) {
   let error;
   if (await open(plain(song), null, (e) => void (error = e))) {
-    if (state.view === 'sing') pressed ? sing() : state.source.play();
+    if (state.view === 'sing' && !state.singer) pressed ? sing() : state.source.play(); // in Party mode the singer presses "Sing"
     return true;
   }
   if (!error) return; // another song was chosen meanwhile: this one stays on the list
