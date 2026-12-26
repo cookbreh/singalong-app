@@ -463,7 +463,7 @@ $('bigBtn').onclick = () => bigScreen(!big);
 // The picture of the song lights the room, see big.css and style.css. Without one (an audio file) it has a calm light of its own
 let lit;
 async function lightRoom() {
-  const { kind, key } = state.song || {};
+  const { kind, key } = state.song || settings.get('last') || {};
   if (key === lit) return;
   lit = key;
   const picture = new Image();
@@ -567,6 +567,12 @@ function drawLast() {
   $('goOn').hidden = !last;
   if (!last) return;
   $('resume').replaceChildren(...card(last), el('span', { className: 'chip i', textContent: 'Sing' }));
+  // The small picture is 320 wide. The large one is there for most videos, and comes over it once it is loaded
+  const image = $('resume').querySelector('img');
+  const large = new Image();
+  large.onload = () => large.naturalWidth > 320 && image.isConnected && (image.src = large.src);
+  if (image) large.src = `https://i.ytimg.com/vi/${last.key}/maxresdefault.jpg`;
+  lightRoom();
   $('resume').onclick = (e) => grow(e, () => (state.song?.key === last.key ? show('sing') : openSong(last)));
 }
 // A few songs by the singers of the last days. They were found while you sang, so nobody is asked now
