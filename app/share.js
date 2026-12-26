@@ -1,10 +1,10 @@
 // Your recordings on your other device. One device shows a QR code, the other scans it,
 // and each sends the other the recordings it doesn't have yet. They talk directly, like the phone in a duet (link.js).
-import { $, clamp, say, setText, toast } from './base.js?v=46';
-import { loadSound } from './storage.js?v=46';
-import { newSecret, openLink } from './link.js?v=46';
-import { qrCode } from './qr.js?v=46';
-import { WEBSITE } from './duet.js?v=46';
+import { $, clamp, say, setText, toast } from './base.js?v=47';
+import { loadSound } from './storage.js?v=47';
+import { newSecret, openLink } from './link.js?v=47';
+import { qrCode } from './qr.js?v=47';
+import { WEBSITE } from './duet.js?v=47';
 
 let mine; // main.js keeps the recordings: { all(), keep(take, pcm) }
 export const onShare = (hooks) => (mine = hooks);

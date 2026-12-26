@@ -1,9 +1,9 @@
 // The Edit step: plays your voice, alone or on top of the song, and makes a sound file of it.
-import { $, clamp, el, mmss, now, say, setText, settings, state, toast } from './base.js?v=46';
-import { clock, sources } from './player.js?v=46';
-import { loadSound, saveDetails } from './storage.js?v=46';
-import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=46';
-import { barsIn, drawBars, loudness } from './wave.js?v=46';
+import { $, clamp, el, mmss, now, say, setText, settings, state, toast } from './base.js?v=47';
+import { clock, sources } from './player.js?v=47';
+import { loadSound, saveDetails } from './storage.js?v=47';
+import { FX_DELAY, audioContext, toBuffer, voiceChain } from './sound.js?v=47';
+import { barsIn, drawBars, loudness } from './wave.js?v=47';
 
 // What can be changed in a voice: how loud it is (percent) and how much later you hear it (ms). Recordings from before
 // may hold more, from the voices that are gone: that is left out, so they play as sung
