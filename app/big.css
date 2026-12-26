@@ -2,7 +2,7 @@
    the rest. Everything about it is here, and it has its own colours, the same in light and dark. main.js lights the room and hides the
    buttons (.quiet), lyrics.js marks the large line (.on) and lights its words up.
    --foot: the buttons stand there. --stand: how far below the upper edge the large line stands */
-.big{--pale:#d6d5d2;--wait:#bcb9b5;--edge:#ffffff52;--rim:max(3vw,20px);--foot:64px;--stand:34cqh;--one:8.4cqh;--two:7.6cqh;--wide:98cqw;--fall:90deg,#08090a00 12%,#08090a99 36%;color-scheme:dark;isolation:isolate;height:100dvh;padding:0;overflow:hidden;grid-template:minmax(0,1fr)/minmax(0,1fr);background:#08090a;color:#fff} /* the page never grows higher than the window */
+.big{--pale:#d4d4d8;--wait:#b8b8c0;--edge:#ffffff52;--rim:max(3vw,20px);--foot:64px;--stand:34cqh;--one:8.4cqh;--two:7.6cqh;--wide:98cqw;--fall:90deg,#08090a00 12%,#08090a99 36%;color-scheme:dark;isolation:isolate;height:100dvh;padding:0;overflow:hidden;grid-template:minmax(0,1fr)/minmax(0,1fr);background:#08090a;color:#fff} /* the page never grows higher than the window */
 .big :is(header,header :has(#songTitle)){display:contents} /* of the page's own frame, only the song's name stays */
 .big header :not(#songTitle,#songTitle *,:has(#songTitle)),.big :is(nav,#time,#seek,.meter,#rec,#toStart,#micBtn,#camView,#cam,#finder,#finderTab,[data-status]:not(.warn,:has(button))){display:none}
 .big [data-status]:has(.film){display:none} /* nobody is filmed there */
