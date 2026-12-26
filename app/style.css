@@ -874,10 +874,11 @@ body:not(.tv.file) #onTv,.phone #tvBtn,#tvDlg .on,.tv #tvDlg .off{display:none}.
 @keyframes cheer{0%,100%{transform:none}30%{transform:scale(1.05) rotate(-3deg)}65%{transform:scale(1.02) rotate(3deg)}}
 .won #sign i{display:block;width:min(100%,64vh);aspect-ratio:1;background:radial-gradient(closest-side,#fff0 98%,#fff 98.5% 99.5%,#fff0);opacity:0;animation:sound 2.4s ease-out infinite;z-index:1;&:nth-child(2){animation-delay:.8s}&:nth-child(3){animation-delay:1.6s}}
 @keyframes sound{0%{transform:scale(.45);opacity:.5}100%{transform:scale(1.5);opacity:0}}
-@media(orientation:landscape){#scoreDlg:not(.won){ /* the points are the picture. The sign sings where it stands on every page, and comes large for the winner */
+/* After a song the points are the picture. The sign sings where it stands on every page, and comes large for the winner */
+#scoreDlg:not(.won) #sign{position:absolute;left:max(24px,6vw);top:max(20px,5vh);& svg{width:clamp(44px,9vh,96px)}}
+@media(orientation:landscape){#scoreDlg:not(.won){
  &[open]{grid-template:minmax(0,1fr) auto auto minmax(0,1fr)/auto minmax(0,1fr);gap:3vh 8vw}
- & #sign{position:absolute;left:max(24px,6vw);top:max(20px,5vh);& svg{width:clamp(44px,9vh,96px)}}
  &>div:nth-child(2){grid-area:1/1/-1;align-self:center}& #score{font-size:clamp(80px,min(24vw,48vh),440px)}& #standing{grid-area:2/2}& .acts{grid-area:3/2}
 }}
-@media(orientation:portrait){#scoreDlg[open]{grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}#sign{grid-row:1}#sign svg,.won #sign i{width:min(70vw,34vh)}#standing{max-height:26vh}#scoreDlg .acts{grid-area:4/1}}
-@media(orientation:landscape) and (max-height:500px){#scoreDlg[open]{gap:1vh 4vw}#score{font-size:22vh}#scoreName{font-size:11vh}#standing{max-height:22vh}#scoreDlg .solid{min-height:46px}}
+@media(orientation:portrait){#scoreDlg[open]{grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}#sign{grid-row:1}.won #sign :is(svg,i){width:min(70vw,34vh)}#scoreDlg:not(.won) #score{font-size:min(38vw,26vh)}#standing{max-height:26vh}#scoreDlg .acts{grid-area:4/1}}
+@media(orientation:landscape) and (max-height:500px){#scoreDlg[open]{gap:1vh 4vw}#scoreDlg:not(.won) #sign{left:auto;right:6vw}#score{font-size:22vh}#scoreName{font-size:11vh}#standing{max-height:22vh}#scoreDlg .solid{min-height:46px}}
